@@ -18,7 +18,7 @@ load_dotenv()
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 ARGON_MODEL = os.getenv("ARGON_MODEL", "gemini-4-argon")
-CARBON_MODEL = os.getenv("CARBON_MODEL", "gemini-4-carbon")
+CARBON_MODEL = os.getenv("CARBON_MODEL", "gemini-4-carbon-high")
 NEON_MODEL = os.getenv("NEON_MODEL", "gemini-4-neon")
 HYDROGEN_MODEL = os.getenv("HYDROGEN_MODEL", "gemini-4-hydrogen")
 PRO_MODEL = os.getenv("PRO_MODEL", "gemini-3.1-pro")

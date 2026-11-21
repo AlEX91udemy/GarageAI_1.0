@@ -122,8 +122,8 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
   const [activeView, setActiveView] = useState<ActiveView>("dashboard");
   const [historyTab, setHistoryTab] = useState<"upcoming" | "history">("upcoming");
   const [agentTask, setAgentTask] = useState("");
-  const [agentSelection, setAgentSelection] = useState<GarageAiAgentName[]>(["architect", "qa"]);
-  const [agentModel, setAgentModel] = useState<GarageAiModelName>("");
+  const [agentSelection, setAgentSelection] = useState<GarageAiAgentName[]>(["architect", "carbon_reviewer"]);
+  const [agentModel, setAgentModel] = useState<GarageAiModelName>("gemini-4-carbon-high");
   const [agentResults, setAgentResults] = useState<Record<string, string> | null>(null);
   const [agentError, setAgentError] = useState("");
   const [agentBusy, setAgentBusy] = useState(false);

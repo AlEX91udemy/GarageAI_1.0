@@ -223,7 +223,7 @@ class AgentEndpointAuthTests(unittest.TestCase):
         from agents_service.app import _build_agents, AVAILABLE_MODELS
 
         default_agents = _build_agents()
-        self.assertEqual(default_agents["carbon_reviewer"]["model"], "gemini-4-carbon")
+        self.assertEqual(default_agents["carbon_reviewer"]["model"], "gemini-4-carbon-high")
         self.assertEqual(default_agents["neon_reviewer"]["model"], "gemini-4-neon")
         self.assertEqual(default_agents["hydrogen_reviewer"]["model"], "gemini-4-hydrogen")
         self.assertEqual(default_agents["argon_reviewer"]["model"], "gemini-4-argon")
