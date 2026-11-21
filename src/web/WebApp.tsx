@@ -425,6 +425,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             }`}
           >
             <option value="">По роли агента (Auto)</option>
+            <option value="gemini-pro-orchestrator">Orchestrator (Gemini Pro Orchestrator)</option>
             <option value="gemini-4-carbon">Gemini 4 Carbon</option>
             <option value="gemini-4-carbon-high">Gemini 4 Carbon (High)</option>
             <option value="gemini-4-carbon-medium">Gemini 4 Carbon (Medium)</option>
@@ -460,6 +461,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             ["carbon_reviewer", "Аудитор безопасности и БД (Carbon)"],
             ["neon_reviewer", "Ревьюер UX и AI/OCR (Neon)"],
             ["hydrogen_reviewer", "Верификатор релиза (Hydrogen)"],
+            ["orchestrator", "Оркестратор задач (Orchestrator)"],
           ] as Array<[GarageAiAgentName, string]>).map(([name, label]) => (
             <label key={name} className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${isDark ? "border-[#243044]" : "border-slate-200"}`}>
               <input

@@ -2974,8 +2974,10 @@ const ALLOWED_AGENT_NAMES = new Set([
   "carbon_reviewer",
   "neon_reviewer",
   "hydrogen_reviewer",
+  "orchestrator",
 ]);
 const ALLOWED_AGENT_MODELS = new Set([
+  "gemini-pro-orchestrator",
   "gemini-4-carbon",
   "gemini-4-carbon-high",
   "gemini-4-carbon-medium",

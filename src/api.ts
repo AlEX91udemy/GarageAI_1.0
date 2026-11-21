@@ -540,10 +540,12 @@ export type GarageAiAgentName =
   | "argon_reviewer"
   | "carbon_reviewer"
   | "neon_reviewer"
-  | "hydrogen_reviewer";
+  | "hydrogen_reviewer"
+  | "orchestrator";
 
 export type GarageAiModelName =
   | ""
+  | "gemini-pro-orchestrator"
   | "gemini-4-carbon"
   | "gemini-4-carbon-high"
   | "gemini-4-carbon-medium"

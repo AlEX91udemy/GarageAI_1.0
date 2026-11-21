@@ -227,6 +227,8 @@ class AgentEndpointAuthTests(unittest.TestCase):
         self.assertEqual(default_agents["neon_reviewer"]["model"], "gemini-4-neon")
         self.assertEqual(default_agents["hydrogen_reviewer"]["model"], "gemini-4-hydrogen")
         self.assertEqual(default_agents["argon_reviewer"]["model"], "gemini-4-argon")
+        self.assertEqual(default_agents["orchestrator"]["model"], "gemini-pro-orchestrator")
+        self.assertIn("gemini-pro-orchestrator", AVAILABLE_MODELS)
         self.assertIn("gemini-4-carbon", AVAILABLE_MODELS)
         self.assertIn("gemini-4-carbon-high", AVAILABLE_MODELS)
 

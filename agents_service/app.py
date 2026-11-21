@@ -22,10 +22,12 @@ CARBON_MODEL = os.getenv("CARBON_MODEL", "gemini-4-carbon-high")
 NEON_MODEL = os.getenv("NEON_MODEL", "gemini-4-neon")
 HYDROGEN_MODEL = os.getenv("HYDROGEN_MODEL", "gemini-4-hydrogen")
 PRO_MODEL = os.getenv("PRO_MODEL", "gemini-3.1-pro")
+ORCHESTRATOR_MODEL = os.getenv("ORCHESTRATOR_MODEL", "gemini-pro-orchestrator")
 FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
 MAX_AGENTS_PER_REQUEST = 3
 
 AVAILABLE_MODELS = (
+    "gemini-pro-orchestrator",
     "gemini-4-carbon",
     "gemini-4-carbon-high",
     "gemini-4-carbon-medium",
@@ -71,6 +73,7 @@ AGENT_BRIEFS = {
     "carbon_reviewer": "Act as the deep security, data-integrity, and architecture auditor (Carbon). Inspect authentication, tenant isolation, SQL/storage safety, and edge cases. For every finding include severity (critical/high/medium/low), file, symbol, cause, fix, and verification command. Do not edit files.",
     "neon_reviewer": "Act as the performance, frontend UX, and AI/OCR pipeline reviewer (Neon). Inspect bundle size, React rendering, mobile UX, and OCR/LLM prompts. Provide concrete optimizations and verification commands. Do not edit files.",
     "hydrogen_reviewer": "Act as the rapid release-readiness and smoke-check verifier (Hydrogen). Check configuration contracts, health gates, and deployment checklists. Do not edit files.",
+    "orchestrator": "Act as the lead technical orchestrator for GarageAI. Decompose the task, coordinate architecture, backend, frontend, AI/OCR, and deployment steps, and return a clear prioritized execution plan. Do not edit files.",
 }
 
 class AgentRequest(BaseModel):
@@ -182,6 +185,7 @@ def _build_agents(override_model: str | None = None) -> dict[str, dict[str, str]
         "carbon_reviewer": CARBON_MODEL,
         "neon_reviewer": NEON_MODEL,
         "hydrogen_reviewer": HYDROGEN_MODEL,
+        "orchestrator": ORCHESTRATOR_MODEL,
     }
     return {
         name: {
@@ -280,6 +284,7 @@ async def health() -> dict[str, Any]:
         "neon_model": NEON_MODEL,
         "hydrogen_model": HYDROGEN_MODEL,
         "pro_model": PRO_MODEL,
+        "orchestrator_model": ORCHESTRATOR_MODEL,
         "available_models": list(AVAILABLE_MODELS),
     }
 
