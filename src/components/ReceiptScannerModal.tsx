@@ -13,11 +13,14 @@ import {
   Loader2,
   FileText,
   ArrowRight,
+  AlertTriangle,
+  Copy,
 } from "lucide-react";
 import { Vehicle, ServiceRecord, FuelRecord } from "../types";
 import { SAMPLE_RECEIPT_IMAGE } from "../mockData";
 import { fetchVehicleRecommendations, requestReceiptOcr } from "../api";
 import { MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../receiptFields";
+import { auditServiceEstimate } from "../utils/serviceEstimateAudit";
 
 interface ReceiptScannerModalProps {
   vehicle: Vehicle;
@@ -37,6 +40,18 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   const [scanResult, setScanResult] = useState<any>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [sampleFallbackResult, setSampleFallbackResult] = useState<any>(null);
+  const [copiedAudit, setCopiedAudit] = useState(false);
+
+  const modalEstimateAudit =
+    scanResult && scanResult.category !== "fuel"
+      ? auditServiceEstimate({
+          title: scanResult.description,
+          serviceCenter: scanResult.merchantName,
+          totalCost: Number(scanResult.totalAmount) || 0,
+          works: scanResult.works,
+          parts: scanResult.parts,
+        })
+      : null;
 
   // Ready-made sample checks for instant testing
   const samplePresets = [
@@ -472,6 +487,77 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                       <input type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} value={scanResult.fuelDetails?.[key] ?? ""} onChange={e => setScanResult({ ...scanResult, fuelDetails: { ...scanResult.fuelDetails, [key]: e.target.value } })} className="w-full mt-1 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-neutral-900" />
                     </label>
                   ))}
+                </div>
+              )}
+
+              {modalEstimateAudit && (
+                <div
+                  className={`rounded-2xl border p-3.5 space-y-2.5 ${
+                    modalEstimateAudit.status === "attention"
+                      ? "bg-amber-50 border-amber-300 text-neutral-900"
+                      : "bg-white border-emerald-200 text-neutral-900"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                      {modalEstimateAudit.status === "attention" ? (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      )}
+                      <span>AI-Аудит заказ-наряда СТО</span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        modalEstimateAudit.status === "attention"
+                          ? "bg-amber-200/80 text-amber-900"
+                          : "bg-emerald-100 text-emerald-900"
+                      }`}
+                    >
+                      {modalEstimateAudit.status === "attention"
+                        ? `Спорных позиций: ${(modalEstimateAudit.flaggedUpsellRub + modalEstimateAudit.unexplainedDiffRub).toLocaleString("ru-RU")} ₽`
+                        : "Навязанных услуг не обнаружено"}
+                    </span>
+                  </div>
+
+                  {modalEstimateAudit.findings.length > 0 && (
+                    <div className="space-y-1.5">
+                      {modalEstimateAudit.findings.map((finding) => (
+                        <div key={finding.id} className="rounded-xl bg-white border border-amber-200/80 p-2 text-xs">
+                          <div className="flex items-start justify-between gap-2 font-bold text-neutral-900">
+                            <span>{finding.title}</span>
+                            {finding.amountRub ? (
+                              <span className="font-mono text-brand-strong shrink-0">
+                                {finding.amountRub.toLocaleString("ru-RU")} ₽
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-[11px] text-neutral-600 mt-0.5">{finding.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="text-xs bg-white/80 rounded-xl border border-neutral-200/80 p-2.5">
+                    <div className="font-bold text-neutral-800 mb-1">Вопросы мастеру-приёмщику:</div>
+                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-neutral-700">
+                      {modalEstimateAudit.questionsForAdvisor.map((q, idx) => (
+                        <li key={idx}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(modalEstimateAudit.summaryText);
+                      setCopiedAudit(true);
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{copiedAudit ? "Отчёт скопирован!" : "Скопировать разбор сметы"}</span>
+                  </button>
                 </div>
               )}
 

@@ -17,6 +17,8 @@ import {
   ArrowRight,
   Check,
   Edit2,
+  Sparkles,
+  ScanLine,
 } from "lucide-react";
 import { formatGarageCurrency } from "../currency";
 import { formatDistance } from "../units";
@@ -484,6 +486,51 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
         )}
+
+        {/* 7.5. AI QUICK ACCESS BAR (AI-помощник и сканер на 1-м уровне) */}
+        <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+          <button
+            id="home-btn-scan-receipt"
+            type="button"
+            onClick={() => onOpenScanReceipt?.()}
+            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <ScanLine className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight truncate">Сканер СТО / АЗС</div>
+              <div className={`text-[10px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Разбор чека и работ
+              </div>
+            </div>
+          </button>
+
+          <button
+            id="home-btn-ai-diagnostics"
+            type="button"
+            onClick={() => onOpenAiMechanic?.()}
+            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-amber-500/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight truncate">AI-диагностика</div>
+              <div className={`text-[10px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Симптомы и OBD-II
+              </div>
+            </div>
+          </button>
+        </div>
 
         {/* 8. KEY INFORMATION (Ключевая информация) */}
         <div className="pt-1">

@@ -2965,7 +2965,52 @@ app.post("/api/backup/reset", requireAuth, async (_req, res) => {
 // Private ADK multi-agent orchestration proxy. Global /api auth and CSRF
 // middleware protect this endpoint; Cloud Run IAM plus X-Agents-Token protect
 // the upstream service.
-const ALLOWED_AGENT_NAMES = new Set(["architect", "developer", "qa", "ops", "argon_reviewer"]);
+const ALLOWED_AGENT_NAMES = new Set([
+  "architect",
+  "developer",
+  "qa",
+  "ops",
+  "argon_reviewer",
+  "carbon_reviewer",
+  "neon_reviewer",
+  "hydrogen_reviewer",
+]);
+const ALLOWED_AGENT_MODELS = new Set([
+  "gemini-4-carbon",
+  "gemini-4-carbon-high",
+  "gemini-4-carbon-medium",
+  "gemini-4-carbon-low",
+  "gemini-4-argon",
+  "gemini-4-argon-high",
+  "gemini-4-argon-medium",
+  "gemini-4-argon-low",
+  "gemini-4-neon",
+  "gemini-4-neon-xhigh",
+  "gemini-4-neon-high",
+  "gemini-4-neon-medium",
+  "gemini-4-neon-low",
+  "gemini-4-hydrogen",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+  "gemini-3.8-flash",
+  "gemini-3.8-flash-high",
+  "gemini-3.8-flash-medium",
+  "gemini-3.8-flash-low",
+  "gemini-3.7-flash",
+  "gemini-3.7-flash-high",
+  "gemini-3.7-flash-medium",
+  "gemini-3.7-flash-low",
+  "gemini-3.6-flash",
+  "gemini-3.6-flash-high",
+  "gemini-3.6-flash-medium",
+  "gemini-3.6-flash-low",
+  "gemini-3.1-pro",
+  "gemini-3.1-pro-high",
+  "gemini-3.1-pro-low",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+]);
 const MAX_AGENTS_PER_RUN = 3;
 
 async function requireAgentServiceAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -3021,8 +3066,16 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
     agents = body.agents as string[];
   }
 
+  let model: string | undefined;
+  if (body.model !== undefined && body.model !== null && body.model !== "") {
+    if (typeof body.model !== "string" || !ALLOWED_AGENT_MODELS.has(body.model.trim())) {
+      return res.status(400).json({ error: "Выбрана неподдерживаемая модель ИИ для агентов." });
+    }
+    model = body.model.trim();
+  }
+
   try {
-    const result = await runAgentService(process.env, { task, agents }, fetch, requestContext.getStore()?.userId);
+    const result = await runAgentService(process.env, { task, agents, ...(model ? { model } : {}) }, fetch, requestContext.getStore()?.userId);
     return res.json(result);
   } catch (error) {
     if (error instanceof AgentServiceClientError) {

@@ -1,11 +1,13 @@
 import React, { useRef, useState } from "react";
-import { ArrowLeft, Camera, Check, Loader2, ScanLine, Sparkles, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Camera, Check, CheckCircle2, Copy, Loader2, ScanLine, ShieldAlert, Sparkles, Upload } from "lucide-react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { Vehicle, ServiceRecord, FuelRecord, MaintenanceCategory } from "../../types";
 import { requestReceiptOcr } from "../../api";
 import { SERVICE_WORK_CATALOG } from "../serviceWorkCatalog";
 import { MAX_RECEIPT_DOCUMENT_BYTES, MAX_RECEIPT_DOCUMENT_PAGES, MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../../receiptFields";
+import { auditServiceEstimate } from "../../utils/serviceEstimateAudit";
+import { SAMPLE_RECEIPT_IMAGE } from "../../mockData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -127,12 +129,12 @@ function normalizeResult(raw: any, image: string) {
     liters: normalizeReceiptAmount(raw?.fuelDetails?.liters) ?? "",
     pricePerLiter: normalizeReceiptAmount(raw?.fuelDetails?.pricePerLiter) ?? "",
     fuelType: typeof raw?.fuelDetails?.fuelType === "string" ? raw.fuelDetails.fuelType : "",
-    laborCost, parts, image, category: raw?.category, maintenanceCategory: inferMaintenanceCategory(raw),
+    laborCost, works, parts, image, category: raw?.category, maintenanceCategory: inferMaintenanceCategory(raw),
   };
 }
 
 export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, onBack, onConfirmRecord, onConfirmFuel }) => {
-  const [step, setStep] = useState<ScanStep>("scanning"); const [images, setImages] = useState<ReceiptImage[]>([]); const [pdfDocument, setPdfDocument] = useState<ParsedReceiptPdf | null>(null); const [result, setResult] = useState<ReturnType<typeof normalizeResult> | null>(null); const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<ScanStep>("scanning"); const [images, setImages] = useState<ReceiptImage[]>([]); const [pdfDocument, setPdfDocument] = useState<ParsedReceiptPdf | null>(null); const [result, setResult] = useState<ReturnType<typeof normalizeResult> | null>(null); const [error, setError] = useState<string | null>(null); const [copiedAudit, setCopiedAudit] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null); const fileRef = useRef<HTMLInputElement>(null);
   const pdfFileRef = useRef<HTMLInputElement>(null);
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -235,11 +237,123 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
     }
     onBack();
   };
-  return <div className="flex flex-col h-full w-full bg-[#F4F5F8] text-neutral-900"><header className="px-4 py-3 flex items-center justify-between border-b border-neutral-200 bg-white"><button onClick={onBack} className="flex items-center gap-1 text-xs text-neutral-600"><ArrowLeft className="w-4 h-4"/>Назад</button><div className="flex items-center gap-1 text-xs font-bold text-brand-strong"><ScanLine className="w-4 h-4"/>Сканер документов</div><span className="w-12" aria-hidden="true"/></header>
-    {step === "scanning" && <main className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto"><div className="text-center"><h2 className="text-lg font-black">Сфотографируйте чек или документ</h2><p className="text-xs text-neutral-500 mt-1">Разместите весь документ в рамке и обеспечьте хорошее освещение.</p></div><div className="relative w-full max-w-md mx-auto aspect-[4/3] rounded-2xl overflow-hidden border-2 border-brand/70 bg-neutral-200">{images.length || pdfDocument?.previewImage ? <img src={images[0]?.dataUrl || pdfDocument?.previewImage} alt={images.length > 1 ? `Страница 1 из ${images.length}` : "Предпросмотр документа"} className="w-full h-full object-contain"/> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-500"><Camera className="w-10 h-10"/><span className="text-xs">Фото или PDF ещё не выбраны</span></div>}{pdfDocument && <p className="absolute bottom-2 left-2 right-2 rounded-lg bg-white/90 px-2 py-1 text-center text-xs text-neutral-700">PDF, страниц: {pdfDocument.pageCount}</p>}<div className="absolute inset-5 border-2 border-dashed border-white/80 rounded-xl pointer-events-none"/></div>{error && <p role="alert" className="text-xs text-brand-strong text-center">{error}</p>}<div className="flex flex-wrap justify-center gap-2"><button onClick={() => photoFileRef.current?.click()} className="px-4 py-2 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center gap-2"><Camera className="w-4 h-4"/>Сделать фото</button><button onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4"/>Выбрать фото</button><button onClick={() => pdfFileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4"/>Выбрать PDF</button><input ref={photoFileRef} type="file" accept="image/*" capture="environment" onChange={handleFile} className="hidden"/><input ref={fileRef} type="file" accept="image/*" onChange={handleFile} className="hidden"/><input ref={pdfFileRef} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden"/></div><button disabled={!images.length && !pdfDocument?.text && !pdfDocument?.imagePages.length} onClick={scan} className="w-full max-w-md mx-auto py-3 rounded-xl bg-neutral-900 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2"><Sparkles className="w-4 h-4"/>Распознать документ</button></main>}
+  const loadDemoUpsellEstimate = () => {
+    setError(null);
+    setCopiedAudit(false);
+    setResult(
+      normalizeResult(
+        {
+          merchantName: "СТО АвтоСпец • Заказ-наряд",
+          date: "2026-11-20",
+          totalAmount: 24900,
+          category: "repair",
+          description: "Плановое ТО + промывка инжектора и смазка петель",
+          works: [
+            { description: "Замена масла ДВС и масляного фильтра", cost: 1800 },
+            { description: "Промывка инжектора и дроссельной заслонки", cost: 4500 },
+            { description: "Смазка петель и замков дверей, расходные материалы цеха", cost: 1200 },
+            { description: "Антибактериальная обработка кондиционера", cost: 2200 },
+          ],
+          parts: [
+            { name: "Моторное масло 5W-40 (4.5л)", brand: "Motul", partNumber: "102784", quantity: 1, price: 6200 },
+            { name: "Фильтр масляный", brand: "Mann", partNumber: "", quantity: 1, price: 900 },
+            { name: "Присадка защитная в двигатель", brand: "Suprotec", partNumber: "SUP-01", quantity: 1, price: 2600 },
+          ],
+        },
+        SAMPLE_RECEIPT_IMAGE
+      )
+    );
+    setStep("confirm");
+  };
+
+  const estimateAudit =
+    result && result.category !== "fuel"
+      ? auditServiceEstimate({
+          title: result.title,
+          serviceCenter: result.serviceCenter,
+          totalCost: Number(result.totalCost) || 0,
+          laborCost: result.laborCost,
+          works: result.works,
+          parts: result.parts,
+        })
+      : null;
+
+  return <div className="flex flex-col h-full w-full bg-[#F4F5F8] text-neutral-900"><header className="px-4 py-3 flex items-center justify-between border-b border-neutral-200 bg-white"><button onClick={onBack} className="flex items-center gap-1 text-xs text-neutral-600"><ArrowLeft className="w-4 h-4"/>Назад</button><div className="flex items-center gap-1 text-xs font-bold text-brand-strong"><ScanLine className="w-4 h-4"/>Сканер и AI-Аудит СТО</div><span className="w-12" aria-hidden="true"/></header>
+    {step === "scanning" && <main className="flex-1 flex flex-col gap-4 p-4 overflow-y-auto"><div className="text-center"><h2 className="text-lg font-black">Сфотографируйте чек или смету СТО</h2><p className="text-xs text-neutral-500 mt-1">AI извлечёт работы и запчасти и проверит заказ-наряд на навязанные услуги.</p></div><div className="relative w-full max-w-md mx-auto aspect-[4/3] rounded-2xl overflow-hidden border-2 border-brand/70 bg-neutral-200">{images.length || pdfDocument?.previewImage ? <img src={images[0]?.dataUrl || pdfDocument?.previewImage} alt={images.length > 1 ? `Страница 1 из ${images.length}` : "Предпросмотр документа"} className="w-full h-full object-contain"/> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-500"><Camera className="w-10 h-10"/><span className="text-xs">Фото или PDF ещё не выбраны</span></div>}{pdfDocument && <p className="absolute bottom-2 left-2 right-2 rounded-lg bg-white/90 px-2 py-1 text-center text-xs text-neutral-700">PDF, страниц: {pdfDocument.pageCount}</p>}<div className="absolute inset-5 border-2 border-dashed border-white/80 rounded-xl pointer-events-none"/></div>{error && <p role="alert" className="text-xs text-brand-strong text-center">{error}</p>}<div className="flex flex-wrap justify-center gap-2"><button onClick={() => photoFileRef.current?.click()} className="px-4 py-2 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center gap-2"><Camera className="w-4 h-4"/>Сделать фото</button><button onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4"/>Выбрать фото</button><button onClick={() => pdfFileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4"/>Выбрать PDF</button><input ref={photoFileRef} type="file" accept="image/*" capture="environment" onChange={handleFile} className="hidden"/><input ref={fileRef} type="file" accept="image/*" onChange={handleFile} className="hidden"/><input ref={pdfFileRef} type="file" accept="application/pdf,.pdf" onChange={handleFile} className="hidden"/></div><button disabled={!images.length && !pdfDocument?.text && !pdfDocument?.imagePages.length} onClick={scan} className="w-full max-w-md mx-auto py-3 rounded-xl bg-neutral-900 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2"><Sparkles className="w-4 h-4"/>Распознать документ</button><button id="scan-demo-upsell-btn" type="button" onClick={loadDemoUpsellEstimate} className="w-full max-w-md mx-auto py-2.5 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100/80 text-amber-900 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"><ShieldAlert className="w-4 h-4 text-amber-600 shrink-0"/>Проверить демо-смету СТО с навязанными услугами</button></main>}
     {step === "processing" && <main className="flex-1 flex flex-col items-center justify-center gap-3 text-center"><Loader2 className="w-10 h-10 text-brand-strong animate-spin"/><h2 className="font-bold">Распознаём документ...</h2><p className="text-xs text-neutral-500">Извлекаем организацию, дату, сумму и запчасти.</p></main>}
     {step === "confirm" && result && <main className="flex-1 overflow-y-auto p-4 space-y-3">
       <img src={result.image} alt="Скан документа" className="w-full max-h-48 object-contain rounded-xl bg-neutral-200"/>
+      {estimateAudit && (
+        <div
+          id="service-estimate-audit-card"
+          className={`rounded-2xl border p-4 space-y-3 ${
+            estimateAudit.status === "attention"
+              ? "bg-amber-50/90 border-amber-300 text-neutral-900"
+              : "bg-emerald-50/90 border-emerald-200 text-neutral-900"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-black">
+              {estimateAudit.status === "attention" ? (
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              )}
+              <span>AI-Аудит сметы СТО</span>
+            </div>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                estimateAudit.status === "attention"
+                  ? "bg-amber-200/80 text-amber-900"
+                  : "bg-emerald-200/70 text-emerald-900"
+              }`}
+            >
+              {estimateAudit.status === "attention"
+                ? `Спорных позиций: ${(estimateAudit.flaggedUpsellRub + estimateAudit.unexplainedDiffRub).toLocaleString("ru-RU")} ₽`
+                : "Навязанных услуг не найдено"}
+            </span>
+          </div>
+
+          {estimateAudit.findings.length > 0 && (
+            <div className="space-y-2">
+              {estimateAudit.findings.map((finding) => (
+                <div key={finding.id} className="rounded-xl bg-white/90 border border-amber-200/80 p-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2 font-bold text-neutral-900">
+                    <span>{finding.title}</span>
+                    {finding.amountRub ? (
+                      <span className="font-mono text-brand-strong shrink-0">
+                        {finding.amountRub.toLocaleString("ru-RU")} ₽
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-[11px] text-neutral-600 mt-1 leading-snug">{finding.detail}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="rounded-xl bg-white/80 border border-neutral-200/80 p-2.5 text-xs">
+            <div className="font-bold text-neutral-800 mb-1">Что спросить у мастера-приёмщика:</div>
+            <ul className="list-disc pl-4 space-y-1 text-[11px] text-neutral-700">
+              {estimateAudit.questionsForAdvisor.map((q, idx) => (
+                <li key={idx}>{q}</li>
+              ))}
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(estimateAudit.summaryText);
+              setCopiedAudit(true);
+            }}
+            className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>{copiedAudit ? "Разбор сметы скопирован!" : "Скопировать разбор сметы для чата / соцсетей"}</span>
+          </button>
+        </div>
+      )}
       <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">
         <p className="text-xs font-bold text-neutral-700">Проверьте данные перед сохранением</p>
         <label className="block text-xs text-neutral-600">Запись

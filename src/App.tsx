@@ -72,6 +72,15 @@ import { TuningProjectView } from "./components/TuningProjectView";
 import { readThemePreference, saveThemePreference, applyThemePreference, type ThemePreference } from "./themePreference";
 import { Smartphone } from "lucide-react";
 import type { SyncStatus } from "./mobile/types";
+import {
+  INITIAL_VEHICLES,
+  INITIAL_SERVICE_RECORDS,
+  INITIAL_FUEL_RECORDS,
+  INITIAL_OEM_SCHEDULES,
+  INITIAL_GARAGE_PARTS,
+  INITIAL_TO_FIX_TASKS,
+  INITIAL_TUNING_STAGES,
+} from "./mockData";
 
 type ActiveView =
   | "dashboard"
@@ -1203,6 +1212,17 @@ export default function App() {
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
+          onLoadDemoGarage={() => {
+            if (hasGarageAccess && cacheOwnerRef.current !== "guest") return;
+            setVehicles(INITIAL_VEHICLES);
+            setServiceRecords(INITIAL_SERVICE_RECORDS);
+            setFuelRecords(INITIAL_FUEL_RECORDS);
+            setOemSchedules(INITIAL_OEM_SCHEDULES);
+            setGarageParts(INITIAL_GARAGE_PARTS);
+            setToFixTasks(INITIAL_TO_FIX_TASKS);
+            setTuningStages(INITIAL_TUNING_STAGES);
+            setActiveVehicleId(INITIAL_VEHICLES[0]?.id || "empty-garage");
+          }}
           onLogout={() => {
             handleLogout();
           }}

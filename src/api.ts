@@ -532,7 +532,41 @@ export async function fetchVehicleStats(vehicleId: string): Promise<VehicleStats
   return res.json();
 }
 
-export type GarageAiAgentName = "architect" | "developer" | "qa" | "ops" | "argon_reviewer";
+export type GarageAiAgentName =
+  | "architect"
+  | "developer"
+  | "qa"
+  | "ops"
+  | "argon_reviewer"
+  | "carbon_reviewer"
+  | "neon_reviewer"
+  | "hydrogen_reviewer";
+
+export type GarageAiModelName =
+  | ""
+  | "gemini-4-carbon"
+  | "gemini-4-carbon-high"
+  | "gemini-4-carbon-medium"
+  | "gemini-4-carbon-low"
+  | "gemini-4-argon"
+  | "gemini-4-argon-high"
+  | "gemini-4-argon-medium"
+  | "gemini-4-argon-low"
+  | "gemini-4-neon"
+  | "gemini-4-neon-xhigh"
+  | "gemini-4-neon-high"
+  | "gemini-4-neon-medium"
+  | "gemini-4-neon-low"
+  | "gemini-4-hydrogen"
+  | "gemini-4-hydrogen-high"
+  | "gemini-4-hydrogen-medium"
+  | "gemini-4-hydrogen-low"
+  | "gemini-3.8-flash"
+  | "gemini-3.7-flash"
+  | "gemini-3.6-flash"
+  | "gemini-3.1-pro"
+  | "gemini-2.5-pro"
+  | "gemini-2.5-flash";
 
 export interface GarageAiAgentRunResult {
   task: string;
@@ -542,6 +576,7 @@ export interface GarageAiAgentRunResult {
 export async function runGarageAiAgents(payload: {
   task: string;
   agents?: GarageAiAgentName[];
+  model?: GarageAiModelName;
 }): Promise<GarageAiAgentRunResult> {
   const res = await authenticatedFetch("/api/agents/run", {
     method: "POST",

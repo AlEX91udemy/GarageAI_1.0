@@ -176,3 +176,53 @@ it("shows the selected car's saved tuning stages on the mobile detail screen", (
   expect(container.textContent).not.toContain("Койловеры");
   expect(container.textContent).toContain("В проекте пока нет этапов");
 });
+
+it("renders empty garage with demo-car loader and AI shortcuts in clean full mode by default", () => {
+  const onLoadDemoGarage = vi.fn();
+  const props: React.ComponentProps<typeof MobileApp> = {
+    vehicles: [],
+    currentVehicle: {
+      id: "empty-garage",
+      make: "",
+      model: "",
+      year: 2026,
+      engine: "",
+      transmission: "",
+      currentMileage: 0,
+      lastMileageUpdate: "",
+    },
+    serviceRecords: [],
+    fuelRecords: [],
+    oemSchedules: [],
+    toFixTasks: [],
+    garageParts: [],
+    tuningStages: [],
+    onCreateTuningStage: vi.fn(),
+    onUpdateTuningStage: vi.fn(),
+    onDeleteTuningStage: vi.fn(),
+    onSelectVehicle: vi.fn(),
+    onAddServiceRecord: vi.fn(),
+    onDeleteServiceRecord: vi.fn(),
+    onAddFuelRecord: vi.fn(),
+    onAddGaragePart: vi.fn(),
+    onDeleteGaragePart: vi.fn(),
+    onUpdateGaragePart: vi.fn(),
+    onAddToFixTask: vi.fn(),
+    onToggleToFixStatus: vi.fn(),
+    onUpdateMileage: vi.fn(),
+    onOpenAddVehicleModal: vi.fn(),
+    onOpenDataBackupModal: vi.fn(),
+    onLoadDemoGarage,
+  };
+
+  act(() => root.render(<MobileApp {...props} />));
+  expect(container.textContent).not.toContain("9:41");
+  expect(container.textContent).toContain("Гараж пока пуст");
+  expect(container.querySelector("#empty-garage-scan-receipt")).not.toBeNull();
+  expect(container.querySelector("#empty-garage-ai-diagnostics")).not.toBeNull();
+
+  const demoBtn = container.querySelector<HTMLButtonElement>("#empty-garage-load-demo");
+  expect(demoBtn).not.toBeNull();
+  act(() => demoBtn!.click());
+  expect(onLoadDemoGarage).toHaveBeenCalledOnce();
+});

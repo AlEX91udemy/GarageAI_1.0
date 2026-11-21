@@ -18,8 +18,49 @@ load_dotenv()
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 ARGON_MODEL = os.getenv("ARGON_MODEL", "gemini-4-argon")
+CARBON_MODEL = os.getenv("CARBON_MODEL", "gemini-4-carbon")
+NEON_MODEL = os.getenv("NEON_MODEL", "gemini-4-neon")
+HYDROGEN_MODEL = os.getenv("HYDROGEN_MODEL", "gemini-4-hydrogen")
+PRO_MODEL = os.getenv("PRO_MODEL", "gemini-3.1-pro")
 FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
 MAX_AGENTS_PER_REQUEST = 3
+
+AVAILABLE_MODELS = (
+    "gemini-4-carbon",
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-medium",
+    "gemini-4-carbon-low",
+    "gemini-4-argon",
+    "gemini-4-argon-high",
+    "gemini-4-argon-medium",
+    "gemini-4-argon-low",
+    "gemini-4-neon",
+    "gemini-4-neon-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-low",
+    "gemini-4-hydrogen",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-low",
+    "gemini-3.8-flash",
+    "gemini-3.8-flash-high",
+    "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-low",
+    "gemini-3.7-flash",
+    "gemini-3.7-flash-high",
+    "gemini-3.7-flash-medium",
+    "gemini-3.7-flash-low",
+    "gemini-3.6-flash",
+    "gemini-3.6-flash-high",
+    "gemini-3.6-flash-medium",
+    "gemini-3.6-flash-low",
+    "gemini-3.1-pro",
+    "gemini-3.1-pro-high",
+    "gemini-3.1-pro-low",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash",
+)
 
 AGENT_BRIEFS = {
     "architect": "Review GarageAI architecture. Identify risks, dependencies, and an implementation plan. Do not edit files.",
@@ -27,11 +68,15 @@ AGENT_BRIEFS = {
     "qa": "Act as a QA engineer. Identify regressions and missing coverage, and provide verification commands. Do not edit files.",
     "ops": "Act as a DevOps and support engineer. Review secrets, Cloud Run readiness, logging, and recovery. Provide actionable steps. Do not edit files.",
     "argon_reviewer": "Act as the final production code reviewer. Audit the repository for bugs, security issues, API and authorization errors, data integrity risks, test gaps, and deployment problems. For every finding include severity (critical/high/medium/low), file, line or symbol, cause, fix, and verification command. Do not edit files. Return a concise report.",
+    "carbon_reviewer": "Act as the deep security, data-integrity, and architecture auditor (Carbon). Inspect authentication, tenant isolation, SQL/storage safety, and edge cases. For every finding include severity (critical/high/medium/low), file, symbol, cause, fix, and verification command. Do not edit files.",
+    "neon_reviewer": "Act as the performance, frontend UX, and AI/OCR pipeline reviewer (Neon). Inspect bundle size, React rendering, mobile UX, and OCR/LLM prompts. Provide concrete optimizations and verification commands. Do not edit files.",
+    "hydrogen_reviewer": "Act as the rapid release-readiness and smoke-check verifier (Hydrogen). Check configuration contracts, health gates, and deployment checklists. Do not edit files.",
 }
 
 class AgentRequest(BaseModel):
     task: str = Field(min_length=3, max_length=8000)
     agents: list[str] | None = None
+    model: str | None = None
 
 class AgentResponse(BaseModel):
     task: str
@@ -130,11 +175,17 @@ def _repo_snapshot() -> str:
         + "".join(sections)
     )
 
-def _build_agents() -> dict[str, dict[str, str]]:
+def _build_agents(override_model: str | None = None) -> dict[str, dict[str, str]]:
     """Return lightweight agent configurations without the ADK runtime dependency."""
+    agent_models = {
+        "argon_reviewer": ARGON_MODEL,
+        "carbon_reviewer": CARBON_MODEL,
+        "neon_reviewer": NEON_MODEL,
+        "hydrogen_reviewer": HYDROGEN_MODEL,
+    }
     return {
         name: {
-            "model": ARGON_MODEL if name == "argon_reviewer" else MODEL,
+            "model": override_model or agent_models.get(name, MODEL),
             "instruction": brief,
         }
         for name, brief in AGENT_BRIEFS.items()
@@ -219,14 +270,26 @@ def _env_flag(name: str) -> bool:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    return {"status": "ok", "agents": list(AGENT_BRIEFS), "model": MODEL, "fallback_model": FALLBACK_MODEL, "argon_model": ARGON_MODEL}
+    return {
+        "status": "ok",
+        "agents": list(AGENT_BRIEFS),
+        "model": MODEL,
+        "fallback_model": FALLBACK_MODEL,
+        "argon_model": ARGON_MODEL,
+        "carbon_model": CARBON_MODEL,
+        "neon_model": NEON_MODEL,
+        "hydrogen_model": HYDROGEN_MODEL,
+        "pro_model": PRO_MODEL,
+        "available_models": list(AVAILABLE_MODELS),
+    }
 
 @app.get("/agents/run")
 async def run_agents_help() -> dict[str, Any]:
     return {
         "message": "Для запуска агентов отправьте POST-запрос с JSON-полем task.",
         "agents": list(AGENT_BRIEFS),
-        "example": {"task": "Проверь готовность проекта", "agents": ["architect", "qa"]},
+        "available_models": list(AVAILABLE_MODELS),
+        "example": {"task": "Проверь готовность проекта", "agents": ["architect", "carbon_reviewer"], "model": "gemini-4-carbon"},
     }
 
 @app.post("/agents/run", response_model=AgentResponse)
@@ -270,10 +333,13 @@ async def run_agents(
     unknown = sorted(set(selected) - set(AGENT_BRIEFS))
     if unknown:
         raise HTTPException(400, f"Unknown agents: {', '.join(unknown)}")
+    override_model = request.model.strip() if isinstance(request.model, str) and request.model.strip() else None
+    if override_model and override_model not in AVAILABLE_MODELS:
+        raise HTTPException(400, f"Unsupported model: {override_model}")
     if not os.getenv("GEMINI_API_KEY") and not _env_flag("GOOGLE_GENAI_USE_VERTEXAI"):
         raise HTTPException(503, "Set GEMINI_API_KEY or configure Vertex AI credentials first.")
     prompt = f"Task: {request.task}\n\n{_repo_snapshot()}"
-    agents = _build_agents()
+    agents = _build_agents() if override_model is None else _build_agents(override_model)
     try:
         values = await asyncio.gather(*(_run_agent(agents[name], name, prompt) for name in selected))
     except Exception as exc:

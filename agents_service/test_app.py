@@ -219,6 +219,39 @@ class AgentEndpointAuthTests(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 503)
         self.assertIn("GEMINI_API_KEY", str(ctx.exception.detail))
 
+    def test_supports_carbon_neon_hydrogen_reviewers_and_model_override(self):
+        from agents_service.app import _build_agents, AVAILABLE_MODELS
+
+        default_agents = _build_agents()
+        self.assertEqual(default_agents["carbon_reviewer"]["model"], "gemini-4-carbon")
+        self.assertEqual(default_agents["neon_reviewer"]["model"], "gemini-4-neon")
+        self.assertEqual(default_agents["hydrogen_reviewer"]["model"], "gemini-4-hydrogen")
+        self.assertEqual(default_agents["argon_reviewer"]["model"], "gemini-4-argon")
+        self.assertIn("gemini-4-carbon", AVAILABLE_MODELS)
+        self.assertIn("gemini-4-carbon-high", AVAILABLE_MODELS)
+
+        overridden = _build_agents("gemini-4-carbon-high")
+        self.assertEqual(overridden["architect"]["model"], "gemini-4-carbon-high")
+
+        with patch.dict(
+            os.environ,
+            {
+                "AGENTS_API_TOKEN": "expected-secret",
+                "GOOGLE_GENAI_USE_VERTEXAI": "true",
+            },
+            clear=False,
+        ):
+            with self.assertRaises(HTTPException) as ctx:
+                asyncio.run(
+                    run_agents(
+                        AgentRequest(task="review project", agents=["carbon_reviewer"], model="unknown-model-xyz"),
+                        make_request("192.0.2.88"),
+                        "expected-secret",
+                    )
+                )
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("Unsupported model", str(ctx.exception.detail))
+
 
 class AgentClientLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_model_not_found_retries_with_fallback_model(self):

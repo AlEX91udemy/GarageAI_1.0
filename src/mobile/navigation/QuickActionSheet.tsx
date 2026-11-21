@@ -3,6 +3,7 @@ import {
   Wrench,
   Fuel,
   ScanLine,
+  Sparkles,
   X,
 } from "lucide-react";
 import { QuickActionType } from "../types";
@@ -34,11 +35,19 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   }> = [
     {
       id: "scanner",
-      label: "Сканировать документ",
-      sublabel: "AI сам определит расходы, работы или заправку",
+      label: "Сканировать чек или смету СТО",
+      sublabel: "AI распознает заказ-наряд, запчасти, работы или чек АЗС",
       icon: <ScanLine className="w-5 h-5 text-brand-strong" />,
       bg: "bg-brand-soft",
       border: "border-brand-soft-strong",
+    },
+    {
+      id: "ai_diagnostics",
+      label: "AI-диагностика и разбор",
+      sublabel: "Проверка симптомов, кодов OBD-II и рекомендаций по авто",
+      icon: <Sparkles className="w-5 h-5 text-amber-600" />,
+      bg: "bg-amber-50",
+      border: "border-amber-200",
     },
     {
       id: "fuel",

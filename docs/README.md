@@ -1,16 +1,69 @@
-# GarageAI documentation and reports
+# Технический гид и реестр документации GarageAI
 
-Reports and operational runbooks for the GarageAI project.
+Добро пожаловать в центральный справочник инженерной, эксплуатационной и релизной документации **GarageAI**. Документы организованы в соответствии с техническими стандартами промышленной эксплуатации (Architecture, Security, Runbooks, Release Gates).
 
-- [Implementation progress report — 2026-10-27](implementation-progress-2026-10-27.md): work completed, verified checks, remaining blockers and recommended next steps.
-- [Security audit report](security-audit-report.md): findings, remediation status, CI evidence and production release decision.
-- [Cloud Run deployment runbook](cloud-run-deployment.md): container build instructions, IAM/Secret Manager guidance, deployment prerequisites, smoke tests and rollback.
-- [Google Cloud production rollout](gcp-production-rollout.md): cost-bounded deployment sequence, Cloud Run/Cloud SQL/agents gates, smoke tests and rollback. Commands are prepared but require an authenticated operator shell.
-- [Current readiness plan — 2026-11-14](../tasks/project-readiness-plan-2026-11-14.md): current audit, production blockers, acceptance criteria and prioritized improvements.
-- [Scanner verification plan — 2026-11-14](../tasks/scanner-verification-plan-2026-11-14.md): OCR/scanner test corpus, accuracy targets, manual smoke and release gate.
-- [Scanner and recommendations readiness — 2026-11-18](scanner-recommendations-functional-readiness-2026-11-18.md): separate functional description, readiness percentages, evidence status and remaining release gates.
-- [Previous release-readiness log — 2026-11-13](../tasks/release-readiness-plan-2026-11-13.md): historical deployment and release-gate evidence.
-- [Git history secret-remediation runbook](git-history-secret-remediation.md): separately approved procedure for removing historical session data without suppressing Gitleaks.
-- Run `npm run release:readiness` for the current local release-gate report. It intentionally leaves external ownership and production-evidence gates pending until their evidence is recorded.
+> [!IMPORTANT]
+> **Текущий статус релиза (20.11.2026):** Сервис `garageai-agents-00061-jus` прошёл проверку Vertex AI и private-agent smoke на `gemini-3.8-flash` через регион `eu`; предыдущая ревизия сохранена для rollback. Доступ к платным агентам и административный allowlist остаются закрытыми до отдельного подтверждения владельца. Публичная приёмка остаётся **NO-GO** до закрытия внешних гейтов в [release evidence](release-evidence-2026-11-14.md).
 
-**Current status (2026-11-20):** the recorded agent service revision `garageai-agents-00061-jus` passed the runtime-identity Vertex and private-agent smoke with `gemini-3.8-flash` through the `eu` endpoint; the previous revision remains available for rollback. Paid-agent access and the production administrator allowlist remain disabled pending separate owner authorization. The workspace email-only authentication and accessibility changes are not in the deployed web image or Worker yet, so the Worker must not be published until the matching backend rollout. Public launch acceptance remains **NO-GO** until the external gates in [release evidence](release-evidence-2026-11-14.md) are independently evidenced.
+---
+
+## 1. Архитектура, база знаний и каталог
+
+| Документ | Назначение |
+| :--- | :--- |
+| [Архитектурный аудит](architecture-audit.md) | Обзор слоёв приложения, потоков данных и границ ответственности |
+| [Роудмап базы знаний и AI-рекомендаций](vehicle-knowledge-roadmap.md) | Двухслойная модель знаний (RAG + правила), верификация источников и матрица рекомендаций |
+| [Граф знаний об автомобилях](vehicle-knowledge-graph.md) | Предметная модель конфигураций авто, двигателей, КПП и применимости |
+| [Регламент импорта публичных источников](public-knowledge-ingestion.md) | Правила лицензионной чистоты, хеширования SHA-256 и ревью выдержек из мануалов |
+| [Инвентаризация инструкций по авто](vehicle-instructions-inventory-2026-11-18.md) | Сводка по покрытию популярных моделей и источников руководств |
+| [Дизайн-система и цветовая палитра](design/color-palette.md) | Токены тем (Light, Dark Racing, Carbon Black, OLED Midnight) и контрастность |
+
+## 2. Безопасность, данные и приватность
+
+| Документ | Назначение |
+| :--- | :--- |
+| [Отчёт по аудиту безопасности](security-audit-report.md) | Проверка сессий, CSRF, rate limits, изоляции тенантов и защиты секретов |
+| [Очистка истории Git от секретов](git-history-secret-remediation.md) | Runbook ротации сессий, переписи истории и проверки Gitleaks без allowlist |
+| [Миграция на PostgreSQL](postgres-persistence-migration.md) | Схема БД, оптимистичная блокировка (`revision`), сухой прогон и импорт legacy JSON |
+| [Подтверждение приватности legacy-данных](legacy-privacy-signoff.md) | Регламент хранения, подтверждения владения и удаления резервных копий |
+| [План юридических политик](legal-policies-plan.md) | Требования к пользовательскому соглашению и обработке данных |
+
+## 3. Деплой и эксплуатация (Production Runbooks)
+
+| Документ | Назначение |
+| :--- | :--- |
+| [Развёртывание в Cloud Run](cloud-run-deployment.md) | Сборка контейнеров, IAM / Secret Manager, переменные окружения, smoke-тесты и откат |
+| [План выкатки в Google Cloud](gcp-production-rollout.md) | Бюджетные ограничения, последовательность выкатки Cloud SQL / Web / Agents |
+| [Runbook переключения трафика (Cutover)](production-cutover-runbook.md) | Пошаговый протокол деплоя с `--no-traffic`, проверкой тегов и переключением трафика |
+| [Журнал статуса облачного развёртывания](cloud-deployment-status-2026-11-08.md) | Хронология настроек Cloud SQL, Cloudflare Worker и Resend |
+
+## 4. Приёмка релиза и контроль качества (QA & Release Gates)
+
+| Документ | Назначение |
+| :--- | :--- |
+| [Игровой чек-лист готовности к релизу](../tasks/project-checklist-2026-11-20.md) | Оперативный трекер прогресса (`XP 15/24`, `LVL 5/10`) и условия 48-часового наблюдения |
+| [План готовности проекта](../tasks/project-readiness-plan-2026-11-14.md) | Приоритизированный список блокеров `P0 / P1 / P2` и критериев закрытия |
+| [Доказательная база релиза (Release Evidence)](release-evidence-2026-11-14.md) | Сводка подтверждённых проверок, ревизий, SHA и открытых внешних гейтов |
+| [Сверка состояния (Release Reconciliation)](release-reconciliation-2026-11-20.md) | Сопоставление локального дерева и задеплоенных ревизий + шаблоны приёмки |
+| [Матрица решений владельца](release-owner-decision-matrix-2026-11-20.md) | Утверждённые бюджеты, домены, лимиты и правила эскалации |
+| [План верификации OCR и сканеров](../tasks/scanner-verification-plan-2026-11-14.md) | Методика тестирования распознавания чеков, СТС, VIN и штрихкодов |
+| [Функциональная готовность сканера и рекомендаций](scanner-recommendations-functional-readiness-2026-11-18.md) | Детальные метрики точности и статус готовности подсистем |
+
+---
+
+## Быстрые команды аудита для инженера
+
+```bash
+# Полный локальный отчёт о готовности к релизу (JSON)
+npm run release:readiness
+
+# Проверка контракта переменных окружения (.env.example)
+npm run config:check
+
+# Строгая проверка типов, тесты и сборка
+npm run lint && npm test && npm run build
+
+# Аудит каталога и матрицы рекомендаций (3 770 комбинаций)
+npm run catalog:audit && npm run catalog:recommendations
+```
+
