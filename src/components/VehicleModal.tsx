@@ -35,6 +35,7 @@ interface VehicleModalProps {
   allVehicles: Vehicle[];
   initialMode?: "edit" | "add";
   initialVin?: string;
+  initialOpenStsScanner?: boolean;
   onClose: () => void;
   onSaveVehicle: (vehicle: Vehicle) => boolean | void;
   onAddVehicle: (vehicle: Vehicle) => boolean | void;
@@ -250,8 +251,14 @@ const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
     try {
       const mime = image.match(/^data:([^;]+);/)?.[1] || "image/jpeg";
       const recognized = await requestVehicleDocumentOcr(image, mime);
-      if (recognized.documentType === "unknown" && !recognized.vin) {
-        setError("Не удалось распознать СТС, ПТС, ТТС или VIN. Проверьте фото и попробуйте ещё раз.");
+      if (
+        recognized.documentType === "unknown" &&
+        !recognized.vin &&
+        !recognized.licensePlate &&
+        !recognized.stsNumber &&
+        !recognized.make
+      ) {
+        setError("Не удалось распознать СТС, ПТС, ТТС, госномер или VIN. Проверьте фото и попробуйте ещё раз.");
         return;
       }
       setResult(recognized);
@@ -274,7 +281,9 @@ const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
 
   const fields = result ? [
     ["Марка", result.make], ["Модель", result.model], ["Год", result.year],
-    ["Госномер", result.licensePlate], ["VIN", result.vin], ["Двигатель", result.engine],
+    ["Госномер", result.licensePlate], ["VIN", result.vin],
+    ["Серия и № СТС", result.stsNumber], ["Дата выдачи", result.registrationDate || result.stsIssueDate],
+    ["Двигатель", result.engine],
     ["Объём", result.engineDisplacementCc ? String(result.engineDisplacementCc) + " см³" : undefined],
     ["Мощность", result.enginePowerHp ? String(result.enginePowerHp) + " л.с." : result.enginePowerKw ? String(result.enginePowerKw) + " кВт" : undefined],
     ["Топливо", result.fuelType], ["Масса", result.massKg ? String(result.massKg) + " кг" : undefined],
@@ -309,13 +318,14 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
   allVehicles,
   initialMode = "edit",
   initialVin,
+  initialOpenStsScanner = false,
   onClose,
   onSaveVehicle,
   onAddVehicle,
   onDeleteVehicle,
 }) => {
   const [mode, setMode] = useState<"edit" | "add">(initialMode);
-  const [showStsScanner, setShowStsScanner] = useState(false);
+  const [showStsScanner, setShowStsScanner] = useState(Boolean(initialOpenStsScanner));
 
   // Form states
   const [make, setMake] = useState(mode === "add" ? "" : (currentVehicle?.make || ""));

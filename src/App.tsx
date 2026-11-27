@@ -295,6 +295,7 @@ export default function App() {
   const [showVehicleModal, setShowVehicleModal] = useState(false);
   const [vehicleModalMode, setVehicleModalMode] = useState<"edit" | "add">("edit");
   const [initialVehicleVin, setInitialVehicleVin] = useState<string | undefined>(undefined);
+  const [autoOpenStsScanner, setAutoOpenStsScanner] = useState(false);
   const [showRemindersModal, setShowRemindersModal] = useState(false);
   const [showInstallPcModal, setShowInstallPcModal] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
@@ -1014,9 +1015,11 @@ export default function App() {
           allVehicles={vehicles}
           initialMode={vehicleModalMode}
           initialVin={initialVehicleVin}
+          initialOpenStsScanner={autoOpenStsScanner}
           onClose={() => {
             setShowVehicleModal(false);
             setInitialVehicleVin(undefined);
+            setAutoOpenStsScanner(false);
           }}
           onSaveVehicle={handleSaveVehicle}
           onAddVehicle={handleAddVehicle}
@@ -1204,6 +1207,12 @@ export default function App() {
             setShowAiMechanicModal(true);
           }}
           onOpenScanReceiptModal={() => setShowScanReceiptModal(true)}
+          onOpenScanStsModal={() => {
+            setVehicleModalMode(currentVehicle ? "edit" : "add");
+            setInitialVehicleVin(undefined);
+            setAutoOpenStsScanner(true);
+            setShowVehicleModal(true);
+          }}
           onOpenAddServiceModal={(data) => {
             setServiceModalInitialData(data);
             setShowAddServiceModal(true);

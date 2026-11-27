@@ -54,8 +54,6 @@ import {
   prepareDocumentImage,
   prepareVisionDocumentTiles,
   recognizeDocumentImage,
-  normalizeExtractedVin,
-  normalizeRussianPlate,
 } from "./server/documentOcr";
 import { GarageStore, UserAlreadyExistsError, emptyGarage, type GarageData, type EmailAuthChallengeRecord } from "./server/store";
 import { ConcurrentGarageUpdateError, PostgresPersistence } from "./server/postgresPersistence";
@@ -66,6 +64,7 @@ import { validateGarageBackup } from "./server/backup";
 import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/emailCodeAuth";
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
+import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
@@ -780,6 +779,7 @@ app.use("/api", (req, res, next) => {
     req.path.startsWith("/nhtsa/decode/") ||
     req.path === "/nhtsa/recalls" ||
     req.path === "/ai/scan-receipt" ||
+    req.path === "/ai/scan-vehicle-document" ||
     req.path === "/ai/scan-document" ||
     req.path === "/auth/register" ||
     req.path === "/auth/login" ||
@@ -3431,8 +3431,27 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
           : totalText ? Number(String(totalText).replace(/[^0-9.,-]/g, "").replace(",", ".")) : null;
         const docText = doc?.text || "";
         const localFields = parseLocalReceiptText(docText);
-        const googleResult = { merchantName: normalizeReceiptMerchant(documentEntityValue(entities, ["supplier_name", "merchant_name", "supplier"])) ?? localFields.merchantName, date: normalizeReceiptDate(documentEntityValue(entities, ["receipt_date", "date"])) ?? localFields.date, totalAmount: normalizeReceiptAmount(totalAmount) ?? localFields.totalAmount, category: "other", description: localFields.description, _source: "google-document-ai" };
+        const googleResult = {
+          merchantName: normalizeReceiptMerchant(documentEntityValue(entities, ["supplier_name", "merchant_name", "supplier"])) ?? localFields.merchantName,
+          date: normalizeReceiptDate(documentEntityValue(entities, ["receipt_date", "date"])) ?? localFields.date,
+          totalAmount: normalizeReceiptAmount(totalAmount) ?? localFields.totalAmount,
+          category: "other",
+          description: localFields.description,
+          works: localFields.works,
+          parts: localFields.parts,
+          ...(localFields.vin ? { vin: localFields.vin } : {}),
+          ...(localFields.licensePlate ? { licensePlate: localFields.licensePlate } : {}),
+          _source: "google-document-ai",
+        };
         const initialClassification = classifyReceiptText(docText, googleResult.category);
+        const mergedFuelDetails =
+          initialClassification.fuelDetails || localFields.fuelDetails
+            ? {
+                fuelType: initialClassification.fuelDetails?.fuelType ?? localFields.fuelDetails?.fuelType ?? null,
+                liters: initialClassification.fuelDetails?.liters ?? localFields.fuelDetails?.liters ?? null,
+                pricePerLiter: initialClassification.fuelDetails?.pricePerLiter ?? localFields.fuelDetails?.pricePerLiter ?? null,
+              }
+            : undefined;
         if (isReceiptRefund(docText) || (!fiscal && parseBankReceiptText(docText))) {
           return sendReceipt(googleResult, docText);
         }
@@ -3446,7 +3465,7 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
               date: normalizeReceiptDate(refined.date) ?? googleResult.date,
               totalAmount: normalizeReceiptAmount(refined.totalAmount) ?? googleResult.totalAmount,
               ...classification,
-              fuelDetails: classification.fuelDetails ?? refined.fuelDetails,
+              fuelDetails: classification.fuelDetails ?? mergedFuelDetails ?? refined.fuelDetails,
               description: refined.description || googleResult.description,
               notes: refined.notes,
               _source: "google-document-ai+openrouter-text",
@@ -3454,7 +3473,11 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
           }
           catch { console.warn("OpenRouter receipt refinement failed; using Google result"); }
         }
-        return sendReceipt({ ...googleResult, ...initialClassification }, docText);
+        return sendReceipt({
+          ...googleResult,
+          ...initialClassification,
+          ...(mergedFuelDetails ? { fuelDetails: mergedFuelDetails } : {}),
+        }, docText);
       } catch { console.warn("Document AI receipt failed, using vision fallback"); }
     }
     const hasReceiptOpenRouter = Boolean(process.env.OPENROUTER_RECEIPT_API_KEY || process.env.OPENROUTER_API_KEY);
@@ -3509,7 +3532,7 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
 });
 
 // 2a. Structured OCR for Russian vehicle registration and title documents
-app.post("/api/ai/scan-vehicle-document", requireAiAccess, async (req, res) => {
+app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => {
   try {
     const { imageBase64, mimeType } = req.body;
     if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ error: "Изображение СТС не предоставлено." });
@@ -3517,27 +3540,85 @@ app.post("/api/ai/scan-vehicle-document", requireAiAccess, async (req, res) => {
     const detectedMime = imageBase64.match(/^data:([^;]+);base64,/)?.[1] || mimeType || "image/jpeg";
     const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "").trim();
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleanBase64) || cleanBase64.length % 4 === 1) return res.status(400).json({ error: "Некорректное изображение СТС." });
-    if (Buffer.from(cleanBase64, "base64").length === 0) return res.status(400).json({ error: "Пустое изображение СТС." });
+    const decodedImage = Buffer.from(cleanBase64, "base64");
+    if (decodedImage.length === 0) return res.status(400).json({ error: "Пустое изображение СТС." });
+
+    let docText = "";
+    const documentOcrId =
+      process.env.DOCUMENT_AI_OCR_PROCESSOR_ID || process.env.DOCUMENT_AI_DOCUMENT_PROCESSOR_ID;
+    if (documentOcrId && process.env.GOOGLE_CLOUD_PROJECT) {
+      try {
+        const doc = await processWithDocumentAi(decodedImage, detectedMime, documentOcrId);
+        if (doc?.text) docText = doc.text;
+      } catch {
+        console.warn("Document AI vehicle OCR failed, falling back to vision/local OCR");
+      }
+    }
+
+    const docParsed = docText ? parseVehicleDocumentText(docText) : null;
+    if (docParsed && (docParsed.vin || docParsed.licensePlate || docParsed.stsNumber)) {
+      return res.json(normalizeVehicleDocumentResult({ ...docParsed, _source: "google-document-ai" }, docText));
+    }
+
     const prompt = [
       "Ты высокоточный OCR автомобильных документов России и ЕАЭС.",
       "Сначала определи тип документа: СТС (свидетельство о регистрации), ПТС/ЭПТС (паспорт транспортного средства), ТТС (таможенный документ о транспортном средстве) или VIN без документа. Верни documentType: sts, pts, tts, vin или unknown.",
-      "Распознай все видимые данные. Используй только то, что напечатано на фото, ничего не додумывай. Если изображение не относится к транспортному средству или VIN не читается, верни documentType unknown и пустые поля.",
+      "Распознай все видимые данные. Используй только то, что напечатано на фото, ничего не додумывай. Если изображение не относится к транспортному средству и не содержит ни VIN, ни госномера, верни documentType unknown и пустые поля.",
       "Верни только JSON. Для отсутствующих или нечитабельных полей используй null.",
       JSON.stringify({ documentType: "unknown", make: null, model: null, generation: null, year: null, licensePlate: null, vin: null, engine: null, engineDisplacementCc: null, enginePowerKw: null, enginePowerHp: null, fuelType: null, bodyType: null, maxMassKg: null, massKg: null, seats: null, registrationDate: null, stsNumber: null, stsIssueDate: null, confidence: { make: 0, model: 0, year: 0, licensePlate: 0, vin: 0 }, rawText: null }),
       "Для СТС: A — госномер; B и I — даты; D.1 — марка; D.2/D.3 — модель; E — VIN; P.1 — объём двигателя в см³; P.2 — мощность в кВт; P.3 — топливо; F.1/F.2 — допустимая масса; G — масса без нагрузки; S.1 — количество мест. Для ПТС/ЭПТС/ТТС считывай те же значения только по явным подписям/полям документа.",
       "Дату верни в формате YYYY-MM-DD. Мощность в л.с. вычисляй из кВт только если P.2 прочитано уверенно. Не подменяй VIN номером свидетельства."
     ].join("\n");
-    const responseText = getOpenRouterConfig("document").key
-      ? await requestOpenRouterVision(imageBase64, detectedMime, prompt, "document")
-      : (await getAi().models.generateContent({
-          model: GEMINI_MODEL,
-          contents: { parts: [{ inlineData: { data: cleanBase64, mimeType: detectedMime } }, { text: prompt }] },
-          config: { responseMimeType: "application/json" },
-        })).text;
-    const parsed = parseJsonSafely(responseText, {});
-    return res.json(parsed && typeof parsed === "object" ? parsed : {});
-  } catch (error) {
-    console.error("STS OCR error:", error);
+
+    const hasDocOpenRouter = Boolean(getOpenRouterConfig("document").key);
+    if (hasDocOpenRouter || hasGeminiConfiguration(process.env)) {
+      try {
+        let responseText = "";
+        if (hasDocOpenRouter) {
+          responseText = await requestOpenRouterVision(imageBase64, detectedMime, prompt, "document");
+        } else {
+          const tiles = await prepareVisionDocumentTiles(decodedImage);
+          const imageParts = tiles.map((tile) => ({ inlineData: { data: tile.base64, mimeType: tile.mimeType } }));
+          responseText = await Promise.race([
+            getAi().models.generateContent({
+              model: GEMINI_MODEL,
+              contents: { parts: [...imageParts, { text: prompt }] },
+              config: { responseMimeType: "application/json" },
+            }).then((result) => result.text || ""),
+            new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Vehicle document vision timeout")), 15_000)),
+          ]);
+        }
+        const parsed = parseJsonSafely<Record<string, unknown> | null>(responseText, null);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return res.json(
+            normalizeVehicleDocumentResult(
+              { ...parsed, _source: hasDocOpenRouter ? "openrouter-vision" : "gemini-vision" },
+              docText
+            )
+          );
+        }
+      } catch {
+        console.warn("Vehicle document vision provider unavailable; falling back to local OCR");
+      }
+    }
+
+    if (docParsed && (docParsed.make || docParsed.model || docParsed.year || docParsed.engineDisplacementCc)) {
+      return res.json(normalizeVehicleDocumentResult({ ...docParsed, _source: "google-document-ai" }, docText));
+    }
+
+    // Local Tesseract OCR fallback (runs clean pass, and binary contrast pass if VIN/plate still missing)
+    const prepared = await prepareDocumentImage(decodedImage);
+    const localClean = await recognizeDocumentImage(prepared[0].image, "sparse");
+    let mergedLocalText = mergeOcrText(docText, localClean.text);
+    let localParsed = parseVehicleDocumentText(mergedLocalText);
+    if ((!localParsed.vin || !localParsed.licensePlate) && prepared[1]) {
+      const localBinary = await recognizeDocumentImage(prepared[1].image, "sparse");
+      mergedLocalText = mergeOcrText(mergedLocalText, localBinary.text);
+      localParsed = parseVehicleDocumentText(mergedLocalText);
+    }
+    return res.json(normalizeVehicleDocumentResult({ ...localParsed, _source: "local-tesseract" }, mergedLocalText));
+  } catch {
+    console.error("Vehicle document OCR failed");
     return res.status(500).json({ error: "Не удалось распознать СТС." });
   }
 });

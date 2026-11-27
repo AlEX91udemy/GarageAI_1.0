@@ -1,4 +1,5 @@
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "../src/receiptFields";
+import { extractRussianPlateFromText, extractVinFromText } from "./vehicleDocumentOcr";
 
 export type ReceiptCategory = "repair" | "fuel" | "parts" | "wash" | "tires" | "tuning" | "other";
 
@@ -23,6 +24,8 @@ export interface LocalReceiptFields {
   parts: Array<{ name: string; quantity: number; price: number | null }>;
   notes: string | null;
   rawText: string;
+  vin?: string | null;
+  licensePlate?: string | null;
   operation?: "refund";
   _source: "local-tesseract";
 }
@@ -74,6 +77,35 @@ function parseFuelDisplay(text: string): { liters: number | null; pricePerLiter:
   return { liters, pricePerLiter, currency };
 }
 
+/** Extracts conservative work and part line items from STO / service order text. */
+function extractLocalReceiptLineItems(lines: string[], category: ReceiptCategory): {
+  works: Array<{ description: string; cost: number | null }>;
+  parts: Array<{ name: string; quantity: number; price: number | null }>;
+} {
+  if (category === "fuel") return { works: [], parts: [] };
+  const works: Array<{ description: string; cost: number | null }> = [];
+  const parts: Array<{ name: string; quantity: number; price: number | null }> = [];
+  const summaryRe = /^(?:итого?|всего|сумма|к оплате|ндс|скидка|оплата|безнал|наличн|сдача|дата|время|чек|кассир|заказ-?наряд)/i;
+  const partKeywordRe = /(масл[оа]|фильтр|колодк|свеч|антифриз|жидкост|ремень|ролик|подшипник|диск|арт\.?|oem|шт\.?)/i;
+
+  for (const line of lines) {
+    if (summaryRe.test(line)) continue;
+    const itemMatch = line.match(/^(?:\d+[.)]\s*)?(.{4,90}?)\s*(?:[-–—:]\s*|\s+)(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)\s*(?:₽|руб(?:\.|лей)?|р\.?)\s*$/i);
+    if (!itemMatch) continue;
+    const label = itemMatch[1].replace(/\s+/g, " ").trim();
+    const cost = normalizeReceiptAmount(itemMatch[2]);
+    if (!label || summaryRe.test(label) || cost === null || cost <= 0) continue;
+    if (category === "parts" || (partKeywordRe.test(label) && !/(замен[аы]|сняти|установ|ремонт|промыв|диагностик|регулиров|развал)/i.test(label))) {
+      const qtyMatch = label.match(/\b(\d+)\s*шт\.?/i);
+      const quantity = qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 1;
+      parts.push({ name: label, quantity, price: cost });
+    } else if (category === "repair" || category === "tires" || category === "wash" || category === "tuning") {
+      works.push({ description: label, cost });
+    }
+  }
+  return { works, parts };
+}
+
 /** Extracts conservative receipt fields from local OCR text without guessing. */
 export function parseLocalReceiptText(text: string): LocalReceiptFields {
   const rawText = text.trim();
@@ -84,6 +116,8 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
     ?? rawText.match(/(?:^|\n)\s*сумма[ \t]*:[ \t]*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,])/i);
   const totalAmount = normalizeReceiptAmount(totalMatch?.[1]);
   const date = parseDate(rawText);
+  const vin = extractVinFromText(rawText);
+  const licensePlate = extractRussianPlateFromText(rawText);
   const merchantCandidates = lines.slice(0, 12).filter((line) =>
     normalizeReceiptMerchant(line) &&
     !/(итог|всего|сумма|дата|время|кассир|адрес|телефон|чек|фп|ккт|сканер|документ|освещение|назад|фото|интерфейс|amocrm|garageai|функции|статус|топливо|цена|объем|объём|факт|данным|подтвердите|действие|gallons?|price|fuel|receipt)/i.test(line) &&
@@ -97,6 +131,15 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
   const description = classification.category === "fuel"
     ? `Заправка${classification.fuelDetails?.fuelType ? ` ${classification.fuelDetails.fuelType}` : ""}`
     : merchantName ? `Расход по чеку ${merchantName}` : "Расход по распознанному чеку";
+  const extractedItems = extractLocalReceiptLineItems(lines, classification.category);
+
+  const resolvedLiters = classification.fuelDetails?.liters ?? fuelDisplay.liters ?? null;
+  let resolvedUnitPrice = classification.fuelDetails?.pricePerLiter ?? fuelDisplay.pricePerLiter ?? null;
+  if (classification.category === "fuel" && resolvedUnitPrice === null && totalAmount !== null && resolvedLiters !== null && resolvedLiters > 0) {
+    const derived = Math.round((totalAmount / resolvedLiters) * 100) / 100;
+    if (derived >= 5 && derived <= 1000) resolvedUnitPrice = derived;
+  }
+
   return {
     merchantName,
     date,
@@ -106,13 +149,15 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
     ...(classification.fuelDetails ? {
       fuelDetails: {
         ...classification.fuelDetails,
-        liters: classification.fuelDetails.liters ?? fuelDisplay.liters,
-        pricePerLiter: classification.fuelDetails.pricePerLiter ?? fuelDisplay.pricePerLiter,
+        liters: resolvedLiters,
+        pricePerLiter: resolvedUnitPrice,
       },
-    } : fuelDisplay.liters || fuelDisplay.pricePerLiter ? { fuelDetails: { fuelType: null, liters: fuelDisplay.liters, pricePerLiter: fuelDisplay.pricePerLiter } } : {}),
+    } : resolvedLiters || resolvedUnitPrice ? { fuelDetails: { fuelType: null, liters: resolvedLiters, pricePerLiter: resolvedUnitPrice } } : {}),
     currency: fuelDisplay.currency,
-    works: [],
-    parts: [],
+    works: extractedItems.works,
+    parts: extractedItems.parts,
+    ...(vin ? { vin } : {}),
+    ...(licensePlate ? { licensePlate } : {}),
     notes: rawText ? "Поля извлечены локальным OCR. Проверьте данные перед сохранением." : null,
     rawText,
     ...(parseBankReceiptText(rawText) ?? {}),
@@ -197,8 +242,8 @@ export function classifyReceiptText(text: string, currentCategory?: unknown): Re
     || text.match(/\b(АИ[- ]?\s?\d{2}(?:\s?К\d)?|ДТ|дизел(?:ь|ьное топливо)|diesel|gasoline)\b/i);
   const litersMatch = text.match(/(\d{1,4}(?:[\s.,]\d{1,3})?)\s*(?:л\.?|литр(?:а|ов|ы)?)/i)
     || text.match(/(?:объем|объём|факт\s+объем|факт\s+объём)[^0-9]{0,12}(\d{1,4}(?:[\s.,]\d{1,3})?)/i);
-  const priceMatch = text.match(/(\d{1,4}(?:[\s.,]\d{1,3})?)\s*(?:₽|руб(?:\.|лей)?)?\s*(?:\/\s*л|за\s*литр)/i)
-    || text.match(/(?:цена\s*за\s*литр|цена|по)\s*[:—-]?\s*(\d{1,4}(?:[\s.,]\d{1,3})?)\s*(?:₽|руб(?:\.|лей)?)?/i);
+  const priceMatch = text.match(/(\d{1,4}(?:[.,]\d{1,3})?)\s*(?:[₽РP]|руб(?:\.|лей)?)?\s*(?:\/\s*л|за\s*литр)/i)
+    || text.match(/(?:цена\s*за\s*литр|цена|по)\s*[:—-]?\s*(\d{1,4}(?:[\s.,]\d{1,3})?)\s*(?:[₽РP]|руб(?:\.|лей)?)?/i);
 
   return {
     category,

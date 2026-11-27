@@ -129,6 +129,8 @@ function normalizeResult(raw: any, image: string) {
     liters: normalizeReceiptAmount(raw?.fuelDetails?.liters) ?? "",
     pricePerLiter: normalizeReceiptAmount(raw?.fuelDetails?.pricePerLiter) ?? "",
     fuelType: typeof raw?.fuelDetails?.fuelType === "string" ? raw.fuelDetails.fuelType : "",
+    vin: typeof raw?.vin === "string" ? raw.vin : "",
+    licensePlate: typeof raw?.licensePlate === "string" ? raw.licensePlate : "",
     laborCost, works, parts, image, category: raw?.category, maintenanceCategory: inferMaintenanceCategory(raw),
   };
 }
@@ -388,6 +390,12 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
             <input type={type} step={type === "number" ? "any" : undefined} min={type === "number" ? 0 : undefined} value={result[key]} onChange={e => setResult({ ...result, [key]: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-900 text-xs"/>
           </label>
         ))}
+        {(result.vin || result.licensePlate) && (
+          <div className="rounded-xl bg-neutral-50 border border-neutral-200 px-3 py-2 text-[11px] text-neutral-700 flex flex-wrap gap-3">
+            {result.vin && <span><strong className="text-neutral-900">VIN в чеке:</strong> <span className="font-mono">{result.vin}</span></span>}
+            {result.licensePlate && <span><strong className="text-neutral-900">Госномер:</strong> <span className="font-mono">{result.licensePlate}</span></span>}
+          </div>
+        )}
       </div>
       {error && <p role="alert" className="text-xs text-brand-strong">{error}</p>}
       <button onClick={save} className="w-full py-3 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center justify-center gap-2"><Check className="w-4 h-4"/>Сохранить запись</button>

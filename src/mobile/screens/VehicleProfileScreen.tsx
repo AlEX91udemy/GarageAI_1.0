@@ -24,6 +24,7 @@ import {
   Trash2,
   AlertTriangle,
   Loader2,
+  ScanLine,
 } from "lucide-react";
 import {
   Vehicle,
@@ -52,6 +53,7 @@ interface VehicleProfileScreenProps {
   onNavigate: (screen: MobileScreenId) => void;
   onOpenAddEvent: () => void;
   onOpenScanReceipt?: () => void;
+  onOpenScanSts?: () => void;
   onEditVehicle: (v: Vehicle) => void;
   onOpenServiceBook?: () => void;
   onOpenReminders?: () => void;
@@ -74,6 +76,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   onNavigate,
   onOpenAddEvent,
   onOpenScanReceipt,
+  onOpenScanSts,
   onEditVehicle,
   onOpenServiceBook,
   onOpenReminders,
@@ -663,12 +666,31 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
 
       {activeTab === "documents" && (
         <div className="px-4 pt-3 flex flex-col gap-3">
-          <div className={`p-4 rounded-2xl border flex items-center justify-between ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
-            <div>
-              <div className="text-xs font-medium">СТС (Свидетельство о регистрации)</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Данные документа не добавлены</div>
+          <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-medium">СТС (Свидетельство о регистрации)</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {vehicle.registrationData?.stsNumber
+                    ? `Серия и № ${vehicle.registrationData.stsNumber}${vehicle.registrationData.stsIssueDate || vehicle.registrationData.registrationDate ? ` от ${formatDate(vehicle.registrationData.stsIssueDate || vehicle.registrationData.registrationDate || "")}` : ""}`
+                    : vehicle.vin || vehicle.licensePlate
+                    ? `VIN: ${vehicle.vin || "не указан"} • Госномер: ${vehicle.licensePlate || "не указан"}`
+                    : "Данные документа не добавлены"}
+                </div>
+              </div>
+              <span className={`text-xs font-medium ${vehicle.registrationData?.stsNumber || vehicle.vin ? "text-emerald-600" : "text-slate-400"}`}>
+                {vehicle.registrationData?.stsNumber ? "Добавлен" : vehicle.vin ? "VIN заполнен" : "Не указан"}
+              </span>
             </div>
-            <span className="text-xs text-slate-400 font-medium">Не указан</span>
+            <button
+              id="vehicle-btn-scan-sts"
+              type="button"
+              onClick={() => (onOpenScanSts ? onOpenScanSts() : onEditVehicle(vehicle))}
+              className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Сканировать СТС / ПТС / VIN / Госномер</span>
+            </button>
           </div>
 
           <div className={`p-4 rounded-2xl border flex items-center justify-between ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
@@ -691,7 +713,9 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
       >
         <button
           onClick={() => {
-            if (activeTab === "documents" && typeof onOpenScanReceipt === "function") {
+            if (activeTab === "documents" && typeof onOpenScanSts === "function") {
+              onOpenScanSts();
+            } else if (activeTab === "documents" && typeof onOpenScanReceipt === "function") {
               onOpenScanReceipt();
             } else if (typeof onAddServiceRecord === "function") {
               onAddServiceRecord();
@@ -702,7 +726,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
           className="w-full py-3.5 px-4 rounded-2xl bg-brand-strong hover:bg-brand active:scale-98 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xl shadow-brand-strong/35 transition-all cursor-pointer border border-brand/40"
         >
           <Plus className="w-5 h-5 stroke-[2.5]" />
-          <span>{activeTab === "documents" ? "Добавить документ" : "Добавить работу"}</span>
+          <span>{activeTab === "documents" ? "Сканировать СТС / автодокумент" : "Добавить работу"}</span>
         </button>
       </div>
     </div>

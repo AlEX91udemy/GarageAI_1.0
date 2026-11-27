@@ -84,6 +84,7 @@ interface MobileAppProps {
   onOpenRemindersModal?: () => void;
   onOpenAiMechanicModal?: (record?: ServiceRecord) => void;
   onOpenScanReceiptModal?: () => void;
+  onOpenScanStsModal?: () => void;
   onOpenAddServiceModal?: (data?: Partial<ServiceRecord>) => void;
   onOpenEditVehicleModal?: () => void;
   onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
@@ -126,6 +127,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onOpenRemindersModal,
   onOpenAiMechanicModal,
   onOpenScanReceiptModal,
+  onOpenScanStsModal,
   onOpenAddServiceModal,
   onOpenEditVehicleModal,
   onApplyVinToVehicle,
@@ -539,6 +541,13 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               setCurrentScreen("add_event");
             }}
             onOpenScanReceipt={() => setCurrentScreen("scan_receipt")}
+            onOpenScanSts={() => {
+              if (typeof onOpenScanStsModal === "function") {
+                onOpenScanStsModal();
+              } else if (typeof onOpenEditVehicleModal === "function") {
+                onOpenEditVehicleModal();
+              }
+            }}
             onEditVehicle={() => {
               if (typeof onOpenEditVehicleModal === "function") {
                 onOpenEditVehicleModal();

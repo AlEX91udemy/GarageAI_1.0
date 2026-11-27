@@ -97,6 +97,31 @@ export async function prepareVisionDocumentTiles(input: Buffer): Promise<VisionD
   }
 }
 
+const GREEK_HOMOGLYPH_MAP: Record<string, string> = {
+  "\u0391": "A", // Α
+  "\u0392": "B", // Β
+  "\u0395": "E", // Ε
+  "\u0396": "Z", // Ζ
+  "\u0397": "H", // Η
+  "\u0399": "I", // Ι
+  "\u039A": "K", // Κ
+  "\u039C": "M", // Μ
+  "\u039D": "N", // Ν
+  "\u039F": "O", // Ο
+  "\u03A1": "P", // Ρ
+  "\u03A4": "T", // Τ
+  "\u03A5": "Y", // Υ
+  "\u03A7": "X", // Χ
+};
+
+export function normalizeOcrHomoglyphs(input: string): string {
+  return input
+    .toUpperCase()
+    .split("")
+    .map((ch) => GREEK_HOMOGLYPH_MAP[ch] || ch)
+    .join("");
+}
+
 const CYR_TO_LAT_VIN_MAP: Record<string, string> = {
   А: "A", В: "B", Е: "E", К: "K", М: "M", Н: "H",
   О: "0", Р: "P", С: "C", Т: "T", У: "Y", Х: "X",
@@ -110,9 +135,8 @@ const LAT_TO_CYR_PLATE_MAP: Record<string, string> = {
 
 export function normalizeExtractedVin(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== "string") return null;
-  const withoutLabel = raw.replace(/\bVIN\b\s*[:#-]?/gi, " ");
+  const withoutLabel = normalizeOcrHomoglyphs(raw).replace(/\bVIN\b\s*[:#-]?/gi, " ");
   const cleaned = withoutLabel
-    .toUpperCase()
     .replace(/[^0-9A-ZА-ЯЁ]/g, "")
     .split("")
     .map((ch) => CYR_TO_LAT_VIN_MAP[ch] || ch)
@@ -125,7 +149,7 @@ export function normalizeExtractedVin(raw: string | null | undefined): string | 
 
 export function normalizeRussianPlate(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== "string") return null;
-  const cleaned = raw.toUpperCase().replace(/[\s\-]+/g, "");
+  const cleaned = normalizeOcrHomoglyphs(raw).replace(/[\s\-]+/g, "");
   const match = cleaned.match(/([A-ZАВЕКМНОРСТУХ0])(\d{3})([A-ZАВЕКМНОРСТУХ0]{2})(\d{2,3})/);
   if (!match) return null;
   const l1 = LAT_TO_CYR_PLATE_MAP[match[1]] || match[1];
