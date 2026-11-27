@@ -57,27 +57,23 @@ export function extractVinFromText(text: string | null | undefined): string | nu
   );
 
   for (const candidateSource of [...prioritizedLines, text]) {
-    // Only match single-line VIN tokens (never spanning \n) and reject >17-char concatenations unless labeled
-    const isPrioritized = candidateSource !== text;
-    const tokenMatches = candidateSource.match(/[A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t-]{15,21}[A-ZА-ЯЁ0-9]/gi) ?? [];
-    for (const rawToken of tokenMatches) {
-      const alnumOnly = normalizeOcrHomoglyphs(rawToken).replace(/[^0-9A-ZА-ЯЁ]/g, "");
-      if (alnumOnly.length !== 17 && !(isPrioritized && alnumOnly.length === 17)) continue;
-      if (alnumOnly.length > 17) continue;
-      const normalized = normalizeExtractedVin(rawToken);
+    // 1. First look for exact contiguous 17-character alphanumeric tokens bounded by non-alnum characters
+    const exactTokens = candidateSource.match(/(?<![A-ZА-ЯЁ0-9])[A-ZА-ЯЁ0-9]{17}(?![A-ZА-ЯЁ0-9])/gi) ?? [];
+    for (const exactToken of exactTokens) {
+      const normalized = normalizeExtractedVin(exactToken);
       if (normalized && /[A-HJ-NPR-Z]/.test(normalized) && /\d/.test(normalized)) {
         return normalized;
       }
     }
-    if (isPrioritized) {
-      const strippedLine = normalizeOcrHomoglyphs(
-        candidateSource.replace(/(?:^|\b)(?:VIN|E\b|Идентификационный номер|Кузов|Шасси)\s*[:.#-]?/gi, " ")
-      ).replace(/[^0-9A-ZА-ЯЁ]/g, "");
-      if (strippedLine.length === 17) {
-        const direct = normalizeExtractedVin(strippedLine);
-        if (direct && /[A-HJ-NPR-Z]/.test(direct) && /\d/.test(direct)) {
-          return direct;
-        }
+
+    // 2. Fallback: look for single-line VIN tokens split by occasional spaces/hyphens, rejecting >17-char concatenations
+    const tokenMatches = candidateSource.match(/[A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t-]{15,21}[A-ZА-ЯЁ0-9]/gi) ?? [];
+    for (const rawToken of tokenMatches) {
+      const alnumOnly = normalizeOcrHomoglyphs(rawToken).replace(/[^0-9A-ZА-ЯЁ]/g, "");
+      if (alnumOnly.length !== 17) continue;
+      const normalized = normalizeExtractedVin(rawToken);
+      if (normalized && /[A-HJ-NPR-Z]/.test(normalized) && /\d/.test(normalized)) {
+        return normalized;
       }
     }
   }

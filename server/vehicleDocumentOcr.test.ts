@@ -34,8 +34,9 @@ describe("vehicleDocumentOcr", () => {
     expect(parsed.registrationDate).toBe("2018-05-15");
   });
 
-  it("extracts VIN even with Cyrillic lookalikes and ignores pure numeric barcodes or concatenated plates", () => {
+  it("extracts VIN even with Cyrillic lookalikes, inside STO order lines, and ignores pure numeric barcodes or concatenated plates", () => {
     expect(extractVinFromText("VIN: JН1TВNТ31U0048123")).toBe("JH1TBNT31U0048123");
+    expect(extractVinFromText("Автомобиль: Nissan X-Trail VIN: JN1TBNT31U0048123 Госномер: А123ВС777")).toBe("JN1TBNT31U0048123");
     expect(extractVinFromText("ФП: 12345678901234567")).toBeNull();
     expect(extractVinFromText("Κ777ΧΗ 196\nΚ777ΧΗ 196")).toBeNull();
   });
