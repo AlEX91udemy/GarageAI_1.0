@@ -355,6 +355,19 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         {/* TAB 2: FUEL LOG */}
         {activeTab === "fuel_log" && (
           <div className="space-y-2.5">
+            {vehicleFuel.length > 0 && onAddFuel && (
+              <div className="flex items-center justify-between px-1 pb-1">
+                <span className="text-xs font-bold text-neutral-600">Все заправки ({vehicleFuel.length})</span>
+                <button
+                  type="button"
+                  onClick={onAddFuel}
+                  className="px-3 py-1.5 rounded-xl bg-brand-strong hover:bg-brand-hover active:bg-brand-border text-white text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Добавить заправку</span>
+                </button>
+              </div>
+            )}
             {vehicleFuel.length === 0 ? (
               <div className="p-8 text-center bg-white rounded-3xl border border-neutral-200/90 shadow-xs space-y-2">
                 <Fuel className="w-8 h-8 text-neutral-400 mx-auto" />
@@ -375,7 +388,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               vehicleFuel.map((record) => (
                 <div
                   key={record.id}
-                  className="relative overflow-hidden rounded-3xl border border-neutral-200/90 shadow-xs"
+                  className="relative overflow-hidden rounded-3xl border border-neutral-200/90 hover:border-neutral-300 shadow-xs hover:shadow-md transition-all duration-150"
                   onTouchStart={(event) => { swipeStartX.current = event.touches[0]?.clientX ?? null; }}
                   onTouchEnd={(event) => {
                     const startX = swipeStartX.current;
@@ -386,7 +399,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   }}
                 >
                   {onDeleteFuel && (
-                    <button type="button" aria-label="Удалить запись о заправке" onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }} className="absolute inset-y-0 right-0 w-20 bg-brand-strong text-white flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+                    <button type="button" aria-label="Удалить запись о заправке" onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }} className="absolute inset-y-0 right-0 w-20 bg-brand-strong hover:bg-brand-hover active:bg-brand-border text-white flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-colors">
                       <Trash2 className="w-4 h-4" />
                       <span>Удалить</span>
                     </button>
@@ -425,9 +438,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                           aria-label="Удалить запись о заправке"
                           title="Удалить запись"
                           onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }}
-                          className="w-7 h-7 rounded-lg text-brand-strong hover:bg-brand-soft hover:text-brand-hover flex items-center justify-center transition"
+                          className="w-8 h-8 rounded-xl bg-neutral-100/90 hover:bg-red-50 text-neutral-400 hover:text-red-600 border border-neutral-200/80 hover:border-red-200 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs hover:shadow-xs group/del"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5 group-hover/del:scale-110 transition-transform" />
                         </button>
                       )}
                     </div>
