@@ -21,7 +21,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Vehicle, VehicleRegistrationData } from "../types";
-import { requestVehicleDocumentOcr, VehicleDocumentOcrResult } from "../api";
+import { decodeVinViaNhtsa, requestVehicleDocumentOcr, VehicleDocumentOcrResult, type NhtsaVinResponse } from "../api";
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import { CarCascadeSelector } from "./CarCascadeSelector";
 import { CarBodyType, findGeneration } from "../carCatalog";
@@ -380,7 +380,37 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
   const [licensePlate, setLicensePlate] = useState(mode === "add" ? "" : (currentVehicle?.licensePlate || ""));
   const [vin, setVin] = useState(mode === "add" ? "" : (currentVehicle?.vin || ""));
   const [registrationData, setRegistrationData] = useState<VehicleRegistrationData>(currentVehicle?.registrationData || {});
+  const [nhtsaBusy, setNhtsaBusy] = useState(false);
+  const [nhtsaError, setNhtsaError] = useState<string | null>(null);
+  const [nhtsaResult, setNhtsaResult] = useState<NhtsaVinResponse | null>(null);
   const decodedVin = decodeVin(vin, currentVehicle, allVehicles);
+
+  const handleNhtsaVinLookup = async () => {
+    const normalized = vin.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (normalized.length !== 17 || /[IOQ]/.test(normalized)) {
+      setNhtsaError("Для проверки NHTSA введите 17-значный VIN без букв I, O, Q.");
+      return;
+    }
+    setNhtsaBusy(true);
+    setNhtsaError(null);
+    try {
+      const response = await decodeVinViaNhtsa(normalized);
+      setNhtsaResult(response);
+      const { decoded } = response;
+      if (decoded.make) setMake(decoded.make);
+      if (decoded.model) setModel(decoded.model);
+      if (decoded.year) setYear(decoded.year);
+      if (decoded.bodyType) setBodyType(decoded.bodyType);
+      if (decoded.engine) setEngine(decoded.engine);
+      if (decoded.fuelType) setFuelType(decoded.fuelType);
+      if (decoded.transmission) setTransmission(decoded.transmission);
+      if (decoded.driveType) setDriveType(decoded.driveType);
+    } catch (err) {
+      setNhtsaError(err instanceof Error ? err.message : "Не удалось выполнить запрос к NHTSA.");
+    } finally {
+      setNhtsaBusy(false);
+    }
+  };
 
   useEffect(() => {
     const cleanedVin = initialVin?.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -769,18 +799,57 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   {vin.length}/17
                 </span>
               </div>
-              <input
-                type="text"
-                maxLength={17}
-                value={vin}
-                onChange={(e) => setVin(e.target.value.toUpperCase())}
-                placeholder="JN1TBNT31U0048123"
-                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:outline-none focus:border-brand"
-              />
-              <p className="text-[10px] text-neutral-500 mt-1">VIN и характеристики можно подставить из СТС — кнопка сверху</p>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  maxLength={17}
+                  value={vin}
+                  onChange={(e) => {
+                    setVin(e.target.value.toUpperCase());
+                    setNhtsaError(null);
+                  }}
+                  placeholder="JN1TBNT31U0048123"
+                  className="min-w-0 flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:outline-none focus:border-brand"
+                />
+                <button
+                  id="vehiclemodal-nhtsa-btn"
+                  type="button"
+                  disabled={nhtsaBusy || vin.trim().length !== 17}
+                  onClick={() => void handleNhtsaVinLookup()}
+                  className="shrink-0 px-3 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-bold disabled:opacity-40 flex items-center gap-1 transition cursor-pointer"
+                  title="Расшифровать VIN и проверить отзывные кампании через бесплатную базу NHTSA"
+                >
+                  {nhtsaBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>NHTSA</span>
+                </button>
+              </div>
+              <p className="text-[10px] text-neutral-500 mt-1">VIN и характеристики можно подставить из СТС или расшифровать через NHTSA</p>
               {vin && (
                 <div className="text-[10px] text-neutral-500 mt-1 flex items-center gap-1">
                   <span>{decodeVinOrigin(vin)}</span>
+                </div>
+              )}
+              {nhtsaError && (
+                <div role="alert" className="text-[10px] text-red-600 mt-1 font-medium">
+                  {nhtsaError}
+                </div>
+              )}
+              {nhtsaResult && (
+                <div className="mt-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-2 text-[10px] text-emerald-900 space-y-1">
+                  <div className="font-bold flex items-center justify-between gap-2">
+                    <span>
+                      NHTSA: {nhtsaResult.decoded.make || "—"} {nhtsaResult.decoded.model || ""} {nhtsaResult.decoded.year || ""}
+                      {nhtsaResult.decoded.plantCountry ? ` (${nhtsaResult.decoded.plantCountry})` : ""}
+                    </span>
+                    <span className={nhtsaResult.recallsCount > 0 ? "text-amber-700 font-extrabold" : "text-emerald-700"}>
+                      Отзывных: {nhtsaResult.recallsCount}
+                    </span>
+                  </div>
+                  {nhtsaResult.recalls.slice(0, 2).map((recall) => (
+                    <div key={recall.campaignNumber} className="text-[10px] text-amber-900 bg-amber-100/70 rounded-lg px-2 py-1">
+                      <strong>{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
+                    </div>
+                  ))}
                 </div>
               )}
               {decodedVin && decodedVin.model !== "Автомобиль" && !/ \(\d{4}\)$/.test(decodedVin.model) && (

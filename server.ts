@@ -67,6 +67,7 @@ import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/email
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
+import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -776,6 +777,8 @@ app.use("/api", (req, res, next) => {
     req.path === "/knowledge/search" ||
     req.path === "/knowledge/sources" ||
     req.path === "/knowledge/recommendations" ||
+    req.path.startsWith("/nhtsa/decode/") ||
+    req.path === "/nhtsa/recalls" ||
     req.path === "/ai/scan-receipt" ||
     req.path === "/ai/scan-document" ||
     req.path === "/auth/register" ||
@@ -1071,6 +1074,84 @@ app.post("/api/knowledge/chunks/validate", requireAuth, (req, res) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return res.status(400).json({ valid: false, errors: ["Фрагмент должен быть объектом"] });
   const result = (() => { try { acceptKnowledgeChunkImport(value, [...catalogSources, ...publicKnowledgeSources]); return { valid: true, errors: [] }; } catch (error) { return { valid: false, errors: [error instanceof Error ? error.message : "Фрагмент отклонён"] }; } })();
   res.status(result.valid ? 200 : 400).json(result);
+});
+
+const NHTSA_RATE_LIMIT = 20;
+const NHTSA_RATE_WINDOW_MS = 15 * 60 * 1000;
+const nhtsaRateAttempts = new Map<string, { count: number; startedAt: number }>();
+
+async function rateLimitNhtsa(req: express.Request, res: express.Response): Promise<boolean> {
+  const key = hashToken(req.ip || "unknown");
+  if (store instanceof PostgresPersistence) {
+    try {
+      const result = await store.consumeRateLimit("nhtsa-lookup", key, NHTSA_RATE_LIMIT, NHTSA_RATE_WINDOW_MS);
+      if (!result.allowed) {
+        res.setHeader("Retry-After", Math.max(1, Math.ceil(result.retryAfterMs / 1000)));
+        res.status(429).json({ error: "Слишком много запросов к базе NHTSA. Повторите позже." });
+        return true;
+      }
+      return false;
+    } catch {
+      res.status(503).json({ error: "Проверка через NHTSA временно недоступна." });
+      return true;
+    }
+  }
+  const now = Date.now();
+  const current = nhtsaRateAttempts.get(key);
+  if (current && now - current.startedAt < NHTSA_RATE_WINDOW_MS && current.count >= NHTSA_RATE_LIMIT) {
+    res.setHeader("Retry-After", Math.max(1, Math.ceil((current.startedAt + NHTSA_RATE_WINDOW_MS - now) / 1000)));
+    res.status(429).json({ error: "Слишком много запросов к базе NHTSA. Повторите позже." });
+    return true;
+  }
+  const window = !current || now - current.startedAt >= NHTSA_RATE_WINDOW_MS ? { count: 0, startedAt: now } : current;
+  window.count += 1;
+  nhtsaRateAttempts.set(key, window);
+  return false;
+}
+
+app.get("/api/nhtsa/decode/:vin", async (req, res) => {
+  const vin = normalizeVin(req.params.vin);
+  if (!isValidVin(vin)) {
+    return res.status(400).json({ error: "Некорректный VIN: требуется 17 символов (без букв I, O, Q)." });
+  }
+  if (await rateLimitNhtsa(req, res)) return;
+  try {
+    const decoded = await decodeNhtsaVin(vin);
+    let recalls = [] as Awaited<ReturnType<typeof fetchNhtsaRecalls>>["recalls"];
+    let recallsCount = 0;
+    if (decoded.make && decoded.model && decoded.year) {
+      try {
+        const recallData = await fetchNhtsaRecalls({
+          make: decoded.make,
+          model: decoded.model,
+          year: decoded.year,
+        });
+        recalls = recallData.recalls;
+        recallsCount = recallData.count;
+      } catch {
+        // Recalls lookup is supplementary; VIN decode still succeeds if recalls fail.
+      }
+    }
+    return res.json({ decoded, recallsCount, recalls, source: "NHTSA" });
+  } catch {
+    return res.status(502).json({ error: "Сервис NHTSA временно недоступен. Попробуйте позже." });
+  }
+});
+
+app.get("/api/nhtsa/recalls", async (req, res) => {
+  const make = typeof req.query.make === "string" ? req.query.make.trim() : "";
+  const model = typeof req.query.model === "string" ? req.query.model.trim() : "";
+  const year = typeof req.query.year === "string" ? Number(req.query.year) : Number.NaN;
+  if (!make || !model || make.length > 80 || model.length > 80 || !Number.isInteger(year) || year < 1950 || year > 2035) {
+    return res.status(400).json({ error: "Укажите корректные параметры make, model и year (1950–2035)." });
+  }
+  if (await rateLimitNhtsa(req, res)) return;
+  try {
+    const data = await fetchNhtsaRecalls({ make, model, year });
+    return res.json(data);
+  } catch {
+    return res.status(502).json({ error: "База отзывных кампаний NHTSA временно недоступна." });
+  }
 });
 
 app.get("/api/vehicles/:id", (req, res) => {

@@ -815,6 +815,77 @@ export async function deleteTuningStage(id: string): Promise<void> {
   }
 }
 
+export interface NhtsaVinDecodeResult {
+  vin: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  bodyClass?: string;
+  bodyType?: Vehicle["bodyType"];
+  engine?: string;
+  fuelType?: string;
+  transmission?: string;
+  driveType?: string;
+  plantCountry?: string;
+  vehicleType?: string;
+  errorCode?: string;
+  source: "nhtsa_vpic";
+}
+
+export interface NhtsaRecallItem {
+  campaignNumber: string;
+  reportDate: string;
+  component: string;
+  summary: string;
+  consequence: string;
+  remedy: string;
+  parkIt: boolean;
+}
+
+export interface NhtsaVinResponse {
+  decoded: NhtsaVinDecodeResult;
+  recallsCount: number;
+  recalls: NhtsaRecallItem[];
+  source: "NHTSA";
+}
+
+export interface NhtsaRecallsResponse {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  recalls: NhtsaRecallItem[];
+  source: "nhtsa_recalls";
+}
+
+export async function decodeVinViaNhtsa(vin: string): Promise<NhtsaVinResponse> {
+  const cleanVin = vin.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const res = await authenticatedFetch(`/api/nhtsa/decode/${encodeURIComponent(cleanVin)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Не удалось расшифровать VIN через NHTSA");
+  }
+  return data as NhtsaVinResponse;
+}
+
+export async function fetchNhtsaRecalls(params: {
+  make: string;
+  model: string;
+  year: number;
+}): Promise<NhtsaRecallsResponse> {
+  const search = new URLSearchParams({
+    make: params.make.trim(),
+    model: params.model.trim(),
+    year: String(params.year),
+  });
+  const res = await authenticatedFetch(`/api/nhtsa/recalls?${search.toString()}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Не удалось загрузить отзывные кампании NHTSA");
+  }
+  return data as NhtsaRecallsResponse;
+}
+
 // Backup and reset APIs. The server scopes these operations to the authenticated account.
 export async function resetDatabase(): Promise<FullGarageData> {
   const res = await authenticatedFetch("/api/backup/reset", {

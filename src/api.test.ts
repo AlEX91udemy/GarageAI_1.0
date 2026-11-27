@@ -16,6 +16,8 @@ import {
   verifyEmailCode,
   requestPasswordReset,
   confirmPasswordReset,
+  decodeVinViaNhtsa,
+  fetchNhtsaRecalls,
   type GarageAiAgentName,
 } from "./api";
 
@@ -248,5 +250,51 @@ describe("runGarageAiAgents", () => {
     }), { status: 200, headers: { "content-type": "application/json" } })));
 
     await expect(runGarageAiAgents({ task: "Audit" })).rejects.toThrow("Сервис AI-агентов вернул некорректный ответ");
+  });
+});
+
+describe("NHTSA API clients", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("normalizes VIN and calls /api/nhtsa/decode/:vin", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          decoded: { vin: "JN1TBNT31U0048123", make: "Nissan", model: "X-Trail", year: 2008, source: "nhtsa_vpic" },
+          recallsCount: 0,
+          recalls: [],
+          source: "NHTSA",
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await decodeVinViaNhtsa(" jn1tbnt31-u0048123 ");
+    expect(result.decoded.make).toBe("Nissan");
+    expect(fetchMock).toHaveBeenCalledWith("/api/nhtsa/decode/JN1TBNT31U0048123", expect.anything());
+  });
+
+  it("queries /api/nhtsa/recalls with encoded make, model, and year", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          make: "Toyota",
+          model: "Camry",
+          year: 2020,
+          count: 1,
+          recalls: [{ campaignNumber: "24V123", reportDate: "", component: "FUEL", summary: "", consequence: "", remedy: "", parkIt: false }],
+          source: "nhtsa_recalls",
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchNhtsaRecalls({ make: "Toyota", model: "Camry", year: 2020 });
+    expect(result.count).toBe(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/nhtsa/recalls?make=Toyota&model=Camry&year=2020", expect.anything());
   });
 });

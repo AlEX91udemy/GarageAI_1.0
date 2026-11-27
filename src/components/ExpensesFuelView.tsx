@@ -12,11 +12,15 @@ import {
   ArrowDownRight,
   Zap,
   X,
+  Copy,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { Vehicle, ServiceRecord, FuelRecord } from "../types";
 import { getVolumeUnit, toDisplayVolume, toLiters, toDisplayVolumePrice, toPricePerLiter, volumeUnitLabel } from "../mobile/units";
 import { GARAGE_SETTINGS_CHANGE_EVENT } from "../mobile/settings";
 import { useModalFocus } from "./useModalFocus";
+import { buildOwnershipSummary } from "../utils/ownershipSummaryCard";
 
 // Palette for expense category chart slices and badges
 const CATEGORY_PALETTE = [
@@ -102,6 +106,13 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
   const [selectedMetric, setSelectedMetric] = useState<
     "cost_per_km" | "fuel_cost_km" | "service_total" | "fuel_total" | null
   >(null);
+  const [copiedOwnership, setCopiedOwnership] = useState(false);
+
+  const ownershipSummary = buildOwnershipSummary({
+    vehicle,
+    serviceRecords,
+    fuelRecords,
+  });
 
   // New Fuel form state
   const [fuelDate, setFuelDate] = useState(
@@ -485,6 +496,36 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
               <div className="text-[10px] text-emerald-700 font-medium mt-0.5">
                 на {totalFuelCost.toLocaleString("ru-RU")} ₽ ({currentFuels.length} заправок)
               </div>
+            </button>
+          </div>
+
+          {/* Viral Ownership Summary Banner */}
+          <div className="rounded-3xl p-4 bg-gradient-to-r from-[#0f172a] via-[#17202e] to-[#1e1b24] text-white border border-slate-700/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Карточка владения для объявления или соцсетей</span>
+              </div>
+              <div className="text-sm font-extrabold">
+                {ownershipSummary.vehicleLabel}: {ownershipSummary.costPerKm.toFixed(2)} ₽/км • 1 000 км ≈{" "}
+                {ownershipSummary.costPer1000Km.toLocaleString("ru-RU")} ₽
+              </div>
+              <div className="text-xs text-slate-300">
+                Главная статья: {ownershipSummary.topCategoryLabel} ({ownershipSummary.topCategoryPercent}%) • Заправок:{" "}
+                {ownershipSummary.fuelCount}, ТО: {ownershipSummary.serviceCount}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(ownershipSummary.shareText);
+                setCopiedOwnership(true);
+                setTimeout(() => setCopiedOwnership(false), 3000);
+              }}
+              className="shrink-0 px-4 py-2.5 rounded-xl bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              {copiedOwnership ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedOwnership ? "Скопировано!" : "Скопировать итоги"}</span>
             </button>
           </div>
 

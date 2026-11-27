@@ -22,6 +22,8 @@ import {
   Phone,
   MapPin,
   Trash2,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import {
   Vehicle,
@@ -37,6 +39,7 @@ import { MobileScreenId } from "../types";
 import { ThemeMode } from "../theme";
 import { VehicleModelRenderer } from "../../components/VehicleModelRenderer";
 import { formatGarageCurrency } from "../currency";
+import { decodeVinViaNhtsa, fetchNhtsaRecalls, type NhtsaRecallItem } from "../../api";
 
 interface VehicleProfileScreenProps {
   vehicle: Vehicle;
@@ -86,6 +89,38 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [showMoreRecords, setShowMoreRecords] = useState(false);
   const [showActionMenuRecordId, setShowActionMenuRecordId] = useState<string | null>(null);
+  const [recallsLoading, setRecallsLoading] = useState(false);
+  const [recallsError, setRecallsError] = useState<string | null>(null);
+  const [recallsState, setRecallsState] = useState<{ count: number; items: NhtsaRecallItem[]; checked: boolean }>({
+    count: 0,
+    items: [],
+    checked: false,
+  });
+
+  const handleCheckNhtsaRecalls = async () => {
+    setRecallsLoading(true);
+    setRecallsError(null);
+    try {
+      const cleanVin = (vehicle.vin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (cleanVin.length === 17 && !/[IOQ]/.test(cleanVin)) {
+        const res = await decodeVinViaNhtsa(cleanVin);
+        setRecallsState({ count: res.recallsCount, items: res.recalls, checked: true });
+      } else if (vehicle.make && vehicle.model && vehicle.year) {
+        const res = await fetchNhtsaRecalls({
+          make: vehicle.make,
+          model: vehicle.model,
+          year: vehicle.year,
+        });
+        setRecallsState({ count: res.count, items: res.recalls, checked: true });
+      } else {
+        setRecallsError("Укажите марку, модель, год или VIN для проверки отзывных кампаний.");
+      }
+    } catch (error) {
+      setRecallsError(error instanceof Error ? error.message : "Не удалось проверить отзывные кампании NHTSA.");
+    } finally {
+      setRecallsLoading(false);
+    }
+  };
 
   // Filter service records for this car
   const carServices = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
@@ -522,6 +557,72 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
               <div className="text-xs font-bold">Напоминания</div>
               <div className="text-[10px] text-slate-400 mt-0.5">ОСАГО, ТО, налог</div>
             </button>
+          </div>
+
+          {/* NHTSA Recalls & Safety Advisories */}
+          <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-brand-strong" />
+                  <span>Отзывные кампании (NHTSA)</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Проверка заводских отзывов и бюллетеней безопасности
+                </div>
+              </div>
+              <button
+                id="vehicle-btn-check-recalls"
+                type="button"
+                disabled={recallsLoading}
+                onClick={() => void handleCheckNhtsaRecalls()}
+                className="px-3 py-1.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-[11px] font-bold disabled:opacity-50 flex items-center gap-1 transition cursor-pointer shrink-0"
+              >
+                {recallsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                <span>{recallsState.checked ? "Обновить" : "Проверить"}</span>
+              </button>
+            </div>
+
+            {recallsError && (
+              <div role="alert" className="text-[11px] text-red-500 font-medium">
+                {recallsError}
+              </div>
+            )}
+
+            {recallsState.checked && recallsState.items.length === 0 && !recallsError && (
+              <div className={`p-2.5 rounded-xl text-[11px] flex items-center gap-2 ${isDark ? "bg-emerald-500/10 text-emerald-300" : "bg-emerald-50 text-emerald-800"}`}>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Открытых отзывных кампаний NHTSA для {vehicle.make} {vehicle.model} ({vehicle.year}) не найдено.</span>
+              </div>
+            )}
+
+            {recallsState.items.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-amber-500 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Найдено кампаний: {recallsState.count}</span>
+                </div>
+                {recallsState.items.slice(0, 4).map((recall) => (
+                  <div
+                    key={recall.campaignNumber}
+                    className={`p-2.5 rounded-xl border text-[11px] space-y-1 ${
+                      isDark ? "bg-[#0d131d] border-[#243044]" : "bg-amber-50/70 border-amber-200"
+                    }`}
+                  >
+                    <div className="font-bold flex items-center justify-between gap-2">
+                      <span>{recall.component}</span>
+                      <span className="font-mono text-[10px] text-brand-strong shrink-0">{recall.campaignNumber}</span>
+                    </div>
+                    {recall.summary && <p className={isDark ? "text-slate-300" : "text-neutral-700"}>{recall.summary}</p>}
+                    {recall.remedy && (
+                      <p className={`text-[10px] ${isDark ? "text-slate-400" : "text-neutral-500"}`}>
+                        <strong>Решение:</strong> {recall.remedy}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
