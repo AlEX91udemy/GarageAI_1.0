@@ -7,10 +7,11 @@ import {
   type ManualRecommendationsResponse,
   type VehicleRecommendationResponse,
 } from "../api";
-import type { Vehicle } from "../types";
+import type { ServiceRecord, Vehicle } from "../types";
 
 interface KnowledgeRecommendationsPanelProps {
   vehicle: Vehicle;
+  serviceRecords?: ServiceRecord[];
 }
 
 const riskLabel: Record<VehicleRecommendationResponse["recommendations"][number]["risk"], string> = {
@@ -33,7 +34,7 @@ const confidenceLabel: Record<VehicleRecommendationResponse["recommendations"][n
   low: "Требует проверки по руководству",
 };
 
-export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle }) => {
+export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle, serviceRecords = [] }) => {
   const [state, setState] = useState<{ loading: boolean; data: VehicleRecommendationResponse | null; error: string | null }>({ loading: true, data: null, error: null });
   const [refreshState, setRefreshState] = useState<{ loading: boolean; message: string | null }>({ loading: false, message: null });
   const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">("normal");
@@ -46,10 +47,21 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     if (!hasVehicle || aiManualState.loading) return;
     setAiManualState({ loading: true, data: null, error: null });
     try {
+      const recentHistory = [...serviceRecords]
+        .filter((r) => r.vehicleId === vehicle.id)
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .slice(0, 8)
+        .map((r) => ({
+          date: r.date,
+          mileage: r.mileage,
+          title: r.title,
+          category: r.category,
+        }));
       const data = await requestManualRecommendationsAi({
         vehicle,
         drivingConditions,
         question: manualQuestion.trim(),
+        serviceHistory: recentHistory,
       });
       setAiManualState({ loading: false, data, error: null });
     } catch (error) {

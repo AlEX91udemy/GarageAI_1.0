@@ -35,6 +35,7 @@ import {
   GaragePart,
 } from "../../types";
 import { LicensePlateBadge } from "../../components/LicensePlateBadge";
+import { KnowledgeRecommendationsPanel } from "../../components/KnowledgeRecommendationsPanel";
 import { VehicleStage } from "../../components/VehicleStage";
 import { MobileScreenId } from "../types";
 import { ThemeMode } from "../theme";
@@ -627,6 +628,8 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
               </div>
             )}
           </div>
+
+          <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={carServices} />
         </div>
       )}
 
