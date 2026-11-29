@@ -7,6 +7,7 @@ import { requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse
 import { SERVICE_WORK_CATALOG } from "../serviceWorkCatalog";
 import { MAX_RECEIPT_DOCUMENT_BYTES, MAX_RECEIPT_DOCUMENT_PAGES, MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../../receiptFields";
 import { auditServiceEstimate } from "../../utils/serviceEstimateAudit";
+import { AiEstimateAuditResult } from "../../components/AiEstimateAuditResult";
 import { SAMPLE_RECEIPT_IMAGE } from "../../mockData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -392,36 +393,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
               <span>{copiedAudit ? "Разбор сметы скопирован!" : "Скопировать разбор сметы"}</span>
             </button>
           </div>
-          {aiAuditState.error && (
-            <p className="text-[11px] text-red-600 font-medium" role="alert">{aiAuditState.error}</p>
-          )}
-          {aiAuditState.data && (
-            <div className="rounded-xl bg-white border border-brand/25 p-3 space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-neutral-900">AI-сверка с мануалом и пробегом</span>
-                {aiAuditState.data.potentialSavingsRub > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold">
-                    Экономия до {aiAuditState.data.potentialSavingsRub.toLocaleString("ru-RU")} ₽
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-neutral-700">{aiAuditState.data.verdict}</p>
-              {aiAuditState.data.findings.map((f, idx) => (
-                <div key={idx} className="rounded-lg bg-neutral-50 border border-neutral-200/80 p-2 text-[11px]">
-                  <div className="font-bold text-neutral-900 flex items-center justify-between gap-2">
-                    <span>{f.title}</span>
-                    {f.potentialSavingRub ? <span className="font-mono text-brand-strong">{f.potentialSavingRub.toLocaleString("ru-RU")} ₽</span> : null}
-                  </div>
-                  <p className="text-neutral-600 mt-0.5">{f.reason}</p>
-                </div>
-              ))}
-              {aiAuditState.data.manualReferences.length > 0 && (
-                <p className="text-[10px] text-neutral-500">
-                  Источники мануала: {aiAuditState.data.manualReferences.join("; ")}
-                </p>
-              )}
-            </div>
-          )}
+          <AiEstimateAuditResult data={aiAuditState.data} error={aiAuditState.error} />
         </div>
       )}
       <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">

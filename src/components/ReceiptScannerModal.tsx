@@ -18,9 +18,10 @@ import {
 } from "lucide-react";
 import { Vehicle, ServiceRecord, FuelRecord } from "../types";
 import { SAMPLE_RECEIPT_IMAGE } from "../mockData";
-import { fetchVehicleRecommendations, requestReceiptOcr } from "../api";
+import { fetchVehicleRecommendations, requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse } from "../api";
 import { MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../receiptFields";
 import { auditServiceEstimate } from "../utils/serviceEstimateAudit";
+import { AiEstimateAuditResult } from "./AiEstimateAuditResult";
 
 interface ReceiptScannerModalProps {
   vehicle: Vehicle;
@@ -41,6 +42,31 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   const [scanError, setScanError] = useState<string | null>(null);
   const [sampleFallbackResult, setSampleFallbackResult] = useState<any>(null);
   const [copiedAudit, setCopiedAudit] = useState(false);
+  const [aiAuditState, setAiAuditState] = useState<{ loading: boolean; data: EstimateAuditAiResponse | null; error: string | null }>({ loading: false, data: null, error: null });
+
+  const runDeepModalAudit = async () => {
+    if (!scanResult || aiAuditState.loading) return;
+    setAiAuditState({ loading: true, data: null, error: null });
+    try {
+      const data = await requestEstimateAuditAi({
+        vehicle,
+        estimate: {
+          title: scanResult.description,
+          serviceCenter: scanResult.merchantName,
+          totalCost: Number(scanResult.totalAmount) || 0,
+          works: scanResult.works,
+          parts: scanResult.parts,
+        },
+      });
+      setAiAuditState({ loading: false, data, error: null });
+    } catch (err) {
+      setAiAuditState({
+        loading: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Не удалось выполнить AI-аудит по мануалу",
+      });
+    }
+  };
 
   const modalEstimateAudit =
     scanResult && scanResult.category !== "fuel"
@@ -324,6 +350,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                     setSampleFallbackResult(preset.fallbackResult);
                     setScanResult(null);
                     setScanError(null);
+                    setAiAuditState({ loading: false, data: null, error: null });
                   }}
                   className={`p-2.5 rounded-2xl border text-left text-xs transition cursor-pointer ${
                     imagePreview === preset.dataUrl
@@ -547,17 +574,29 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                     </ul>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(modalEstimateAudit.summaryText);
-                      setCopiedAudit(true);
-                    }}
-                    className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{copiedAudit ? "Отчёт скопирован!" : "Скопировать разбор сметы"}</span>
-                  </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={aiAuditState.loading}
+                      onClick={() => void runDeepModalAudit()}
+                      className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {aiAuditState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      <span>{aiAuditState.loading ? "Сверяем с мануалом…" : "Углублённый AI-аудит по мануалу"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(modalEstimateAudit.summaryText);
+                        setCopiedAudit(true);
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedAudit ? "Отчёт скопирован!" : "Скопировать разбор сметы"}</span>
+                    </button>
+                  </div>
+                  <AiEstimateAuditResult data={aiAuditState.data} error={aiAuditState.error} />
                 </div>
               )}
 

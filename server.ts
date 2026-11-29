@@ -137,6 +137,34 @@ for (const method of ["get", "post", "put", "patch", "delete"] as const) {
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const manualLibrary = new ManualLibraryStore();
+
+async function usePostgresManualLibrary(): Promise<boolean> {
+  return store instanceof PostgresPersistence && await store.hasVehicleManualTables();
+}
+
+async function listScopedManuals(filter: { userId: string | null; make?: string; model?: string }) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).listVehicleManuals(filter)
+    : manualLibrary.listManuals(filter);
+}
+
+async function ingestScopedManual(input: Parameters<ManualLibraryStore["ingestManual"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).ingestVehicleManual(input)
+    : manualLibrary.ingestManual(input);
+}
+
+async function deleteScopedManual(userId: string, manualId: string) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).deleteVehicleManual(userId, manualId)
+    : manualLibrary.deleteManual(userId, manualId);
+}
+
+async function searchScopedManualChunks(params: Parameters<ManualLibraryStore["searchRelevantChunks"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).searchVehicleManualChunks(params)
+    : manualLibrary.searchRelevantChunks(params);
+}
 const PAID_VISION_MODEL = "google/gemini-2.5-flash";
 function resolveVisionModel(value: string | undefined): string {
   const model = value?.trim();
@@ -3804,7 +3832,7 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
       year: validYear ?? null,
     });
     const currentUserId = requestContext.getStore()?.userId ?? null;
-    const uploadedChunks = manualLibrary.searchRelevantChunks({
+    const uploadedChunks = await searchScopedManualChunks({
       userId: currentUserId,
       make: safeMake,
       model: safeModel,
@@ -3891,11 +3919,11 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
 });
 
 // 3c. Vehicle Manual PDF Ingestion & Management (RAG Corpus)
-app.get("/api/manuals", requireAuth, (req, res) => {
+app.get("/api/manuals", requireAuth, async (req, res) => {
   const userId = requestContext.getStore()?.userId ?? null;
   const make = normalizePartLookupText(req.query.make, 80) || undefined;
   const model = normalizePartLookupText(req.query.model, 120) || undefined;
-  const manuals = manualLibrary.listManuals({ userId, make, model });
+  const manuals = await listScopedManuals({ userId, make, model });
   return res.json({ manuals });
 });
 
@@ -3952,7 +3980,7 @@ app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
       }
     }
 
-    const manual = manualLibrary.ingestManual({
+    const manual = await ingestScopedManual({
       userId,
       make,
       model,
@@ -3974,11 +4002,11 @@ app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
   }
 });
 
-app.delete("/api/manuals/:id", requireAuth, (req, res) => {
+app.delete("/api/manuals/:id", requireAuth, async (req, res) => {
   const userId = requestContext.getStore()?.userId;
   if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
   const manualId = normalizePartLookupText(req.params.id, 64);
-  if (!manualId || !manualLibrary.deleteManual(userId, manualId)) {
+  if (!manualId || !(await deleteScopedManual(userId, manualId))) {
     return res.status(404).json({ error: "Инструкция не найдена" });
   }
   return res.json({ deleted: true });
@@ -4015,7 +4043,7 @@ app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
 
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const manualChunks = safeMake && safeModel
-      ? manualLibrary.searchRelevantChunks({
+      ? await searchScopedManualChunks({
           userId: currentUserId,
           make: safeMake,
           model: safeModel,

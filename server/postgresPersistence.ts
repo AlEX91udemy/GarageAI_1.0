@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import crypto from "node:crypto";
 import path from "node:path";
 import postgres from "postgres";
 import {
@@ -9,6 +10,16 @@ import {
   type UserRecord,
 } from "./store";
 import type { SessionRecord } from "./security";
+import {
+  chunkManualPages,
+  emptyManualSpecs,
+  normalizeDimension,
+  normalizeExtractedManualSpecs,
+  type ExtractedManualSpecs,
+  type IngestedManualRecord,
+  type ManualChunkSearchHit,
+  type ManualPageInput,
+} from "./manualLibrary";
 
 type Sql = ReturnType<typeof postgres>;
 
@@ -485,6 +496,231 @@ export class PostgresPersistence {
          OR (revoked_at_ms IS NOT NULL AND revoked_at_ms <= ${now})
     `;
     return result.count;
+  }
+
+  async hasVehicleManualTables(): Promise<boolean> {
+    this.assertInitialized();
+    try {
+      const rows = await this.sql`
+        SELECT to_regclass('garageai_vehicle_manuals') AS manuals_table,
+               to_regclass('garageai_vehicle_manual_chunks') AS chunks_table
+      `;
+      return Boolean(rows[0]?.manuals_table && rows[0]?.chunks_table);
+    } catch {
+      return false;
+    }
+  }
+
+  async ingestVehicleManual(input: {
+    userId: string | null;
+    make: string;
+    model: string;
+    generation?: string | null;
+    yearFrom?: number | null;
+    yearTo?: number | null;
+    engine?: string | null;
+    transmission?: string | null;
+    title: string;
+    fileName?: string | null;
+    pages: ManualPageInput[];
+    structuredSpecs?: ExtractedManualSpecs;
+  }): Promise<IngestedManualRecord> {
+    this.assertInitialized();
+    const makeNorm = normalizeDimension(input.make);
+    const modelNorm = normalizeDimension(input.model);
+    if (!makeNorm || !modelNorm) {
+      throw new Error("Укажите марку и модель автомобиля для индексации инструкции.");
+    }
+    const combinedText = input.pages
+      .map((p) => `${p.pageNumber}:${typeof p.text === "string" ? p.text.trim() : ""}`)
+      .join("\n");
+    if (combinedText.trim().length < 50) {
+      throw new Error("В PDF не найден текстовый слой для индексации.");
+    }
+    const documentHash = crypto.createHash("sha256").update(combinedText).digest("hex");
+
+    const existingRows = input.userId
+      ? await this.sql`
+          SELECT id, user_id, make_norm, model_norm, generation_norm, year_from, year_to, engine_norm, transmission_norm, title, file_name, document_hash, page_count, structured_specs,
+                 to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+          FROM garageai_vehicle_manuals
+          WHERE user_id = ${input.userId} AND document_hash = ${documentHash}
+          LIMIT 1
+        `
+      : await this.sql`
+          SELECT id, user_id, make_norm, model_norm, generation_norm, year_from, year_to, engine_norm, transmission_norm, title, file_name, document_hash, page_count, structured_specs,
+                 to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+          FROM garageai_vehicle_manuals
+          WHERE user_id IS NULL AND document_hash = ${documentHash}
+          LIMIT 1
+        `;
+    if (existingRows[0]) {
+      const row = existingRows[0];
+      const countRows = await this.sql`SELECT count(*)::int AS cnt FROM garageai_vehicle_manual_chunks WHERE manual_id = ${row.id}`;
+      return {
+        id: String(row.id),
+        userId: row.user_id ? String(row.user_id) : null,
+        make: input.make.trim(),
+        model: input.model.trim(),
+        makeNorm: String(row.make_norm),
+        modelNorm: String(row.model_norm),
+        generationNorm: row.generation_norm ? String(row.generation_norm) : null,
+        yearFrom: row.year_from != null ? Number(row.year_from) : null,
+        yearTo: row.year_to != null ? Number(row.year_to) : null,
+        engineNorm: row.engine_norm ? String(row.engine_norm) : null,
+        transmissionNorm: row.transmission_norm ? String(row.transmission_norm) : null,
+        title: String(row.title),
+        fileName: row.file_name ? String(row.file_name) : null,
+        documentHash: String(row.document_hash),
+        pageCount: Number(row.page_count),
+        chunkCount: Number(countRows[0]?.cnt ?? 0),
+        structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
+        createdAt: String(row.created_at),
+      };
+    }
+
+    const manualId = `man_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const chunks = chunkManualPages(manualId, input.pages);
+    if (chunks.length === 0) {
+      throw new Error("Не удалось извлечь текстовые фрагменты из инструкции.");
+    }
+    const specs = input.structuredSpecs ?? emptyManualSpecs();
+    const title = (input.title || `${input.make} ${input.model} Manual`).trim().slice(0, 180);
+    const fileName = input.fileName ? input.fileName.trim().slice(0, 140) : null;
+    const createdAt = new Date().toISOString();
+
+    await this.sql.begin(async (tx) => {
+      await tx`
+        INSERT INTO garageai_vehicle_manuals (
+          id, user_id, make_norm, model_norm, generation_norm, year_from, year_to,
+          engine_norm, transmission_norm, title, file_name, document_hash, page_count, structured_specs
+        ) VALUES (
+          ${manualId}, ${input.userId}, ${makeNorm}, ${modelNorm},
+          ${normalizeDimension(input.generation) || null},
+          ${typeof input.yearFrom === "number" && Number.isInteger(input.yearFrom) ? input.yearFrom : null},
+          ${typeof input.yearTo === "number" && Number.isInteger(input.yearTo) ? input.yearTo : null},
+          ${normalizeDimension(input.engine) || null},
+          ${normalizeDimension(input.transmission) || null},
+          ${title}, ${fileName}, ${documentHash}, ${input.pages.length}, ${JSON.stringify(specs)}::jsonb
+        )
+      `;
+      for (const chunk of chunks) {
+        await tx`
+          INSERT INTO garageai_vehicle_manual_chunks (id, manual_id, page_number, section_title, content, keywords)
+          VALUES (${chunk.id}, ${manualId}, ${chunk.pageNumber}, ${chunk.sectionTitle}, ${chunk.content}, ${chunk.keywords})
+        `;
+      }
+    });
+
+    return {
+      id: manualId,
+      userId: input.userId,
+      make: input.make.trim(),
+      model: input.model.trim(),
+      makeNorm,
+      modelNorm,
+      generationNorm: normalizeDimension(input.generation) || null,
+      yearFrom: typeof input.yearFrom === "number" && Number.isInteger(input.yearFrom) ? input.yearFrom : null,
+      yearTo: typeof input.yearTo === "number" && Number.isInteger(input.yearTo) ? input.yearTo : null,
+      engineNorm: normalizeDimension(input.engine) || null,
+      transmissionNorm: normalizeDimension(input.transmission) || null,
+      title,
+      fileName,
+      documentHash,
+      pageCount: input.pages.length,
+      chunkCount: chunks.length,
+      structuredSpecs: specs,
+      createdAt,
+    };
+  }
+
+  async listVehicleManuals(filter: { userId: string | null; make?: string; model?: string }): Promise<IngestedManualRecord[]> {
+    this.assertInitialized();
+    const makeNorm = normalizeDimension(filter.make);
+    const modelNorm = normalizeDimension(filter.model);
+    const rows = await this.sql`
+      SELECT m.id, m.user_id, m.make_norm, m.model_norm, m.generation_norm, m.year_from, m.year_to,
+             m.engine_norm, m.transmission_norm, m.title, m.file_name, m.document_hash, m.page_count, m.structured_specs,
+             to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+             (SELECT count(*)::int FROM garageai_vehicle_manual_chunks c WHERE c.manual_id = m.id) AS chunk_count
+      FROM garageai_vehicle_manuals m
+      WHERE (m.user_id IS NULL OR m.user_id = ${filter.userId})
+        AND (${makeNorm} = '' OR m.make_norm = ${makeNorm})
+        AND (${modelNorm} = '' OR m.model_norm = ${modelNorm})
+      ORDER BY m.created_at DESC
+    `;
+    return rows.map((row) => ({
+      id: String(row.id),
+      userId: row.user_id ? String(row.user_id) : null,
+      make: String(row.make_norm),
+      model: String(row.model_norm),
+      makeNorm: String(row.make_norm),
+      modelNorm: String(row.model_norm),
+      generationNorm: row.generation_norm ? String(row.generation_norm) : null,
+      yearFrom: row.year_from != null ? Number(row.year_from) : null,
+      yearTo: row.year_to != null ? Number(row.year_to) : null,
+      engineNorm: row.engine_norm ? String(row.engine_norm) : null,
+      transmissionNorm: row.transmission_norm ? String(row.transmission_norm) : null,
+      title: String(row.title),
+      fileName: row.file_name ? String(row.file_name) : null,
+      documentHash: String(row.document_hash),
+      pageCount: Number(row.page_count),
+      chunkCount: Number(row.chunk_count ?? 0),
+      structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
+      createdAt: String(row.created_at),
+    }));
+  }
+
+  async deleteVehicleManual(userId: string, manualId: string): Promise<boolean> {
+    this.assertInitialized();
+    const result = await this.sql`
+      DELETE FROM garageai_vehicle_manuals
+      WHERE id = ${manualId} AND user_id = ${userId}
+    `;
+    return result.count > 0;
+  }
+
+  async searchVehicleManualChunks(params: {
+    userId: string | null;
+    make?: string;
+    model?: string;
+    year?: number | null;
+    engine?: string;
+    transmission?: string;
+    query: string;
+    limit?: number;
+  }): Promise<ManualChunkSearchHit[]> {
+    this.assertInitialized();
+    const makeNorm = normalizeDimension(params.make);
+    const modelNorm = normalizeDimension(params.model);
+    if (!makeNorm || !modelNorm) return [];
+    const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
+    const year = typeof params.year === "number" && Number.isInteger(params.year) ? params.year : null;
+    const query = params.query.trim() || "ТО масло";
+
+    const rows = await this.sql`
+      SELECT c.manual_id, m.title AS manual_title, m.document_hash, c.page_number, c.section_title, c.content, m.structured_specs,
+             ts_rank(c.search_tsv, plainto_tsquery('russian', ${query})) AS rank
+      FROM garageai_vehicle_manual_chunks c
+      JOIN garageai_vehicle_manuals m ON m.id = c.manual_id
+      WHERE (m.user_id IS NULL OR m.user_id = ${params.userId})
+        AND m.make_norm = ${makeNorm}
+        AND m.model_norm = ${modelNorm}
+        AND (${year}::int IS NULL OR ((m.year_from IS NULL OR m.year_from <= ${year}) AND (m.year_to IS NULL OR m.year_to >= ${year})))
+      ORDER BY rank DESC, c.page_number ASC
+      LIMIT ${limit}
+    `;
+
+    return rows.map((row) => ({
+      manualId: String(row.manual_id),
+      manualTitle: String(row.manual_title),
+      documentHash: String(row.document_hash),
+      pageNumber: Number(row.page_number),
+      sectionTitle: row.section_title ? String(row.section_title) : null,
+      content: String(row.content),
+      score: Number(row.rank) || 1,
+      structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
+    }));
   }
 
   async close(): Promise<void> {
