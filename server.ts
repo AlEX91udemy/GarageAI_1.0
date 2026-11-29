@@ -72,6 +72,13 @@ import {
   normalizeManualRecommendationsResponse,
   searchInternetArchiveManuals,
 } from "./server/manualRecommendations";
+import {
+  buildManualSpecsExtractionPrompt,
+  chunkManualPages,
+  emptyManualSpecs,
+  ManualLibraryStore,
+  normalizeExtractedManualSpecs,
+} from "./server/manualLibrary";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -125,6 +132,7 @@ for (const method of ["get", "post", "put", "patch", "delete"] as const) {
 }
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const manualLibrary = new ManualLibraryStore();
 const PAID_VISION_MODEL = "google/gemini-2.5-flash";
 function resolveVisionModel(value: string | undefined): string {
   const model = value?.trim();
@@ -3791,6 +3799,17 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
       model: safeModel,
       year: validYear ?? null,
     });
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const uploadedChunks = manualLibrary.searchRelevantChunks({
+      userId: currentUserId,
+      make: safeMake,
+      model: safeModel,
+      year: validYear ?? null,
+      engine: normalizePartLookupText(rawVehicle?.engine, 120) || undefined,
+      transmission: normalizePartLookupText(rawVehicle?.transmission, 80) || undefined,
+      query: question || "ТО масло жидкости интервалы замена свечи",
+      limit: 6,
+    });
 
     const { prompt, catalogMatchesCount, catalogContext } = buildManualRecommendationPrompt({
       vehicle: {
@@ -3808,21 +3827,40 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
       question,
       serviceHistory,
       manuals,
+      uploadedChunks,
     });
 
     if (!hasTextAiConfiguration(process.env)) {
-      return res.json({
-        summary: `Найдено правил и выдержек из базы GarageAI: ${catalogMatchesCount}. AI-анализ недоступен без настройки Gemini или OpenRouter API.`,
-        drivingConditions,
-        oilAndFluids: { engineOil: null, oilVolumeLiters: null, transmissionFluid: null, coolant: null },
-        recommendations: catalogContext.slice(0, 5).map((item) => ({
+      const mergedRecs = [
+        ...uploadedChunks.slice(0, 3).map((chunk) => ({
+          title: chunk.sectionTitle || `${chunk.manualTitle} (стр. ${chunk.pageNumber})`,
+          action: chunk.content.slice(0, 320),
+          dueKm: null,
+          priority: "routine" as const,
+          sourceBasis: "manual_excerpt" as const,
+          citation: `${chunk.manualTitle} · Стр. ${chunk.pageNumber}`,
+        })),
+        ...catalogContext.slice(0, 4).map((item) => ({
           title: item.title,
           action: item.text,
           dueKm: null,
-          priority: item.risk === "safety" ? "safety" : item.risk === "urgent" ? "urgent" : "routine",
-          sourceBasis: item.evidenceType === "vehicle_document_excerpt" ? "manual_excerpt" : "oem_schedule_estimate",
+          priority: (item.risk === "safety" ? "safety" : item.risk === "urgent" ? "urgent" : "routine") as "safety" | "urgent" | "routine",
+          sourceBasis: (item.evidenceType === "vehicle_document_excerpt" ? "manual_excerpt" : "oem_schedule_estimate") as "manual_excerpt" | "oem_schedule_estimate",
           citation: item.citation ? `${item.citation.documentName || "Документ"} · ${item.citation.locator}` : null,
         })),
+      ];
+      return res.json({
+        summary: `Найдено выдержек и правил: ${catalogMatchesCount}. AI-анализ недоступен без настройки Gemini или OpenRouter API.`,
+        drivingConditions,
+        oilAndFluids: uploadedChunks[0]?.structuredSpecs
+          ? {
+              engineOil: uploadedChunks[0].structuredSpecs.engineOil,
+              oilVolumeLiters: uploadedChunks[0].structuredSpecs.oilVolumeLiters,
+              transmissionFluid: uploadedChunks[0].structuredSpecs.transmissionFluid,
+              coolant: uploadedChunks[0].structuredSpecs.coolant,
+            }
+          : { engineOil: null, oilVolumeLiters: null, transmissionFluid: null, coolant: null },
+        recommendations: mergedRecs,
         manualAnswer: null,
         manuals,
         catalogMatchesCount,
@@ -3846,6 +3884,100 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
     console.error("Manual recommendations error:", error instanceof Error ? error.message : "unknown");
     return res.status(500).json({ error: "Не удалось сформировать рекомендации по инструкции." });
   }
+});
+
+// 3c. Vehicle Manual PDF Ingestion & Management (RAG Corpus)
+app.get("/api/manuals", requireAuth, (req, res) => {
+  const userId = requestContext.getStore()?.userId ?? null;
+  const make = normalizePartLookupText(req.query.make, 80) || undefined;
+  const model = normalizePartLookupText(req.query.model, 120) || undefined;
+  const manuals = manualLibrary.listManuals({ userId, make, model });
+  return res.json({ manuals });
+});
+
+app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
+  try {
+    const userId = requestContext.getStore()?.userId;
+    if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const make = normalizePartLookupText(rawVehicle.make, 80);
+    const model = normalizePartLookupText(rawVehicle.model, 120);
+    if (!make || !model) {
+      return res.status(400).json({ error: "Укажите марку и модель автомобиля." });
+    }
+    const rawPages = Array.isArray(body.pages) ? body.pages : [];
+    const pages = rawPages
+      .filter((p: unknown) => p && typeof p === "object" && !Array.isArray(p))
+      .slice(0, 300)
+      .map((p: any) => ({
+        pageNumber: Number(p.pageNumber),
+        text: typeof p.text === "string" ? p.text.slice(0, 12_000) : "",
+      }))
+      .filter((p: { pageNumber: number; text: string }) => Number.isInteger(p.pageNumber) && p.pageNumber >= 1 && p.text.trim().length >= 25);
+
+    if (pages.length === 0) {
+      return res.status(400).json({ error: "Не переданы текстовые страницы инструкции." });
+    }
+
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1950 && numericYear <= 2100 ? numericYear : null;
+    const title = normalizePartLookupText(body.title, 180) || `${make} ${model} Руководство`;
+    const fileName = normalizePartLookupText(body.fileName, 140) || null;
+    const engine = normalizePartLookupText(rawVehicle.engine, 120) || undefined;
+
+    let structuredSpecs = emptyManualSpecs();
+    if (hasTextAiConfiguration(process.env)) {
+      try {
+        const previewChunks = chunkManualPages("preview", pages).slice(0, 40);
+        if (previewChunks.length > 0) {
+          const extractPrompt = buildManualSpecsExtractionPrompt({
+            make,
+            model,
+            year: validYear,
+            engine,
+            chunks: previewChunks,
+          });
+          const aiText = await generateAiJsonText(extractPrompt, "GarageAI Manual Specs Extract");
+          structuredSpecs = normalizeExtractedManualSpecs(parseJsonSafely(aiText, null));
+        }
+      } catch {
+        // Keep empty specs on AI error; chunked RAG still succeeds deterministically.
+      }
+    }
+
+    const manual = manualLibrary.ingestManual({
+      userId,
+      make,
+      model,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || null,
+      yearFrom: validYear ? validYear - 3 : null,
+      yearTo: validYear ? validYear + 3 : null,
+      engine: engine || null,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || null,
+      title,
+      fileName,
+      pages,
+      structuredSpecs,
+    });
+
+    return res.status(201).json({ manual });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Не удалось проиндексировать инструкцию.";
+    return res.status(400).json({ error: message });
+  }
+});
+
+app.delete("/api/manuals/:id", requireAuth, (req, res) => {
+  const userId = requestContext.getStore()?.userId;
+  if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+  const manualId = normalizePartLookupText(req.params.id, 64);
+  if (!manualId || !manualLibrary.deleteManual(userId, manualId)) {
+    return res.status(404).json({ error: "Инструкция не найдена" });
+  }
+  return res.json({ deleted: true });
 });
 
 // 4. Smart Spare Part Cross-Reference & Advisor

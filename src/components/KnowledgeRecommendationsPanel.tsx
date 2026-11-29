@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { BookOpen, ExternalLink, Loader2, RefreshCw, ShieldAlert, Sparkles, Wrench } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { BookOpen, ExternalLink, FileText, Loader2, RefreshCw, ShieldAlert, Sparkles, Trash2, Upload, Wrench } from "lucide-react";
 import {
+  deleteIngestedManual,
+  fetchIngestedManuals,
   fetchVehicleRecommendations,
+  ingestPdfManual,
   refreshPublicKnowledgeSources,
   requestManualRecommendationsAi,
+  type IngestedManualSummary,
   type ManualRecommendationsResponse,
   type VehicleRecommendationResponse,
 } from "../api";
@@ -40,7 +44,49 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">("normal");
   const [manualQuestion, setManualQuestion] = useState("");
   const [aiManualState, setAiManualState] = useState<{ loading: boolean; data: ManualRecommendationsResponse | null; error: string | null }>({ loading: false, data: null, error: null });
+  const [uploadedManuals, setUploadedManuals] = useState<IngestedManualSummary[]>([]);
+  const [uploadState, setUploadState] = useState<{ loading: boolean; message: string | null; error: string | null }>({ loading: false, message: null, error: null });
+  const manualFileInputRef = useRef<HTMLInputElement | null>(null);
   const hasVehicle = vehicle.id !== "empty-garage";
+
+  const handleUploadManualPdf = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !hasVehicle) return;
+    setUploadState({ loading: true, message: null, error: null });
+    try {
+      const { extractTextPagesFromPdf } = await import("../utils/pdfManualExtractor");
+      const extracted = await extractTextPagesFromPdf(file);
+      const title = file.name.replace(/\.pdf$/i, "");
+      const manual = await ingestPdfManual({
+        vehicle,
+        title,
+        fileName: file.name,
+        pages: extracted.pages,
+      });
+      setUploadedManuals((prev) => [manual, ...prev.filter((item) => item.id !== manual.id)]);
+      setUploadState({
+        loading: false,
+        message: `Проиндексировано ${manual.pageCount} стр. (${manual.chunkCount} фрагментов)${extracted.truncated ? " — первые 250 стр." : ""}`,
+        error: null,
+      });
+    } catch (error) {
+      setUploadState({
+        loading: false,
+        message: null,
+        error: error instanceof Error ? error.message : "Не удалось загрузить PDF-инструкцию",
+      });
+    }
+  };
+
+  const handleDeleteManual = async (manualId: string) => {
+    try {
+      await deleteIngestedManual(manualId);
+      setUploadedManuals((prev) => prev.filter((item) => item.id !== manualId));
+    } catch {
+      setUploadState((prev) => ({ ...prev, error: "Не удалось удалить инструкцию" }));
+    }
+  };
 
   const handleRequestManualAi = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -83,6 +129,9 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     fetchVehicleRecommendations(vehicle)
       .then((data) => { if (!cancelled) setState({ loading: false, data, error: null }); })
       .catch((error) => { if (!cancelled) setState({ loading: false, data: null, error: error instanceof Error ? error.message : "Рекомендации временно недоступны" }); });
+    fetchIngestedManuals(vehicle.make, vehicle.model)
+      .then((items) => { if (!cancelled) setUploadedManuals(items); })
+      .catch(() => { if (!cancelled) setUploadedManuals([]); });
     return () => { cancelled = true; };
   }, [hasVehicle, vehicle.id, vehicle.make, vehicle.model, vehicle.generation, vehicle.market, vehicle.year, vehicle.engine, vehicle.transmission, vehicle.fuelType, vehicle.currentMileage]);
 
@@ -157,6 +206,54 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                 Подобрать
               </button>
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <input
+                ref={manualFileInputRef}
+                type="file"
+                accept="application/pdf"
+                onChange={handleUploadManualPdf}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={uploadState.loading}
+                onClick={() => manualFileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:border-brand-strong hover:text-brand-strong disabled:opacity-60 cursor-pointer dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-200"
+              >
+                {uploadState.loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
+                <span>{uploadState.loading ? "Индексация PDF…" : "Загрузить свой PDF-мануал"}</span>
+              </button>
+              {uploadedManuals.length > 0 && (
+                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  В базе для авто: {uploadedManuals.length} PDF
+                </span>
+              )}
+            </div>
+            {uploadState.message && (
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-300" role="status">{uploadState.message}</p>
+            )}
+            {uploadState.error && (
+              <p className="text-[11px] text-red-600 dark:text-red-400" role="alert">{uploadState.error}</p>
+            )}
+            {uploadedManuals.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {uploadedManuals.slice(0, 3).map((m) => (
+                  <span key={m.id} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] text-neutral-700 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-300">
+                    <FileText className="h-3 w-3 text-brand-strong shrink-0" />
+                    <span className="max-w-[160px] truncate font-medium">{m.title}</span>
+                    <span className="text-neutral-400">({m.pageCount} стр.)</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteManual(m.id)}
+                      aria-label={`Удалить ${m.title}`}
+                      className="text-neutral-400 hover:text-red-500 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
             {aiManualState.error && (
               <p className="text-xs text-red-600 dark:text-red-400" role="alert">{aiManualState.error}</p>
             )}

@@ -774,6 +774,71 @@ export async function requestManualRecommendationsAi(payload: {
   return res.json();
 }
 
+export interface IngestedManualSummary {
+  id: string;
+  make: string;
+  model: string;
+  title: string;
+  fileName: string | null;
+  pageCount: number;
+  chunkCount: number;
+  createdAt: string;
+  structuredSpecs: {
+    engineOil: string | null;
+    oilVolumeLiters: number | null;
+    transmissionFluid: string | null;
+    coolant: string | null;
+    brakeFluid: string | null;
+    sparkPlugs: string | null;
+    tirePressure: string | null;
+  };
+}
+
+export async function fetchIngestedManuals(make?: string, model?: string): Promise<IngestedManualSummary[]> {
+  const params = new URLSearchParams();
+  if (make?.trim()) params.set("make", make.trim());
+  if (model?.trim()) params.set("model", model.trim());
+  const qs = params.toString();
+  const res = await authenticatedFetch(`/api/manuals${qs ? `?${qs}` : ""}`);
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data?.manuals) ? data.manuals : [];
+}
+
+export async function ingestPdfManual(payload: {
+  vehicle: Partial<Vehicle>;
+  title: string;
+  fileName: string;
+  pages: Array<{ pageNumber: number; text: string }>;
+}): Promise<IngestedManualSummary> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/manuals/ingest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      title: payload.title,
+      fileName: payload.fileName,
+      pages: payload.pages,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось загрузить инструкцию");
+  }
+  const data = await res.json();
+  return data.manual;
+}
+
+export async function deleteIngestedManual(id: string): Promise<void> {
+  const res = await authenticatedFetch(`/api/manuals/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error("Не удалось удалить инструкцию");
+  }
+}
+
 export async function requestPartLookupAi(payload: {
   partName: string;
   vehicle: Vehicle;

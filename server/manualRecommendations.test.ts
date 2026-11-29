@@ -30,12 +30,35 @@ describe("manualRecommendations", () => {
           source: "Internet Archive",
         },
       ],
+      uploadedChunks: [
+        {
+          manualId: "man_1",
+          manualTitle: "Руководство X-Trail T32",
+          documentHash: "abc123",
+          pageNumber: 214,
+          sectionTitle: "Заправочные объёмы",
+          content: "В вариатор заливается Nissan NS-3.",
+          score: 5,
+          structuredSpecs: {
+            engineOil: "5W-30 API SP",
+            oilVolumeLiters: 4.4,
+            transmissionFluid: "Nissan NS-3",
+            coolant: null,
+            brakeFluid: null,
+            sparkPlugs: null,
+            tirePressure: null,
+            intervals: [],
+          },
+        },
+      ],
     });
 
     expect(prompt).toContain("Nissan X-Trail");
     expect(prompt).toContain("112000 км");
     expect(prompt).toContain("тяжёлые");
     expect(prompt).toContain("Какое масло лить в вариатор?");
+    expect(prompt).toContain("Руководство X-Trail T32, Стр. 214");
+    expect(prompt).toContain("Nissan NS-3");
     expect(prompt).not.toContain("JN1TBNT32U0000001");
     expect(prompt).not.toContain("К777ХН196");
   });

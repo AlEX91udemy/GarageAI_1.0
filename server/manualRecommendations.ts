@@ -1,5 +1,6 @@
 import { getVehicleRecommendations } from "../src/catalog/recommendations";
 import type { Vehicle } from "../src/types";
+import type { ManualChunkSearchHit } from "./manualLibrary";
 
 export interface InternetArchiveManual {
   identifier: string;
@@ -108,6 +109,7 @@ export function buildManualRecommendationPrompt(input: {
   question?: string;
   serviceHistory?: Array<{ date?: string; mileage?: number; title?: string; category?: string }>;
   manuals: InternetArchiveManual[];
+  uploadedChunks?: ManualChunkSearchHit[];
 }): { prompt: string; catalogMatchesCount: number; catalogContext: ReturnType<typeof getVehicleRecommendations> } {
   const safeVehicle: Partial<Vehicle> = {
     make: sanitizeText(input.vehicle.make, 80),
@@ -126,6 +128,15 @@ export function buildManualRecommendationPrompt(input: {
 
   const question = sanitizeText(input.question, 400);
   const catalogContext = getVehicleRecommendations(safeVehicle, question);
+  const uploadedChunks = Array.isArray(input.uploadedChunks) ? input.uploadedChunks.slice(0, 6) : [];
+  const uploadedLines = uploadedChunks.map((hit, idx) => {
+    const loc = `Стр. ${hit.pageNumber}${hit.sectionTitle ? `, ${hit.sectionTitle}` : ""}`;
+    return `[U${idx + 1}] (${hit.manualTitle}, ${loc}): ${hit.content}`;
+  });
+  const firstSpecs = uploadedChunks.find((c) => c.structuredSpecs && (c.structuredSpecs.engineOil || c.structuredSpecs.transmissionFluid))?.structuredSpecs;
+  const specsLine = firstSpecs
+    ? `Извлечённые параметры из загруженного PDF: масло ДВС=${firstSpecs.engineOil || "н/д"}, объём=${firstSpecs.oilVolumeLiters ?? "н/д"} л, КПП=${firstSpecs.transmissionFluid || "н/д"}, антифриз=${firstSpecs.coolant || "н/д"}.`
+    : "";
   const excerptLines = catalogContext.slice(0, 6).map((item, idx) => {
     const citation = item.citation ? ` [${item.citation.documentName || "Документ"}, ${item.citation.locator}]` : "";
     return `${idx + 1}. (${item.evidenceType || "general"}) ${item.title}: ${item.text}${citation}`;
@@ -153,6 +164,9 @@ export function buildManualRecommendationPrompt(input: {
 - Текущий пробег: ${safeVehicle.currentMileage !== undefined ? `${safeVehicle.currentMileage} км` : "не указан"}
 - Условия эксплуатации: ${input.drivingConditions === "severe" ? "тяжёлые (городские пробки, короткие поездки, зима, пыль — интервалы сокращаются на 30-50%)" : "обычные"}
 
+Фрагменты из загруженного PDF-руководства владельца (приоритетный источник):
+${uploadedLines.length > 0 ? uploadedLines.join("\n") : "Пользователь не загрузил PDF-инструкцию для этой модели."}
+${specsLine ? specsLine + "\n" : ""}
 Подтверждённые фрагменты и правила из базы знаний GarageAI:
 ${excerptLines.length > 0 ? excerptLines.join("\n") : "Нет прямых выдержек для этой модификации — используй заводские регламенты OEM с честной пометкой oem_schedule_estimate."}
 
@@ -166,7 +180,7 @@ ${question ? `Вопрос водителя по инструкции: "${questi
 
 Строгие правила:
 1. Не выдумывай точные номера страниц или цитаты, если их нет в подтверждённых фрагментах выше.
-2. Если использован фрагмент из базы знаний выше, ставь sourceBasis: "manual_excerpt" и укажи citation. Если расчёт по истории ТО — "service_history". Иначе — "oem_schedule_estimate".
+2. Если использован фрагмент из загруженного PDF или базы знаний выше, ставь sourceBasis: "manual_excerpt" и укажи точную ссылку (например, название мануала и Стр. X). Если расчёт по истории ТО — "service_history". Иначе — "oem_schedule_estimate".
 3. Верни ТОЛЬКО валидный JSON:
 {
   "summary": "краткий вывод для водителя (1-2 предложения)",
@@ -189,7 +203,7 @@ ${question ? `Вопрос водителя по инструкции: "${questi
   "manualAnswer": "подробный ответ на вопрос водителя или null если вопроса не было"
 }`;
 
-  return { prompt, catalogMatchesCount: catalogContext.length, catalogContext };
+  return { prompt, catalogMatchesCount: catalogContext.length + uploadedChunks.length, catalogContext };
 }
 
 export function normalizeManualRecommendationsResponse(
