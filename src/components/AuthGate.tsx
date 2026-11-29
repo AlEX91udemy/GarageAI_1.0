@@ -128,7 +128,7 @@ export const AuthGate: React.FC<
               <UserPlus className="inline w-4 h-4 mr-1" />Регистрация
             </button>
           </div>
-          {!resetMode && mode === "login" && <button type="button" className="w-full text-xs text-slate-400 hover:text-white" onClick={() => { setEmailMode((value) => !value); setError(null); setNotice(null); setCodeRequested(false); }}>
+          {!emailMode && !resetMode && mode === "login" && <button type="button" className="w-full text-xs text-slate-400 hover:text-white" onClick={() => { setEmailMode((value) => !value); setError(null); setNotice(null); setCodeRequested(false); }}>
             {emailMode ? "Войти по почте и паролю" : "Войти по коду из письма"}
           </button>}
 
@@ -167,9 +167,6 @@ export const AuthGate: React.FC<
               </span>
             )}
           </label>}
-          {!emailMode && !resetMode && mode === "login" && <button type="button" className="w-full text-xs text-slate-400 hover:text-white" onClick={() => { setResetMode(true); setResetRequested(false); setResetCode(""); setResetPassword(""); setPassword(""); setError(null); }}>
-            Восстановить пароль
-          </button>}
           {error && (
             <p
               role="alert"
@@ -191,6 +188,12 @@ export const AuthGate: React.FC<
               "Создать аккаунт"
             )}
           </button>
+          {/* Forgot-password link: login-only, below submit so it doesn't appear during registration */}
+          {!emailMode && !resetMode && mode === "login" && (
+            <button type="button" className="w-full text-xs text-slate-400 hover:text-white" onClick={() => { setResetMode(true); setResetRequested(false); setResetCode(""); setResetPassword(""); setPassword(""); setError(null); }}>
+              Восстановить пароль
+            </button>
+          )}
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
             <ShieldCheck className="w-3.5 h-3.5" /> Данные хранятся на вашем сервере
           </p>

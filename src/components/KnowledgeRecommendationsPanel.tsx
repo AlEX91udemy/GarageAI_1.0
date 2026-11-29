@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, ExternalLink, Loader2, RefreshCw, ShieldAlert, Wrench } from "lucide-react";
-import { fetchVehicleRecommendations, refreshPublicKnowledgeSources, type VehicleRecommendationResponse } from "../api";
+import { BookOpen, ExternalLink, Loader2, RefreshCw, ShieldAlert, Sparkles, Wrench } from "lucide-react";
+import {
+  fetchVehicleRecommendations,
+  refreshPublicKnowledgeSources,
+  requestManualRecommendationsAi,
+  type ManualRecommendationsResponse,
+  type VehicleRecommendationResponse,
+} from "../api";
 import type { Vehicle } from "../types";
 
 interface KnowledgeRecommendationsPanelProps {
@@ -30,7 +36,30 @@ const confidenceLabel: Record<VehicleRecommendationResponse["recommendations"][n
 export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle }) => {
   const [state, setState] = useState<{ loading: boolean; data: VehicleRecommendationResponse | null; error: string | null }>({ loading: true, data: null, error: null });
   const [refreshState, setRefreshState] = useState<{ loading: boolean; message: string | null }>({ loading: false, message: null });
+  const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">("normal");
+  const [manualQuestion, setManualQuestion] = useState("");
+  const [aiManualState, setAiManualState] = useState<{ loading: boolean; data: ManualRecommendationsResponse | null; error: string | null }>({ loading: false, data: null, error: null });
   const hasVehicle = vehicle.id !== "empty-garage";
+
+  const handleRequestManualAi = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (!hasVehicle || aiManualState.loading) return;
+    setAiManualState({ loading: true, data: null, error: null });
+    try {
+      const data = await requestManualRecommendationsAi({
+        vehicle,
+        drivingConditions,
+        question: manualQuestion.trim(),
+      });
+      setAiManualState({ loading: false, data, error: null });
+    } catch (error) {
+      setAiManualState({
+        loading: false,
+        data: null,
+        error: error instanceof Error ? error.message : "Не удалось получить AI-рекомендации",
+      });
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -68,12 +97,106 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
             <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Выдержки руководства показываются с точной страницей и применимостью; остальные советы отмечены как общие</p>
           </div>
         </div>
-        <button type="button" onClick={handleRefreshSources} disabled={refreshState.loading} className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand-strong disabled:cursor-wait disabled:opacity-60" title="Проверить доступность источников">
-          <RefreshCw className={refreshState.loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} aria-hidden="true" />
-          Источники
-        </button>
-      </div>
-      {refreshState.message && <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400" role="status">{refreshState.message}</p>}
+          <button type="button" onClick={handleRefreshSources} disabled={refreshState.loading} className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand-strong disabled:cursor-wait disabled:opacity-60" title="Проверить доступность источников">
+            <RefreshCw className={refreshState.loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} aria-hidden="true" />
+            Источники
+          </button>
+        </div>
+        {refreshState.message && <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400" role="status">{refreshState.message}</p>}
+
+        {hasVehicle && (
+          <form onSubmit={handleRequestManualAi} className="mt-4 rounded-2xl border border-neutral-200/80 bg-neutral-50/80 p-3 dark:border-[#243044] dark:bg-[#0d131d]/70 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-neutral-700 dark:text-slate-200 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-brand-strong" aria-hidden="true" />
+                AI-разбор по инструкции и пробегу
+              </span>
+              <div className="inline-flex rounded-xl bg-white p-0.5 border border-neutral-200 dark:bg-[#17202e] dark:border-[#243044]">
+                <button
+                  type="button"
+                  onClick={() => setDrivingConditions("normal")}
+                  className={`px-2 py-1 text-[10px] font-semibold rounded-lg transition ${drivingConditions === "normal" ? "bg-brand-strong text-white" : "text-neutral-500 dark:text-slate-400"}`}
+                >
+                  Обычные
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrivingConditions("severe")}
+                  className={`px-2 py-1 text-[10px] font-semibold rounded-lg transition ${drivingConditions === "severe" ? "bg-brand-strong text-white" : "text-neutral-500 dark:text-slate-400"}`}
+                >
+                  Тяжёлые (пробки/зима)
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={manualQuestion}
+                onChange={(e) => setManualQuestion(e.target.value)}
+                placeholder="Вопрос по мануалу (необязательно): допуск масла, свечи, КПП…"
+                className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 outline-none focus:border-brand-strong dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-100"
+              />
+              <button
+                type="submit"
+                disabled={aiManualState.loading}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-strong px-3.5 py-2 text-xs font-bold text-white transition hover:bg-brand-hover disabled:opacity-60 cursor-pointer shrink-0"
+              >
+                {aiManualState.loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                Подобрать
+              </button>
+            </div>
+            {aiManualState.error && (
+              <p className="text-xs text-red-600 dark:text-red-400" role="alert">{aiManualState.error}</p>
+            )}
+            {aiManualState.data && (
+              <div className="space-y-2 pt-1 border-t border-neutral-200/70 dark:border-[#243044]">
+                <p className="text-xs font-medium text-neutral-800 dark:text-slate-100">{aiManualState.data.summary}</p>
+                {aiManualState.data.manualAnswer && (
+                  <div className="rounded-xl bg-white p-2.5 text-xs text-neutral-700 border border-neutral-200 dark:bg-[#17202e] dark:text-slate-200 dark:border-[#243044]">
+                    {aiManualState.data.manualAnswer}
+                  </div>
+                )}
+                {(aiManualState.data.oilAndFluids.engineOil || aiManualState.data.oilAndFluids.transmissionFluid) && (
+                  <div className="flex flex-wrap gap-2 text-[11px] text-neutral-600 dark:text-slate-300">
+                    {aiManualState.data.oilAndFluids.engineOil && (
+                      <span className="rounded-lg bg-white px-2 py-1 border border-neutral-200 dark:bg-[#17202e] dark:border-[#243044]">
+                        Масло ДВС: <strong>{aiManualState.data.oilAndFluids.engineOil}</strong>
+                        {aiManualState.data.oilAndFluids.oilVolumeLiters ? ` (${aiManualState.data.oilAndFluids.oilVolumeLiters} л)` : ""}
+                      </span>
+                    )}
+                    {aiManualState.data.oilAndFluids.transmissionFluid && (
+                      <span className="rounded-lg bg-white px-2 py-1 border border-neutral-200 dark:bg-[#17202e] dark:border-[#243044]">
+                        КПП: <strong>{aiManualState.data.oilAndFluids.transmissionFluid}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+                {aiManualState.data.recommendations.slice(0, 4).map((rec, idx) => (
+                  <div key={idx} className="rounded-xl bg-white p-2.5 border border-neutral-200/80 dark:bg-[#17202e] dark:border-[#243044]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-neutral-900 dark:text-white">{rec.title}</span>
+                      <span className="text-[10px] font-semibold text-neutral-500 dark:text-slate-400">
+                        {rec.sourceBasis === "manual_excerpt" ? "По инструкции" : rec.sourceBasis === "service_history" ? "По истории ТО" : "Оценка OEM"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-neutral-600 dark:text-slate-300">{rec.action}</p>
+                  </div>
+                ))}
+                {aiManualState.data.manuals.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500 dark:text-slate-400">
+                    <span>Открытые мануалы (Internet Archive):</span>
+                    {aiManualState.data.manuals.map((m) => (
+                      <a key={m.identifier} href={m.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-strong underline underline-offset-2">
+                        {m.title}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </form>
+        )}
 
       {!hasVehicle && (
         <div className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/60 dark:text-neutral-300">

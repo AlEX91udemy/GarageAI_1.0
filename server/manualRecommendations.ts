@@ -1,0 +1,257 @@
+import { getVehicleRecommendations } from "../src/catalog/recommendations";
+import type { Vehicle } from "../src/types";
+
+export interface InternetArchiveManual {
+  identifier: string;
+  title: string;
+  year: string | null;
+  url: string;
+  source: "Internet Archive";
+}
+
+export interface ManualRecommendationItem {
+  title: string;
+  action: string;
+  dueKm: number | null;
+  priority: "safety" | "urgent" | "routine" | "info";
+  sourceBasis: "manual_excerpt" | "oem_schedule_estimate" | "service_history";
+  citation: string | null;
+}
+
+export interface ManualRecommendationsResult {
+  summary: string;
+  drivingConditions: "normal" | "severe";
+  oilAndFluids: {
+    engineOil: string | null;
+    oilVolumeLiters: number | null;
+    transmissionFluid: string | null;
+    coolant: string | null;
+  };
+  recommendations: ManualRecommendationItem[];
+  manualAnswer: string | null;
+  manuals: InternetArchiveManual[];
+  catalogMatchesCount: number;
+  mode: "ai_grounded" | "catalog_only";
+}
+
+function sanitizeText(value: unknown, maxLen: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLen);
+}
+
+function sanitizeSearchTerm(value: string): string {
+  return value.replace(/["()\\:*?<>|]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export async function searchInternetArchiveManuals(
+  params: { make: string; model: string; year?: number | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<InternetArchiveManual[]> {
+  const safeMake = sanitizeSearchTerm(sanitizeText(params.make, 60));
+  const safeModel = sanitizeSearchTerm(sanitizeText(params.model, 80));
+  if (!safeMake || !safeModel) return [];
+
+  const yearPart =
+    typeof params.year === "number" && Number.isInteger(params.year) && params.year >= 1950 && params.year <= 2100
+      ? ` ${params.year}`
+      : "";
+  const query = `(${safeMake} ${safeModel}${yearPart}) AND mediatype:texts AND (manual OR owners OR service OR руководство)`;
+  const url =
+    "https://archive.org/advancedsearch.php?" +
+    new URLSearchParams({
+      q: query,
+      "fl[]": "identifier,title,year",
+      sort: "downloads desc",
+      rows: "5",
+      page: "1",
+      output: "json",
+    }).toString();
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as {
+      response?: { docs?: Array<{ identifier?: unknown; title?: unknown; year?: unknown }> };
+    };
+    const docs = Array.isArray(data?.response?.docs) ? data.response.docs : [];
+    const results: InternetArchiveManual[] = [];
+    for (const doc of docs) {
+      const identifier = sanitizeText(doc?.identifier, 120);
+      const title = sanitizeText(doc?.title, 180);
+      if (!identifier || !title || !/^[a-zA-Z0-9._-]+$/.test(identifier)) continue;
+      results.push({
+        identifier,
+        title,
+        year: typeof doc?.year === "string" || typeof doc?.year === "number" ? String(doc.year).slice(0, 10) : null,
+        url: `https://archive.org/details/${encodeURIComponent(identifier)}`,
+        source: "Internet Archive",
+      });
+      if (results.length >= 3) break;
+    }
+    return results;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function buildManualRecommendationPrompt(input: {
+  vehicle: Partial<Vehicle>;
+  drivingConditions: "normal" | "severe";
+  question?: string;
+  serviceHistory?: Array<{ date?: string; mileage?: number; title?: string; category?: string }>;
+  manuals: InternetArchiveManual[];
+}): { prompt: string; catalogMatchesCount: number; catalogContext: ReturnType<typeof getVehicleRecommendations> } {
+  const safeVehicle: Partial<Vehicle> = {
+    make: sanitizeText(input.vehicle.make, 80),
+    model: sanitizeText(input.vehicle.model, 120),
+    generation: sanitizeText(input.vehicle.generation, 80) || undefined,
+    market: sanitizeText(input.vehicle.market, 40) || undefined,
+    year: typeof input.vehicle.year === "number" && Number.isInteger(input.vehicle.year) ? input.vehicle.year : undefined,
+    engine: sanitizeText(input.vehicle.engine, 120) || undefined,
+    transmission: sanitizeText(input.vehicle.transmission, 80) || undefined,
+    fuelType: sanitizeText(input.vehicle.fuelType, 40) || undefined,
+    currentMileage:
+      typeof input.vehicle.currentMileage === "number" && Number.isFinite(input.vehicle.currentMileage)
+        ? Math.max(0, Math.round(input.vehicle.currentMileage))
+        : undefined,
+  };
+
+  const question = sanitizeText(input.question, 400);
+  const catalogContext = getVehicleRecommendations(safeVehicle, question);
+  const excerptLines = catalogContext.slice(0, 6).map((item, idx) => {
+    const citation = item.citation ? ` [${item.citation.documentName || "Документ"}, ${item.citation.locator}]` : "";
+    return `${idx + 1}. (${item.evidenceType || "general"}) ${item.title}: ${item.text}${citation}`;
+  });
+
+  const historyLines = (input.serviceHistory || [])
+    .slice(0, 8)
+    .map((rec) => {
+      const date = sanitizeText(rec.date, 20);
+      const title = sanitizeText(rec.title, 120);
+      const mileage = typeof rec.mileage === "number" && Number.isFinite(rec.mileage) ? `${Math.round(rec.mileage)} км` : "пробег не указан";
+      return `- ${date || "дата н/д"} (${mileage}): ${title}`;
+    });
+
+  const manualLines = input.manuals.map((m) => `- ${m.title}${m.year ? ` (${m.year})` : ""}: ${m.url}`);
+
+  const prompt = `Ты — технический ассистент GarageAI. Сформируй персонализированные рекомендации для водителя на основе руководства по эксплуатации, параметров автомобиля и истории обслуживания.
+
+Параметры автомобиля (без персональных данных):
+- Марка / модель: ${safeVehicle.make || "не указано"} ${safeVehicle.model || ""}
+- Поколение / рынок: ${safeVehicle.generation || "не указано"} / ${safeVehicle.market || "не указан"}
+- Год выпуска: ${safeVehicle.year || "не указан"}
+- Двигатель / топливо: ${safeVehicle.engine || "не указан"} / ${safeVehicle.fuelType || "не указано"}
+- Коробка передач: ${safeVehicle.transmission || "не указана"}
+- Текущий пробег: ${safeVehicle.currentMileage !== undefined ? `${safeVehicle.currentMileage} км` : "не указан"}
+- Условия эксплуатации: ${input.drivingConditions === "severe" ? "тяжёлые (городские пробки, короткие поездки, зима, пыль — интервалы сокращаются на 30-50%)" : "обычные"}
+
+Подтверждённые фрагменты и правила из базы знаний GarageAI:
+${excerptLines.length > 0 ? excerptLines.join("\n") : "Нет прямых выдержек для этой модификации — используй заводские регламенты OEM с честной пометкой oem_schedule_estimate."}
+
+Найденные открытые руководства (Internet Archive):
+${manualLines.length > 0 ? manualLines.join("\n") : "Не найдено"}
+
+Последние записи обслуживания владельца:
+${historyLines.length > 0 ? historyLines.join("\n") : "История обслуживания пуста"}
+
+${question ? `Вопрос водителя по инструкции: "${question}"` : "Дай 3-5 самых важных рекомендаций под текущий пробег, условия эксплуатации и историю ТО."}
+
+Строгие правила:
+1. Не выдумывай точные номера страниц или цитаты, если их нет в подтверждённых фрагментах выше.
+2. Если использован фрагмент из базы знаний выше, ставь sourceBasis: "manual_excerpt" и укажи citation. Если расчёт по истории ТО — "service_history". Иначе — "oem_schedule_estimate".
+3. Верни ТОЛЬКО валидный JSON:
+{
+  "summary": "краткий вывод для водителя (1-2 предложения)",
+  "oilAndFluids": {
+    "engineOil": "вязкость и допуск или null",
+    "oilVolumeLiters": 4.4,
+    "transmissionFluid": "допуск масла КПП или null",
+    "coolant": "тип антифриза или null"
+  },
+  "recommendations": [
+    {
+      "title": "короткий заголовок",
+      "action": "конкретное действие с учётом пробега и истории",
+      "dueKm": 15000,
+      "priority": "safety|urgent|routine|info",
+      "sourceBasis": "manual_excerpt|oem_schedule_estimate|service_history",
+      "citation": "ссылка на документ или null"
+    }
+  ],
+  "manualAnswer": "подробный ответ на вопрос водителя или null если вопроса не было"
+}`;
+
+  return { prompt, catalogMatchesCount: catalogContext.length, catalogContext };
+}
+
+export function normalizeManualRecommendationsResponse(
+  raw: unknown,
+  extras: {
+    drivingConditions: "normal" | "severe";
+    manuals: InternetArchiveManual[];
+    catalogMatchesCount: number;
+    mode: "ai_grounded" | "catalog_only";
+  },
+): ManualRecommendationsResult | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const summary = sanitizeText(obj.summary, 500);
+  if (!summary) return null;
+
+  const fluidsRaw =
+    obj.oilAndFluids && typeof obj.oilAndFluids === "object" && !Array.isArray(obj.oilAndFluids)
+      ? (obj.oilAndFluids as Record<string, unknown>)
+      : {};
+  const oilVolume = Number(fluidsRaw.oilVolumeLiters);
+
+  const recsRaw = Array.isArray(obj.recommendations) ? obj.recommendations : [];
+  const recommendations: ManualRecommendationItem[] = [];
+  for (const item of recsRaw.slice(0, 8)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const title = sanitizeText(rec.title, 160);
+    const action = sanitizeText(rec.action, 500);
+    if (!title || !action) continue;
+    const priority =
+      rec.priority === "safety" || rec.priority === "urgent" || rec.priority === "routine" || rec.priority === "info"
+        ? rec.priority
+        : "routine";
+    const sourceBasis =
+      rec.sourceBasis === "manual_excerpt" || rec.sourceBasis === "service_history" || rec.sourceBasis === "oem_schedule_estimate"
+        ? rec.sourceBasis
+        : "oem_schedule_estimate";
+    const dueKmRaw = Number(rec.dueKm);
+    recommendations.push({
+      title,
+      action,
+      dueKm: Number.isFinite(dueKmRaw) && dueKmRaw >= 0 ? Math.round(dueKmRaw) : null,
+      priority,
+      sourceBasis,
+      citation: sanitizeText(rec.citation, 200) || null,
+    });
+  }
+
+  return {
+    summary,
+    drivingConditions: extras.drivingConditions,
+    oilAndFluids: {
+      engineOil: sanitizeText(fluidsRaw.engineOil, 120) || null,
+      oilVolumeLiters: Number.isFinite(oilVolume) && oilVolume > 0 && oilVolume < 30 ? Math.round(oilVolume * 10) / 10 : null,
+      transmissionFluid: sanitizeText(fluidsRaw.transmissionFluid, 120) || null,
+      coolant: sanitizeText(fluidsRaw.coolant, 120) || null,
+    },
+    recommendations,
+    manualAnswer: sanitizeText(obj.manualAnswer, 1200) || null,
+    manuals: extras.manuals,
+    catalogMatchesCount: extras.catalogMatchesCount,
+    mode: extras.mode,
+  };
+}

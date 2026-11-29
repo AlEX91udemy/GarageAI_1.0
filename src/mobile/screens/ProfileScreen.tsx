@@ -333,14 +333,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 )}
                 {authError && <p role="alert" className="rounded-xl border border-red-100 bg-red-50/80 px-3 py-2 text-[12px] font-semibold leading-[1.25] text-red-700">{authError}</p>}
                 {authNotice && <p role="status" className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-[12px] font-semibold leading-[1.25] text-emerald-800">{authNotice}</p>}
+                <button type="submit" disabled={authBusy} className="w-full rounded-xl bg-brand-strong px-3 py-2.5 text-[12px] font-bold text-white transition hover:bg-brand-hover disabled:opacity-60">
+                  {authBusy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : resetMode ? (resetRequested ? "Изменить пароль" : "Отправить код") : emailMode ? (emailCodeRequested ? "Войти" : "Отправить код") : authMode === "login" ? "Войти" : "Создать аккаунт"}
+                </button>
+                {/* Forgot-password link: login-only, below submit so it's invisible during registration */}
                 {!emailMode && !resetMode && authMode === "login" && (
                   <button type="button" onClick={() => { setResetMode(true); setResetRequested(false); setAuthEmail(authEmail.trim()); setAuthPassword(""); setAuthError(null); }} className="w-full py-1 text-xs font-semibold text-brand-strong hover:text-brand-hover">
                     Восстановить пароль
                   </button>
                 )}
-                <button type="submit" disabled={authBusy} className="w-full rounded-xl bg-brand-strong px-3 py-2.5 text-[12px] font-bold text-white transition hover:bg-brand-hover disabled:opacity-60">
-                  {authBusy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : resetMode ? (resetRequested ? "Изменить пароль" : "Отправить код") : emailMode ? (emailCodeRequested ? "Войти" : "Отправить код") : authMode === "login" ? "Войти" : "Создать аккаунт"}
-                </button>
               </form>
             )}
           </div>

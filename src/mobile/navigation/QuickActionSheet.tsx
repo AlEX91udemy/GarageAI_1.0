@@ -25,7 +25,18 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
   const sheetRef = useModalFocus(onClose, isOpen);
   if (!isOpen) return null;
 
-  const actions: Array<{
+  // Rows: [Scanner full-width], [Fuel | Service], [AI-diagnostics full-width]
+  // Logical order: primary action (scan) → routine daily actions (fuel, service) → analytical (AI diagnosis)
+  const primaryAction = {
+    id: "scanner" as QuickActionType | "scanner",
+    label: "Сканировать чек или смету СТО",
+    sublabel: "AI распознает заказ-наряд, запчасти, работы или чек АЗС",
+    icon: <ScanLine className="w-5 h-5 text-brand-strong" />,
+    bg: "bg-brand-soft",
+    border: "border-brand-soft-strong",
+  };
+
+  const secondaryActions: Array<{
     id: QuickActionType | "scanner";
     label: string;
     sublabel: string;
@@ -33,22 +44,6 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
     bg: string;
     border: string;
   }> = [
-    {
-      id: "scanner",
-      label: "Сканировать чек или смету СТО",
-      sublabel: "AI распознает заказ-наряд, запчасти, работы или чек АЗС",
-      icon: <ScanLine className="w-5 h-5 text-brand-strong" />,
-      bg: "bg-brand-soft",
-      border: "border-brand-soft-strong",
-    },
-    {
-      id: "ai_diagnostics",
-      label: "AI-диагностика и разбор",
-      sublabel: "Проверка симптомов, кодов OBD-II и рекомендаций по авто",
-      icon: <Sparkles className="w-5 h-5 text-amber-600" />,
-      bg: "bg-amber-50",
-      border: "border-amber-200",
-    },
     {
       id: "fuel",
       label: "Заправка",
@@ -66,6 +61,15 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
       border: "border-blue-100",
     },
   ];
+
+  const aiAction = {
+    id: "ai_diagnostics" as QuickActionType | "scanner",
+    label: "AI-диагностика и разбор",
+    sublabel: "Проверка симптомов, кодов OBD-II и рекомендаций по авто",
+    icon: <Sparkles className="w-5 h-5 text-amber-600" />,
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+  };
 
   return (
     <div
@@ -110,36 +114,68 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          {actions.map((act) => (
-            <button
-              key={act.id}
-              type="button"
-              onClick={() => {
-                onClose();
-                if (act.id === "scanner") {
-                  onSelectAction("scan_receipt");
-                  return;
-                }
-                onSelectAction(act.id as QuickActionType);
-              }}
-              className="flex flex-col items-start justify-between p-3.5 rounded-2xl bg-neutral-50/90 hover:bg-neutral-100 border border-neutral-200/90 hover:border-neutral-300 transition-all duration-150 active:scale-[0.98] text-left cursor-pointer group shadow-2xs hover:shadow-xs min-h-[116px]"
-            >
-              <div
-                className={`w-10 h-10 rounded-xl ${act.bg} ${act.border} border flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}
+        <div className="space-y-2.5">
+          {/* Row 1: Scanner — full width, primary CTA */}
+          {(() => {
+            const act = primaryAction;
+            return (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => { onClose(); onSelectAction("scan_receipt"); }}
+                className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-neutral-50/90 hover:bg-neutral-100 border border-neutral-200/90 hover:border-neutral-300 transition-all duration-150 active:scale-[0.98] text-left cursor-pointer group shadow-2xs hover:shadow-xs"
               >
-                {act.icon}
-              </div>
-              <div className="min-w-0 w-full mt-2">
-                <div className="text-xs font-bold text-neutral-900 tracking-tight leading-snug group-hover:text-black">
-                  {act.label}
+                <div className={`w-11 h-11 rounded-xl ${act.bg} ${act.border} border flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
+                  {act.icon}
                 </div>
-                <div className="text-[10px] text-neutral-500 line-clamp-2 mt-0.5 leading-snug">
-                  {act.sublabel}
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-neutral-900 tracking-tight leading-snug group-hover:text-black">{act.label}</div>
+                  <div className="text-[11px] text-neutral-500 mt-0.5 leading-snug">{act.sublabel}</div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })()}
+
+          {/* Row 2: Fuel + Service — 2-col grid, everyday actions */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {secondaryActions.map((act) => (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => { onClose(); onSelectAction(act.id as QuickActionType); }}
+                className="flex flex-col items-start justify-between p-3.5 rounded-2xl bg-neutral-50/90 hover:bg-neutral-100 border border-neutral-200/90 hover:border-neutral-300 transition-all duration-150 active:scale-[0.98] text-left cursor-pointer group shadow-2xs hover:shadow-xs min-h-[110px]"
+              >
+                <div className={`w-10 h-10 rounded-xl ${act.bg} ${act.border} border flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
+                  {act.icon}
+                </div>
+                <div className="min-w-0 w-full mt-2">
+                  <div className="text-xs font-bold text-neutral-900 tracking-tight leading-snug group-hover:text-black">{act.label}</div>
+                  <div className="text-[10px] text-neutral-500 line-clamp-2 mt-0.5 leading-snug">{act.sublabel}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Row 3: AI-diagnostics — full width, analytical/secondary */}
+          {(() => {
+            const act = aiAction;
+            return (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => { onClose(); onSelectAction(act.id as QuickActionType); }}
+                className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-neutral-50/90 hover:bg-neutral-100 border border-neutral-200/90 hover:border-neutral-300 transition-all duration-150 active:scale-[0.98] text-left cursor-pointer group shadow-2xs hover:shadow-xs"
+              >
+                <div className={`w-11 h-11 rounded-xl ${act.bg} ${act.border} border flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}>
+                  {act.icon}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-neutral-900 tracking-tight leading-snug group-hover:text-black">{act.label}</div>
+                  <div className="text-[11px] text-neutral-500 mt-0.5 leading-snug">{act.sublabel}</div>
+                </div>
+              </button>
+            );
+          })()}
         </div>
       </div>
     </div>

@@ -28,6 +28,14 @@ export function hasGeminiConfiguration(env: AiConfigurationEnvironment): boolean
 }
 
 /**
+ * Text AI routes (diagnostics, OEM schedule, manual recommendations, part lookup)
+ * support either Gemini/Vertex AI or OpenRouter.
+ */
+export function hasTextAiConfiguration(env: AiConfigurationEnvironment): boolean {
+  return hasGeminiConfiguration(env) || hasNonEmptyKey(env.OPENROUTER_API_KEY);
+}
+
+/**
  * The application also has OpenRouter-backed OCR endpoints, so this broader
  * predicate must not be used to gate routes that call the Gemini SDK directly.
  */

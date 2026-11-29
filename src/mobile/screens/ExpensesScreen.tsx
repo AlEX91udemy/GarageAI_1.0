@@ -438,7 +438,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                           aria-label="Удалить запись о заправке"
                           title="Удалить запись"
                           onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }}
-                          className="w-8 h-8 rounded-xl bg-neutral-100/90 hover:bg-red-50 text-neutral-400 hover:text-red-600 border border-neutral-200/80 hover:border-red-200 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs hover:shadow-xs group/del"
+                          className="w-8 h-8 rounded-xl bg-neutral-100 hover:bg-red-100 text-neutral-400 hover:text-red-600 border border-neutral-200 hover:border-red-300 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs hover:shadow-sm group/del"
                         >
                           <Trash2 className="w-3.5 h-3.5 group-hover/del:scale-110 transition-transform" />
                         </button>

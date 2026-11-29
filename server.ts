@@ -57,7 +57,7 @@ import {
 } from "./server/documentOcr";
 import { GarageStore, UserAlreadyExistsError, emptyGarage, type GarageData, type EmailAuthChallengeRecord } from "./server/store";
 import { ConcurrentGarageUpdateError, PostgresPersistence } from "./server/postgresPersistence";
-import { hasAiConfiguration, hasGeminiConfiguration, hasOcrConfiguration } from "./server/aiConfig";
+import { hasAiConfiguration, hasGeminiConfiguration, hasOcrConfiguration, hasTextAiConfiguration } from "./server/aiConfig";
 import { AgentServiceClientError, runAgentService } from "./server/agentServiceClient";
 import { assertProductionStorageSafe } from "./server/storageSafety";
 import { validateGarageBackup } from "./server/backup";
@@ -67,6 +67,11 @@ import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parse
 import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
+import {
+  buildManualRecommendationPrompt,
+  normalizeManualRecommendationsResponse,
+  searchInternetArchiveManuals,
+} from "./server/manualRecommendations";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -2566,6 +2571,45 @@ function requireGeminiAccess(req: express.Request, res: express.Response, next: 
   return enforceAiRateLimit(req, res, next);
 }
 
+function requireTextAiAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!hasTextAiConfiguration(process.env)) {
+    return res.status(503).json({ error: "Для этой AI-функции требуется GEMINI_API_KEY, Vertex AI или OPENROUTER_API_KEY." });
+  }
+  return enforceAiRateLimit(req, res, next);
+}
+
+async function generateAiJsonText(prompt: string, title: string): Promise<string> {
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || "";
+  if (hasGeminiConfiguration(process.env)) {
+    try {
+      const response = await getAi().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: { responseMimeType: "application/json" },
+      });
+      if (response.text) return response.text;
+    } catch (error) {
+      if (!openRouterKey) throw error;
+      console.warn("Gemini text AI failed, falling back to OpenRouter:", error instanceof Error ? error.message : "unknown");
+    }
+  }
+  if (openRouterKey) {
+    const model = process.env.OPENROUTER_TEXT_MODEL?.trim() || OPENROUTER_MODEL;
+    const payload = await requestOpenRouter(
+      {
+        model,
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      },
+      title,
+      openRouterKey,
+    );
+    const content = payload?.choices?.[0]?.message?.content;
+    return typeof content === "string" ? content : "";
+  }
+  throw new Error("No text AI provider configured");
+}
+
 // -------------------------------------------------------------------------
 // Authentication API: register / login / logout / session
 // ---------------------------------------------------------------------------
@@ -3179,7 +3223,7 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
 });
 
 // 1. Diagnostic Assistant
-app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
   try {
     const problemDescription = asTrimmedString(
       req.body.problemDescription || req.body.symptoms,
@@ -3251,7 +3295,6 @@ app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
       ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source}${item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : ""})`).join("\n")
       : "Подходящих подтверждённых фрагментов локальной базы нет. Не выдавай предположения за факт.";
 
-    const ai = getAi();
     const prompt = `Ты — ведущий профессиональный автомеханик и диагност в сервисной системе "Garage AI Rev".
 Твоя задача: по профилю автомобиля, пробегу, истории обслуживания и симптомам предложить гипотезы и безопасную последовательность проверок. Это предварительная оценка, не подтверждённый диагноз и не замена осмотру специалиста. Не выдумывай статистическую точность, цены, артикулы или доказательства.
 
@@ -3305,15 +3348,8 @@ ${exactManualContext}
   "knowledgeSources": []
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, {});
+    const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
+    const parsed = parseJsonSafely(responseText, {});
     if (!validateDiagnosticResult(parsed)) {
       return res.status(502).json({ error: "AI вернул ответ в неподдерживаемом формате" });
     }
@@ -3666,7 +3702,7 @@ app.post("/api/ai/scan-document", requireOcrAccess, async (req, res) => {
 });
 
 // 3. OEM Factory Schedule Generator
-app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
   try {
     const { make, model, year, engine, fuelType } = req.body;
     const safeMake = normalizePartLookupText(make, 80);
@@ -3677,7 +3713,6 @@ app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
     }
     const safeEngine = normalizePartLookupText(engine, 120);
     const safeFuelType = normalizePartLookupText(fuelType, 40);
-    const ai = getAi();
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
 - Марка: ${safeMake}
@@ -3708,15 +3743,8 @@ app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
   ]
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, null);
+    const responseText = await generateAiJsonText(prompt, "GarageAI OEM Schedule");
+    const parsed = parseJsonSafely(responseText, null);
     const normalized = normalizeOemScheduleResponse(parsed);
     if (!normalized) {
       return res.status(502).json({ error: "Сервис OEM-регламента вернул некорректный ответ." });
@@ -3730,8 +3758,98 @@ app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
   }
 });
 
+// 3b. Manual-Grounded AI Recommendations & Q&A
+app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : null;
+    const safeMake = normalizePartLookupText(rawVehicle?.make, 80);
+    const safeModel = normalizePartLookupText(rawVehicle?.model, 120);
+    if (!safeMake || !safeModel) {
+      return res.status(400).json({ error: "Укажите марку и модель автомобиля." });
+    }
+    const numericYear = Number(rawVehicle?.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
+    const drivingConditions = body.drivingConditions === "severe" ? "severe" : "normal";
+    const question = normalizePartLookupText(body.question, 400);
+    const serviceHistory = Array.isArray(body.serviceHistory)
+      ? body.serviceHistory
+          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
+          .slice(0, 8)
+          .map((item: any) => ({
+            date: normalizePartLookupText(item.date, 20),
+            mileage: Number(item.mileage) || 0,
+            title: normalizePartLookupText(item.title, 120),
+            category: normalizePartLookupText(item.category, 60) as any,
+          }))
+      : [];
+
+    const manuals = await searchInternetArchiveManuals({
+      make: safeMake,
+      model: safeModel,
+      year: validYear ?? null,
+    });
+
+    const { prompt, catalogMatchesCount, catalogContext } = buildManualRecommendationPrompt({
+      vehicle: {
+        make: safeMake,
+        model: safeModel,
+        generation: normalizePartLookupText(rawVehicle?.generation, 80) || undefined,
+        market: normalizePartLookupText(rawVehicle?.market, 40) || undefined,
+        year: validYear,
+        engine: normalizePartLookupText(rawVehicle?.engine, 120) || undefined,
+        transmission: normalizePartLookupText(rawVehicle?.transmission, 80) || undefined,
+        fuelType: normalizePartLookupText(rawVehicle?.fuelType, 40) || undefined,
+        currentMileage: Number.isFinite(Number(rawVehicle?.currentMileage)) ? Number(rawVehicle?.currentMileage) : undefined,
+      },
+      drivingConditions,
+      question,
+      serviceHistory,
+      manuals,
+    });
+
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json({
+        summary: `Найдено правил и выдержек из базы GarageAI: ${catalogMatchesCount}. AI-анализ недоступен без настройки Gemini или OpenRouter API.`,
+        drivingConditions,
+        oilAndFluids: { engineOil: null, oilVolumeLiters: null, transmissionFluid: null, coolant: null },
+        recommendations: catalogContext.slice(0, 5).map((item) => ({
+          title: item.title,
+          action: item.text,
+          dueKm: null,
+          priority: item.risk === "safety" ? "safety" : item.risk === "urgent" ? "urgent" : "routine",
+          sourceBasis: item.evidenceType === "vehicle_document_excerpt" ? "manual_excerpt" : "oem_schedule_estimate",
+          citation: item.citation ? `${item.citation.documentName || "Документ"} · ${item.citation.locator}` : null,
+        })),
+        manualAnswer: null,
+        manuals,
+        catalogMatchesCount,
+        mode: "catalog_only",
+      });
+    }
+
+    const responseText = await generateAiJsonText(prompt, "GarageAI Manual Recommendations");
+    const parsed = parseJsonSafely(responseText, null);
+    const normalized = normalizeManualRecommendationsResponse(parsed, {
+      drivingConditions,
+      manuals,
+      catalogMatchesCount,
+      mode: "ai_grounded",
+    });
+    if (!normalized) {
+      return res.status(502).json({ error: "Сервис рекомендаций вернул некорректный ответ." });
+    }
+    return res.json(normalized);
+  } catch (error) {
+    console.error("Manual recommendations error:", error instanceof Error ? error.message : "unknown");
+    return res.status(500).json({ error: "Не удалось сформировать рекомендации по инструкции." });
+  }
+});
+
 // 4. Smart Spare Part Cross-Reference & Advisor
-app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/part-lookup", requireTextAiAccess, async (req, res) => {
   try {
     const { partName, vehicle, partNumber } = req.body;
     const safePartName = normalizePartLookupText(partName, 160);
@@ -3748,7 +3866,6 @@ app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
     const safeVehicleYear = Number(safeVehicle.year);
     const safeEngine = normalizePartLookupText(safeVehicle.engine, 120);
     const safePartNumber = normalizePartLookupText(partNumber, 80);
-    const ai = getAi();
 
     const prompt = `Ты — эксперт по подбору автозапчастей и кросс-номеров (каталоги TecDoc, EPC).
 Автомобиль: ${safeMake} ${safeModel} ${safeGeneration} (${Number.isFinite(safeVehicleYear) ? safeVehicleYear : ""}), двигатель: ${safeEngine}.
@@ -3778,15 +3895,8 @@ app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
   "intervalsAdvice": "Рекомендуемый интервал проверки/замены"
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, null);
+    const responseText = await generateAiJsonText(prompt, "GarageAI Part Lookup");
+    const parsed = parseJsonSafely(responseText, null);
     const normalized = normalizePartLookupResponse(parsed);
     if (!normalized) {
       return res.status(502).json({ error: "Сервис подбора вернул некорректный ответ." });

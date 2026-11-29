@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hasAiConfiguration, hasGeminiConfiguration, hasOcrConfiguration } from "./aiConfig";
+import { hasAiConfiguration, hasGeminiConfiguration, hasOcrConfiguration, hasTextAiConfiguration } from "./aiConfig";
 
 describe("AI backend configuration", () => {
   it("accepts a configured Gemini API key", () => {
     expect(hasAiConfiguration({ GEMINI_API_KEY: "test-key" })).toBe(true);
     expect(hasGeminiConfiguration({ GEMINI_API_KEY: "test-key" })).toBe(true);
+    expect(hasTextAiConfiguration({ GEMINI_API_KEY: "test-key" })).toBe(true);
   });
 
   it("accepts each supported OpenRouter key configuration", () => {
@@ -12,6 +13,7 @@ describe("AI backend configuration", () => {
     expect(hasAiConfiguration({ OPENROUTER_RECEIPT_API_KEY: "test-key" })).toBe(true);
     expect(hasAiConfiguration({ OPENROUTER_DOCUMENT_API_KEY: "test-key" })).toBe(true);
     expect(hasGeminiConfiguration({ OPENROUTER_API_KEY: "test-key" })).toBe(false);
+    expect(hasTextAiConfiguration({ OPENROUTER_API_KEY: "test-key" })).toBe(true);
   });
 
   it("accepts Vertex AI with project credentials and no API key", () => {

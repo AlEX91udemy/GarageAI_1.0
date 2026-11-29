@@ -721,6 +721,59 @@ export async function requestOemScheduleAi(payload: {
   return data;
 }
 
+export interface ManualRecommendationsResponse {
+  summary: string;
+  drivingConditions: "normal" | "severe";
+  oilAndFluids: {
+    engineOil: string | null;
+    oilVolumeLiters: number | null;
+    transmissionFluid: string | null;
+    coolant: string | null;
+  };
+  recommendations: Array<{
+    title: string;
+    action: string;
+    dueKm: number | null;
+    priority: "safety" | "urgent" | "routine" | "info";
+    sourceBasis: "manual_excerpt" | "oem_schedule_estimate" | "service_history";
+    citation: string | null;
+  }>;
+  manualAnswer: string | null;
+  manuals: Array<{
+    identifier: string;
+    title: string;
+    year: string | null;
+    url: string;
+    source: "Internet Archive";
+  }>;
+  catalogMatchesCount: number;
+  mode: "ai_grounded" | "catalog_only";
+}
+
+export async function requestManualRecommendationsAi(payload: {
+  vehicle: Partial<Vehicle>;
+  drivingConditions?: "normal" | "severe";
+  question?: string;
+  serviceHistory?: Array<{ date: string; mileage: number; title: string; category: string }>;
+}): Promise<ManualRecommendationsResponse> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/ai/manual-recommendations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      drivingConditions: payload.drivingConditions || "normal",
+      question: payload.question || "",
+      serviceHistory: payload.serviceHistory || [],
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось получить рекомендации по инструкции");
+  }
+  return res.json();
+}
+
 export async function requestPartLookupAi(payload: {
   partName: string;
   vehicle: Vehicle;
