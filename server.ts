@@ -79,6 +79,10 @@ import {
   ManualLibraryStore,
   normalizeExtractedManualSpecs,
 } from "./server/manualLibrary";
+import {
+  buildEstimateAuditPrompt,
+  normalizeEstimateAuditAiResponse,
+} from "./server/estimateAuditAi";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -3978,6 +3982,127 @@ app.delete("/api/manuals/:id", requireAuth, (req, res) => {
     return res.status(404).json({ error: "Инструкция не найдена" });
   }
   return res.json({ deleted: true });
+});
+
+// 3d. Deep AI Estimate / Work Order Audit (checks OEM specs, manual chunks & service history)
+app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const rawEstimate = body.estimate && typeof body.estimate === "object" && !Array.isArray(body.estimate)
+      ? (body.estimate as Record<string, unknown>)
+      : null;
+    if (!rawEstimate) {
+      return res.status(400).json({ error: "Данные сметы СТО не переданы." });
+    }
+
+    const safeMake = normalizePartLookupText(rawVehicle.make, 80);
+    const safeModel = normalizePartLookupText(rawVehicle.model, 120);
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
+    const works = Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20) : [];
+    const parts = Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20) : [];
+    const searchQuery = [
+      normalizePartLookupText(rawEstimate.title, 120),
+      ...works.map((w: any) => normalizePartLookupText(w?.description, 80)),
+      ...parts.map((p: any) => normalizePartLookupText(p?.name, 80)),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .slice(0, 300) || "масло свечи тормоза ТО интервал";
+
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const manualChunks = safeMake && safeModel
+      ? manualLibrary.searchRelevantChunks({
+          userId: currentUserId,
+          make: safeMake,
+          model: safeModel,
+          year: validYear ?? null,
+          engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+          transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+          query: searchQuery,
+          limit: 5,
+        })
+      : [];
+    const manualReferences = Array.from(
+      new Set(manualChunks.map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)),
+    );
+
+    const serviceHistory = Array.isArray(body.serviceHistory)
+      ? body.serviceHistory
+          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
+          .slice(0, 8)
+          .map((item: any) => ({
+            date: normalizePartLookupText(item.date, 20),
+            mileage: Number(item.mileage) || 0,
+            title: normalizePartLookupText(item.title, 120),
+          }))
+      : [];
+
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json({
+        verdict: manualChunks.length > 0
+          ? `Найдены фрагменты из вашего мануала (${manualChunks.length}), но для AI-сверки требуется Gemini или OpenRouter API.`
+          : "Для углублённого AI-аудита сметы требуется настройка Gemini или OpenRouter API.",
+        riskLevel: "medium",
+        potentialSavingsRub: 0,
+        findings: manualChunks.slice(0, 3).map((c) => ({
+          title: c.sectionTitle || `${c.manualTitle} (стр. ${c.pageNumber})`,
+          severity: "info",
+          reason: c.content.slice(0, 280),
+          potentialSavingRub: null,
+          sourceBasis: "manual_excerpt",
+        })),
+        questionsForAdvisor: [
+          "Подтвердите соответствие вязкости и допусков жидкостей руководству автомобиля.",
+        ],
+        manualReferences,
+        mode: "catalog_only",
+      });
+    }
+
+    const prompt = buildEstimateAuditPrompt({
+      vehicle: {
+        make: safeMake,
+        model: safeModel,
+        year: validYear,
+        engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+        transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+        currentMileage: Number.isFinite(Number(rawVehicle.currentMileage)) ? Number(rawVehicle.currentMileage) : undefined,
+      },
+      estimate: {
+        title: normalizePartLookupText(rawEstimate.title, 160),
+        serviceCenter: normalizePartLookupText(rawEstimate.serviceCenter, 100),
+        totalCost: Number(rawEstimate.totalCost) || 0,
+        works: works.map((w: any) => ({ description: w?.description, cost: Number(w?.cost) || 0 })),
+        parts: parts.map((p: any) => ({
+          name: p?.name,
+          brand: p?.brand,
+          partNumber: p?.partNumber,
+          quantity: Number(p?.quantity) || 1,
+          unitPrice: Number(p?.unitPrice ?? p?.price) || 0,
+        })),
+      },
+      serviceHistory,
+      manualChunks,
+    });
+
+    const responseText = await generateAiJsonText(prompt, "GarageAI Estimate Audit");
+    const parsed = parseJsonSafely(responseText, null);
+    const normalized = normalizeEstimateAuditAiResponse(parsed, {
+      manualReferences,
+      mode: "ai_grounded",
+    });
+    if (!normalized) {
+      return res.status(502).json({ error: "Сервис AI-аудита сметы вернул некорректный ответ." });
+    }
+    return res.json(normalized);
+  } catch (error) {
+    console.error("Estimate audit AI error:", error instanceof Error ? error.message : "unknown");
+    return res.status(500).json({ error: "Не удалось выполнить AI-аудит сметы." });
+  }
 });
 
 // 4. Smart Spare Part Cross-Reference & Advisor

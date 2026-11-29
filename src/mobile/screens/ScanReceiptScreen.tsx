@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowLeft, Camera, Check, CheckCircle2, Copy, Loader2, S
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { Vehicle, ServiceRecord, FuelRecord, MaintenanceCategory } from "../../types";
-import { requestReceiptOcr } from "../../api";
+import { requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse } from "../../api";
 import { SERVICE_WORK_CATALOG } from "../serviceWorkCatalog";
 import { MAX_RECEIPT_DOCUMENT_BYTES, MAX_RECEIPT_DOCUMENT_PAGES, MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../../receiptFields";
 import { auditServiceEstimate } from "../../utils/serviceEstimateAudit";
@@ -137,6 +137,7 @@ function normalizeResult(raw: any, image: string) {
 
 export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, onBack, onConfirmRecord, onConfirmFuel }) => {
   const [step, setStep] = useState<ScanStep>("scanning"); const [images, setImages] = useState<ReceiptImage[]>([]); const [pdfDocument, setPdfDocument] = useState<ParsedReceiptPdf | null>(null); const [result, setResult] = useState<ReturnType<typeof normalizeResult> | null>(null); const [error, setError] = useState<string | null>(null); const [copiedAudit, setCopiedAudit] = useState(false);
+  const [aiAuditState, setAiAuditState] = useState<{ loading: boolean; data: EstimateAuditAiResponse | null; error: string | null }>({ loading: false, data: null, error: null });
   const photoFileRef = useRef<HTMLInputElement>(null); const fileRef = useRef<HTMLInputElement>(null);
   const pdfFileRef = useRef<HTMLInputElement>(null);
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -242,6 +243,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
   const loadDemoUpsellEstimate = () => {
     setError(null);
     setCopiedAudit(false);
+    setAiAuditState({ loading: false, data: null, error: null });
     setResult(
       normalizeResult(
         {
@@ -266,6 +268,30 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
       )
     );
     setStep("confirm");
+  };
+
+  const runDeepAiEstimateAudit = async () => {
+    if (!result || aiAuditState.loading) return;
+    setAiAuditState({ loading: true, data: null, error: null });
+    try {
+      const data = await requestEstimateAuditAi({
+        vehicle,
+        estimate: {
+          title: result.title,
+          serviceCenter: result.serviceCenter,
+          totalCost: Number(result.totalCost) || 0,
+          works: result.works,
+          parts: result.parts,
+        },
+      });
+      setAiAuditState({ loading: false, data, error: null });
+    } catch (err) {
+      setAiAuditState({
+        loading: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Не удалось выполнить AI-аудит по регламенту",
+      });
+    }
   };
 
   const estimateAudit =
@@ -343,17 +369,59 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
             </ul>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(estimateAudit.summaryText);
-              setCopiedAudit(true);
-            }}
-            className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5" />
-            <span>{copiedAudit ? "Разбор сметы скопирован!" : "Скопировать разбор сметы для чата / соцсетей"}</span>
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              id="deep-ai-estimate-audit-btn"
+              type="button"
+              disabled={aiAuditState.loading}
+              onClick={() => void runDeepAiEstimateAudit()}
+              className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+            >
+              {aiAuditState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              <span>{aiAuditState.loading ? "Сверяем с мануалом…" : "Углублённый AI-аудит по мануалу"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(estimateAudit.summaryText);
+                setCopiedAudit(true);
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copiedAudit ? "Разбор сметы скопирован!" : "Скопировать разбор сметы"}</span>
+            </button>
+          </div>
+          {aiAuditState.error && (
+            <p className="text-[11px] text-red-600 font-medium" role="alert">{aiAuditState.error}</p>
+          )}
+          {aiAuditState.data && (
+            <div className="rounded-xl bg-white border border-brand/25 p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-neutral-900">AI-сверка с мануалом и пробегом</span>
+                {aiAuditState.data.potentialSavingsRub > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold">
+                    Экономия до {aiAuditState.data.potentialSavingsRub.toLocaleString("ru-RU")} ₽
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-neutral-700">{aiAuditState.data.verdict}</p>
+              {aiAuditState.data.findings.map((f, idx) => (
+                <div key={idx} className="rounded-lg bg-neutral-50 border border-neutral-200/80 p-2 text-[11px]">
+                  <div className="font-bold text-neutral-900 flex items-center justify-between gap-2">
+                    <span>{f.title}</span>
+                    {f.potentialSavingRub ? <span className="font-mono text-brand-strong">{f.potentialSavingRub.toLocaleString("ru-RU")} ₽</span> : null}
+                  </div>
+                  <p className="text-neutral-600 mt-0.5">{f.reason}</p>
+                </div>
+              ))}
+              {aiAuditState.data.manualReferences.length > 0 && (
+                <p className="text-[10px] text-neutral-500">
+                  Источники мануала: {aiAuditState.data.manualReferences.join("; ")}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
       <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">

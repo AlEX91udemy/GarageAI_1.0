@@ -13,12 +13,15 @@ import {
   Gauge,
   Car,
   FileDown,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Vehicle, ServiceRecord } from "../types";
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import {
   exportServiceBookToPdf,
   downloadServiceBookHtml,
+  buildServiceBookShareText,
 } from "../utils/serviceBookPdfExport";
 
 interface ServiceBookModalProps {
@@ -37,6 +40,7 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
   const [activeTab, setActiveTab] = useState<"book" | "backup">("book");
   const [importJsonText, setImportJsonText] = useState("");
   const [importStatus, setImportStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const vehicleRecords = [...serviceRecords]
     .filter((r) => r.vehicleId === vehicle.id)
@@ -130,6 +134,20 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
               >
                 <Download className="w-3.5 h-3.5 text-neutral-500" />
                 <span>HTML</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const text = buildServiceBookShareText(vehicle, serviceRecords);
+                  void navigator.clipboard?.writeText(text);
+                  setCopiedSummary(true);
+                  setTimeout(() => setCopiedSummary(false), 3000);
+                }}
+                className="p-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-xl transition cursor-pointer flex items-center gap-1 text-xs font-semibold"
+                title="Скопировать сводку истории обслуживания для Авито, Авто.ру или Telegram"
+              >
+                {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-neutral-500" />}
+                <span className="hidden sm:inline">{copiedSummary ? "Скопировано!" : "Текст"}</span>
               </button>
               <button
                 onClick={onClose}

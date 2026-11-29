@@ -839,6 +839,50 @@ export async function deleteIngestedManual(id: string): Promise<void> {
   }
 }
 
+export interface EstimateAuditAiResponse {
+  verdict: string;
+  riskLevel: "low" | "medium" | "high";
+  potentialSavingsRub: number;
+  findings: Array<{
+    title: string;
+    severity: "warning" | "info";
+    reason: string;
+    potentialSavingRub: number | null;
+    sourceBasis: "manual_excerpt" | "service_history" | "oem_estimate";
+  }>;
+  questionsForAdvisor: string[];
+  manualReferences: string[];
+  mode: "ai_grounded" | "catalog_only";
+}
+
+export async function requestEstimateAuditAi(payload: {
+  vehicle: Partial<Vehicle>;
+  estimate: {
+    title?: string;
+    serviceCenter?: string;
+    totalCost?: number;
+    works?: Array<{ description?: string; cost?: number }>;
+    parts?: Array<{ name?: string; brand?: string; partNumber?: string; quantity?: number; unitPrice?: number }>;
+  };
+  serviceHistory?: Array<{ date: string; mileage: number; title: string }>;
+}): Promise<EstimateAuditAiResponse> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/ai/audit-estimate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      estimate: payload.estimate,
+      serviceHistory: payload.serviceHistory || [],
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось выполнить AI-аудит сметы");
+  }
+  return res.json();
+}
+
 export async function requestPartLookupAi(payload: {
   partName: string;
   vehicle: Vehicle;

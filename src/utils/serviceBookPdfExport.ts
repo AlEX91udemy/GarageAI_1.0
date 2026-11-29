@@ -473,3 +473,30 @@ export function downloadServiceBookHtml(
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+/**
+ * Generates a concise plain-text service history summary safe to paste into
+ * classifieds (Avito / Auto.ru) or Telegram chats when selling the vehicle.
+ */
+export function buildServiceBookShareText(
+  vehicle: Vehicle,
+  records: ServiceRecord[]
+): string {
+  const vehicleRecords = [...records]
+    .filter((r) => r.vehicleId === vehicle.id)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  const totalSpent = vehicleRecords.reduce((sum, r) => sum + (Number(r.totalCost) || 0), 0);
+  const header = `Сервисная книжка: ${vehicle.make} ${vehicle.model} (${vehicle.year}) • Пробег ${vehicle.currentMileage.toLocaleString("ru-RU")} км`;
+  const summary = `Записей обслуживания: ${vehicleRecords.length} | Подтверждённые вложения: ${totalSpent.toLocaleString("ru-RU")} ₽`;
+
+  const lines = vehicleRecords.slice(0, 15).map((rec) => {
+    const parts = rec.parts?.length
+      ? ` [${rec.parts.map((p) => `${p.brand ? p.brand + " " : ""}${p.name}${p.partNumber ? ` (${p.partNumber})` : ""}`).join(", ")}]`
+      : "";
+    return `• ${rec.date} (${rec.mileage.toLocaleString("ru-RU")} км) — ${rec.title}${parts} — ${rec.totalCost.toLocaleString("ru-RU")} ₽`;
+  });
+
+  const tail = vehicleRecords.length > 15 ? `\n… и ещё ${vehicleRecords.length - 15} записей в GarageAI.` : "";
+  return `${header}\n${summary}\n\n${lines.length ? lines.join("\n") : "История обслуживания пока пуста."}${tail}`;
+}
