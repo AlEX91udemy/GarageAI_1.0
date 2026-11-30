@@ -1,0 +1,184 @@
+// @vitest-environment happy-dom
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AiEstimateAuditResult } from "./AiEstimateAuditResult";
+import { KnowledgeRecommendationsPanel } from "./KnowledgeRecommendationsPanel";
+import * as api from "../api";
+import type { Vehicle } from "../types";
+
+const mockVehicle: Vehicle = {
+  id: "v-nissan",
+  make: "Nissan",
+  model: "X-Trail",
+  generation: "T32",
+  year: 2018,
+  engine: "2.0L MR20DD",
+  transmission: "CVT",
+  fuelType: "Бензин",
+  currentMileage: 112000,
+  lastMileageUpdate: "2026-11-20",
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+});
+
+describe("AiEstimateAuditResult", () => {
+  it("renders error state and grounded savings findings", () => {
+    act(() => root.render(<AiEstimateAuditResult data={null} error="Требуется вход в аккаунт" />));
+    expect(container.querySelector("[role='alert']")?.textContent).toContain("Требуется вход в аккаунт");
+
+    act(() =>
+      root.render(
+        <AiEstimateAuditResult
+          error={null}
+          data={{
+            verdict: "Обнаружена навязанная промывка инжектора.",
+            riskLevel: "high",
+            potentialSavingsRub: 4500,
+            findings: [
+              {
+                title: "Промывка инжектора без симптомов",
+                severity: "warning",
+                reason: "Проводилась 5 000 км назад.",
+                potentialSavingRub: 4500,
+                sourceBasis: "service_history",
+              },
+            ],
+            questionsForAdvisor: ["Какие коррекции по смеси?"],
+            manualReferences: ["X-Trail Manual · Стр. 210"],
+            mode: "ai_grounded",
+          }}
+        />,
+      ),
+    );
+
+    expect(container.textContent).toContain("Экономия до 4");
+    expect(container.textContent).toContain("Промывка инжектора без симптомов");
+    expect(container.textContent).toContain("X-Trail Manual · Стр. 210");
+  });
+});
+
+describe("KnowledgeRecommendationsPanel", () => {
+  it("requests manual-grounded AI recommendations with driving conditions and service history", async () => {
+    vi.spyOn(api, "fetchVehicleRecommendations").mockResolvedValue({ recommendations: [], sources: [] });
+    vi.spyOn(api, "fetchIngestedManuals").mockResolvedValue([
+      {
+        id: "man_1",
+        make: "Nissan",
+        model: "X-Trail",
+        title: "Руководство X-Trail T32",
+        fileName: "xtrail.pdf",
+        pageCount: 320,
+        chunkCount: 450,
+        createdAt: "2026-11-29T10:00:00Z",
+        structuredSpecs: {
+          engineOil: "5W-30 API SP",
+          oilVolumeLiters: 4.4,
+          transmissionFluid: "Nissan NS-3",
+          coolant: null,
+          brakeFluid: null,
+          sparkPlugs: null,
+          tirePressure: null,
+        },
+      },
+    ]);
+    const aiSpy = vi.spyOn(api, "requestManualRecommendationsAi").mockResolvedValue({
+      summary: "Для тяжёлых условий замените масло ДВС (4.4 л 5W-30).",
+      drivingConditions: "severe",
+      oilAndFluids: {
+        engineOil: "5W-30 API SP",
+        oilVolumeLiters: 4.4,
+        transmissionFluid: "Nissan NS-3",
+        coolant: null,
+      },
+      recommendations: [
+        {
+          title: "Жидкость CVT",
+          action: "Проверить уровень и состояние Nissan NS-3.",
+          dueKm: 120000,
+          priority: "urgent",
+          sourceBasis: "manual_excerpt",
+          citation: "Руководство X-Trail T32 · Стр. 214",
+        },
+      ],
+      manualAnswer: "Для вариатора используется Nissan NS-3.",
+      manuals: [],
+      catalogMatchesCount: 1,
+      mode: "ai_grounded",
+    });
+
+    await act(async () => {
+      root.render(
+        <KnowledgeRecommendationsPanel
+          vehicle={mockVehicle}
+          serviceRecords={[
+            {
+              id: "srv-1",
+              vehicleId: "v-nissan",
+              date: "2026-10-01",
+              mileage: 110000,
+              title: "Замена салонного фильтра",
+              category: "ТО и замена жидкостей",
+              totalCost: 1500,
+              laborCost: 500,
+              description: "",
+              parts: [],
+            },
+          ]}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("Руководство X-Trail T32");
+
+    const severeBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.includes("Тяжёлые"),
+    );
+    const input = container.querySelector<HTMLInputElement>("input[type='text']");
+    const submitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button[type='submit']")).find((b) =>
+      b.textContent?.includes("Подобрать"),
+    );
+
+    expect(severeBtn).toBeDefined();
+    expect(input).not.toBeNull();
+    expect(submitBtn).toBeDefined();
+
+    await act(async () => {
+      severeBtn!.click();
+    });
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(input, "Какое масло в вариатор?");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      submitBtn!.click();
+    });
+
+    expect(aiSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        drivingConditions: "severe",
+        question: "Какое масло в вариатор?",
+        serviceHistory: [
+          expect.objectContaining({ title: "Замена салонного фильтра", mileage: 110000 }),
+        ],
+      }),
+    );
+    expect(container.textContent).toContain("Для вариатора используется Nissan NS-3.");
+    expect(container.textContent).toContain("5W-30 API SP (4.4 л)");
+  });
+});

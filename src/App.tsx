@@ -969,6 +969,7 @@ export default function App() {
       {showScanReceiptModal && (
         <ReceiptScannerModal
           vehicle={currentVehicle}
+          serviceRecords={serviceRecords}
           onClose={() => setShowScanReceiptModal(false)}
           onApplyService={(serviceData) => {
             setServiceModalInitialData(serviceData);

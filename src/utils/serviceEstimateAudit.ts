@@ -234,3 +234,21 @@ export function auditServiceEstimate(input: EstimateAuditInput): EstimateAuditRe
     summaryText,
   };
 }
+
+/** Returns up to `limit` newest non-PII service entries for AI context (no costs/VINs). */
+export function buildRecentServiceHistory(
+  serviceRecords: Array<{ vehicleId: string; date: string; mileage: number; title: string; category?: string }>,
+  vehicleId: string,
+  limit = 8,
+): Array<{ date: string; mileage: number; title: string; category: string }> {
+  return [...serviceRecords]
+    .filter((r) => r.vehicleId === vehicleId)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, limit)
+    .map((r) => ({
+      date: r.date,
+      mileage: r.mileage,
+      title: r.title,
+      category: r.category || "Другое",
+    }));
+}

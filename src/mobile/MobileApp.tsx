@@ -881,6 +881,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
         return (
           <ScanReceiptScreen
             vehicle={currentVehicle}
+            serviceRecords={serviceRecords}
             onBack={() => setCurrentScreen("service")}
             onConfirmFuel={(fuel) => {
               onAddFuelRecord?.({

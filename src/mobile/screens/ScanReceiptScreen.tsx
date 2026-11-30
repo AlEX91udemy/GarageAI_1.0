@@ -6,13 +6,19 @@ import { Vehicle, ServiceRecord, FuelRecord, MaintenanceCategory } from "../../t
 import { requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse } from "../../api";
 import { SERVICE_WORK_CATALOG } from "../serviceWorkCatalog";
 import { MAX_RECEIPT_DOCUMENT_BYTES, MAX_RECEIPT_DOCUMENT_PAGES, MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../../receiptFields";
-import { auditServiceEstimate } from "../../utils/serviceEstimateAudit";
+import { auditServiceEstimate, buildRecentServiceHistory } from "../../utils/serviceEstimateAudit";
 import { AiEstimateAuditResult } from "../../components/AiEstimateAuditResult";
 import { SAMPLE_RECEIPT_IMAGE } from "../../mockData";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-interface ScanReceiptScreenProps { vehicle: Vehicle; onBack: () => void; onConfirmRecord: (record: Omit<ServiceRecord, "id">) => void; onConfirmFuel?: (record: Omit<FuelRecord, "id">) => void; }
+interface ScanReceiptScreenProps {
+  vehicle: Vehicle;
+  serviceRecords?: ServiceRecord[];
+  onBack: () => void;
+  onConfirmRecord: (record: Omit<ServiceRecord, "id">) => void;
+  onConfirmFuel?: (record: Omit<FuelRecord, "id">) => void;
+}
 type ScanStep = "scanning" | "processing" | "confirm";
 type ReceiptImage = { dataUrl: string; mimeType: string; name: string };
 export type ParsedReceiptPdf = { text: string; imagePages: ReceiptImage[]; previewImage: string; pageCount: number; name: string };
@@ -136,7 +142,7 @@ function normalizeResult(raw: any, image: string) {
   };
 }
 
-export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, onBack, onConfirmRecord, onConfirmFuel }) => {
+export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, serviceRecords = [], onBack, onConfirmRecord, onConfirmFuel }) => {
   const [step, setStep] = useState<ScanStep>("scanning"); const [images, setImages] = useState<ReceiptImage[]>([]); const [pdfDocument, setPdfDocument] = useState<ParsedReceiptPdf | null>(null); const [result, setResult] = useState<ReturnType<typeof normalizeResult> | null>(null); const [error, setError] = useState<string | null>(null); const [copiedAudit, setCopiedAudit] = useState(false);
   const [aiAuditState, setAiAuditState] = useState<{ loading: boolean; data: EstimateAuditAiResponse | null; error: string | null }>({ loading: false, data: null, error: null });
   const photoFileRef = useRef<HTMLInputElement>(null); const fileRef = useRef<HTMLInputElement>(null);
@@ -284,6 +290,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, o
           works: result.works,
           parts: result.parts,
         },
+        serviceHistory: buildRecentServiceHistory(serviceRecords, vehicle.id),
       });
       setAiAuditState({ loading: false, data, error: null });
     } catch (err) {

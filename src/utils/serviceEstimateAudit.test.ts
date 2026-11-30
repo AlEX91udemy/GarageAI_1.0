@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditServiceEstimate } from "./serviceEstimateAudit";
+import { auditServiceEstimate, buildRecentServiceHistory } from "./serviceEstimateAudit";
 
 describe("auditServiceEstimate", () => {
   it("flags common upsold services, duplicate works, missing SKUs, and arithmetic mismatches", () => {
@@ -54,5 +54,21 @@ describe("auditServiceEstimate", () => {
     expect(report.unexplainedDiffRub).toBe(0);
     expect(report.flaggedUpsellRub).toBe(0);
     expect(report.findings).toHaveLength(0);
+  });
+
+  it("extracts newest service history entries scoped to the vehicle", () => {
+    const history = buildRecentServiceHistory(
+      [
+        { vehicleId: "v1", date: "2026-01-10", mileage: 50000, title: "Замена свечей", category: "ТО" },
+        { vehicleId: "v2", date: "2026-09-10", mileage: 90000, title: "Чужая запись" },
+        { vehicleId: "v1", date: "2026-06-15", mileage: 55000, title: "Замена масла ДВС", category: "ТО" },
+      ],
+      "v1",
+    );
+
+    expect(history).toEqual([
+      { date: "2026-06-15", mileage: 55000, title: "Замена масла ДВС", category: "ТО" },
+      { date: "2026-01-10", mileage: 50000, title: "Замена свечей", category: "ТО" },
+    ]);
   });
 });

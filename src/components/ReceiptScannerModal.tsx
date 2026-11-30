@@ -20,11 +20,12 @@ import { Vehicle, ServiceRecord, FuelRecord } from "../types";
 import { SAMPLE_RECEIPT_IMAGE } from "../mockData";
 import { fetchVehicleRecommendations, requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse } from "../api";
 import { MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../receiptFields";
-import { auditServiceEstimate } from "../utils/serviceEstimateAudit";
+import { auditServiceEstimate, buildRecentServiceHistory } from "../utils/serviceEstimateAudit";
 import { AiEstimateAuditResult } from "./AiEstimateAuditResult";
 
 interface ReceiptScannerModalProps {
   vehicle: Vehicle;
+  serviceRecords?: ServiceRecord[];
   onClose: () => void;
   onApplyService: (data: Partial<ServiceRecord>) => void;
   onApplyFuel: (data: Omit<FuelRecord, "id" | "vehicleId">) => void;
@@ -32,6 +33,7 @@ interface ReceiptScannerModalProps {
 
 export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   vehicle,
+  serviceRecords = [],
   onClose,
   onApplyService,
   onApplyFuel,
@@ -57,6 +59,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
           works: scanResult.works,
           parts: scanResult.parts,
         },
+        serviceHistory: buildRecentServiceHistory(serviceRecords, vehicle.id),
       });
       setAiAuditState({ loading: false, data, error: null });
     } catch (err) {

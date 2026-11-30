@@ -12,6 +12,7 @@ import {
   type VehicleRecommendationResponse,
 } from "../api";
 import type { ServiceRecord, Vehicle } from "../types";
+import { buildRecentServiceHistory } from "../utils/serviceEstimateAudit";
 
 interface KnowledgeRecommendationsPanelProps {
   vehicle: Vehicle;
@@ -56,7 +57,9 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     setUploadState({ loading: true, message: null, error: null });
     try {
       const { extractTextPagesFromPdf } = await import("../utils/pdfManualExtractor");
-      const extracted = await extractTextPagesFromPdf(file);
+      const extracted = await extractTextPagesFromPdf(file, (msg) =>
+        setUploadState({ loading: true, message: msg, error: null }),
+      );
       const title = file.name.replace(/\.pdf$/i, "");
       const manual = await ingestPdfManual({
         vehicle,
@@ -67,7 +70,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
       setUploadedManuals((prev) => [manual, ...prev.filter((item) => item.id !== manual.id)]);
       setUploadState({
         loading: false,
-        message: `Проиндексировано ${manual.pageCount} стр. (${manual.chunkCount} фрагментов)${extracted.truncated ? " — первые 250 стр." : ""}`,
+        message: `Проиндексировано ${manual.pageCount} стр. (${manual.chunkCount} фрагментов)${extracted.usedOcr ? " через OCR" : ""}${extracted.truncated ? " — лимит страниц" : ""}`,
         error: null,
       });
     } catch (error) {
@@ -93,16 +96,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     if (!hasVehicle || aiManualState.loading) return;
     setAiManualState({ loading: true, data: null, error: null });
     try {
-      const recentHistory = [...serviceRecords]
-        .filter((r) => r.vehicleId === vehicle.id)
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .slice(0, 8)
-        .map((r) => ({
-          date: r.date,
-          mileage: r.mileage,
-          title: r.title,
-          category: r.category,
-        }));
+      const recentHistory = buildRecentServiceHistory(serviceRecords, vehicle.id);
       const data = await requestManualRecommendationsAi({
         vehicle,
         drivingConditions,
