@@ -247,7 +247,10 @@ export class ManualLibraryStore {
   private readonly filePath: string | null;
 
   constructor(filePath?: string | null) {
-    this.filePath = filePath === undefined ? path.resolve(process.cwd(), "data/manuals-rag.json") : filePath;
+    this.filePath =
+      filePath === undefined
+        ? (process.env.GARAGE_MANUALS_FILE?.trim() || path.resolve(process.cwd(), "data/manuals-rag.json"))
+        : filePath;
     this.loadFromDisk();
   }
 

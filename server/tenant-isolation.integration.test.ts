@@ -96,6 +96,7 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
           PORT: String(port),
           GARAGE_DB_FILE: path.join(tempDir, "garage_store.json"),
           GARAGE_SESSIONS_FILE: path.join(tempDir, "sessions.json"),
+          GARAGE_MANUALS_FILE: path.join(tempDir, "manuals-rag.json"),
           GEMINI_API_KEY: "",
           OPENROUTER_API_KEY: "",
           OPENROUTER_RECEIPT_API_KEY: "",
@@ -654,6 +655,87 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       body: JSON.stringify({ email: "delete-account-owner@example.test", password }),
     });
     expect(loginAfterDeletion.status).toBe(401);
+  });
+
+  it("isolates ingested PDF manuals, recommendations, and estimate audits by tenant", async () => {
+    const owner = await register("manual-rag-owner");
+    const other = await register("manual-rag-other");
+
+    // Anonymous requests must fail closed
+    expect((await fetch(`${baseUrl}/api/manuals`)).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/ai/manual-recommendations`, { method: "POST" })).status).toBe(401);
+    expect((await fetch(`${baseUrl}/api/ai/audit-estimate`, { method: "POST" })).status).toBe(401);
+
+    const ingestRes = await request(owner, "/api/manuals/ingest", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        vehicle: { make: "Subaru", model: "Forester", year: 2020, engine: "2.5L FB25" },
+        title: "Forester 2020 Owner Manual",
+        fileName: "forester.pdf",
+        pages: [
+          {
+            pageNumber: 312,
+            text: "Моторное масло и объёмы: для двигателя FB25 применяется синтетическое масло 0W-20 API SP, заправочный объём 4.8 литра.",
+          },
+        ],
+      }),
+    });
+    expect(ingestRes.status).toBe(201);
+    const { manual } = await ingestRes.json() as { manual: { id: string; title: string } };
+    expect(manual.title).toBe("Forester 2020 Owner Manual");
+
+    // Owner sees manual in list and in catalog_only recommendations & audit
+    const ownerList = await (await request(owner, "/api/manuals?make=Subaru&model=Forester")).json() as { manuals: Array<{ id: string }> };
+    expect(ownerList.manuals.map((m) => m.id)).toContain(manual.id);
+
+    const ownerRecs = await (
+      await request(owner, "/api/ai/manual-recommendations", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          vehicle: { make: "Subaru", model: "Forester", year: 2020, currentMileage: 45000 },
+          question: "какое масло 0W-20",
+        }),
+      })
+    ).json() as { mode: string; recommendations: Array<{ citation: string | null }> };
+    expect(ownerRecs.mode).toBe("catalog_only");
+    expect(ownerRecs.recommendations.some((r) => r.citation?.includes("Forester 2020 Owner Manual"))).toBe(true);
+
+    const ownerAudit = await (
+      await request(owner, "/api/ai/audit-estimate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          vehicle: { make: "Subaru", model: "Forester", year: 2020, currentMileage: 45000 },
+          estimate: {
+            serviceCenter: "СТО Север",
+            totalCost: 9000,
+            works: [{ description: "Замена масла 0W-20", cost: 2000 }],
+            parts: [{ name: "Масло 0W-20", unitPrice: 7000 }],
+          },
+        }),
+      })
+    ).json() as { manualReferences: string[] };
+    expect(ownerAudit.manualReferences).toContain("Forester 2020 Owner Manual · Стр. 312");
+
+    // Other tenant CANNOT see owner's manual or delete it
+    const otherList = await (await request(other, "/api/manuals")).json() as { manuals: Array<{ id: string }> };
+    expect(otherList.manuals).toEqual([]);
+    const otherAudit = await (
+      await request(other, "/api/ai/audit-estimate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          vehicle: { make: "Subaru", model: "Forester", year: 2020 },
+          estimate: { title: "Замена масла", totalCost: 5000 },
+        }),
+      })
+    ).json() as { manualReferences: string[] };
+    expect(otherAudit.manualReferences).toEqual([]);
+
+    expect((await request(other, `/api/manuals/${manual.id}`, { method: "DELETE" })).status).toBe(404);
+    expect((await request(owner, `/api/manuals/${manual.id}`, { method: "DELETE" })).status).toBe(200);
   });
 
 });
