@@ -41,7 +41,12 @@ export interface PostgresPersistenceOptions {
   runMigrations?: boolean;
 }
 
-const MIGRATION_FILES = ["001_initial_postgres.sql", "002_email_auth_challenges.sql", "003_email_verification_state.sql"] as const;
+const MIGRATION_FILES = [
+  "001_initial_postgres.sql",
+  "002_email_auth_challenges.sql",
+  "003_email_verification_state.sql",
+  "004_vehicle_manuals_rag.sql",
+] as const;
 
 /**
  * PostgreSQL repository primitives for the Cloud Run persistence cutover.
