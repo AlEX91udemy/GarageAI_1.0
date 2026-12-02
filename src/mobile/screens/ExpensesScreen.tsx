@@ -55,7 +55,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const [activeTab, setActiveTab] = useState<"summary" | "fuel_log">("summary");
   const [chartMode, setChartMode] = useState<"pie" | "bar">("pie");
   const [selectedMetric, setSelectedMetric] = useState<"cost_per_km" | "fuel_cost_km" | "service_total" | "fuel_total" | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [swipedRecordId, setSwipedRecordId] = useState<string | null>(null);
   const [copiedOwnership, setCopiedOwnership] = useState(false);
   const swipeStartX = React.useRef<number | null>(null);
@@ -138,7 +137,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       percent: grandTotal ? Math.round((serviceTotal / grandTotal) * 100) : 0,
     },
     {
-      name: "Запчасти со склада",
+      name: "Запчасти",
       cost: partsTotal,
       color: "bg-blue-500",
       textColor: "text-blue-600",
@@ -147,7 +146,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   ];
   const nonEmptyCategories = categories.filter((cat) => cat.cost > 0);
   const isCategoryActive = (name: string) => {
-    if (activeCategory) return activeCategory === name;
     if (selectedMetric === "fuel_cost_km" || selectedMetric === "fuel_total") return name === "Топливо";
     if (selectedMetric === "service_total") return name === "Техобслуживание";
     return Boolean(selectedMetric);
@@ -206,13 +204,13 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-bold text-neutral-700 uppercase tracking-wider">Структура расходов</h3>
-                  <p className="text-[10px] text-neutral-400 mt-0.5">Нажмите категорию или показатель для подсветки</p>
+                  <p className="text-[10px] text-neutral-400 mt-0.5">Нажмите на показатель ниже для подсветки диаграммы</p>
                 </div>
                 <div className="flex items-center bg-neutral-100 p-1 rounded-xl border border-neutral-200">
-                  <button type="button" onClick={() => setChartMode("pie")} className={`p-1.5 rounded-lg transition ${chartMode === "pie" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400"}`} title="Круговая диаграмма">
+                  <button type="button" onClick={() => setChartMode("pie")} className={`p-1.5 rounded-lg transition cursor-pointer ${chartMode === "pie" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400 hover:text-neutral-700"}`} title="Круговая диаграмма">
                     <PieChart className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" onClick={() => setChartMode("bar")} className={`p-1.5 rounded-lg transition ${chartMode === "bar" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400"}`} title="Полосовая диаграмма">
+                  <button type="button" onClick={() => setChartMode("bar")} className={`p-1.5 rounded-lg transition cursor-pointer ${chartMode === "bar" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400 hover:text-neutral-700"}`} title="Полосовая диаграмма">
                     <BarChart3 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -225,7 +223,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   { key: "service_total", label: "ТО и ремонт", value: formatGarageCurrency(serviceTotal), icon: <Wrench className="w-3 h-3 text-amber-600" /> },
                   { key: "fuel_total", label: "Расходы на топливо", value: formatGarageCurrency(fuelTotal), icon: <Droplet className="w-3 h-3 text-brand-strong" /> },
                 ].map(({ key, label, value, icon }) => (
-                  <button key={key} type="button" onClick={() => setSelectedMetric((prev) => prev === key ? null : key as typeof selectedMetric)} className={`rounded-2xl border p-2 text-left transition active:scale-95 ${selectedMetric === key ? "bg-brand-soft border-brand-border shadow-sm" : "bg-neutral-50 border-neutral-200 hover:border-neutral-300"}`}>
+                  <button key={key} type="button" onClick={() => setSelectedMetric((prev) => prev === key ? null : key as typeof selectedMetric)} className={`rounded-2xl border p-2 text-left transition-all cursor-pointer active:scale-95 ${selectedMetric === key ? "bg-brand-soft border-brand-border shadow-sm" : "bg-neutral-50 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300 hover:shadow-xs"}`}>
                     <span className={`flex items-center gap-1.5 text-[10px] font-semibold ${selectedMetric === key ? "text-brand-hover" : "text-neutral-500"}`}>{icon}{label}</span>
                     <span className="block text-sm font-medium font-mono mt-0.5">{value}</span>
                   </button>
@@ -242,7 +240,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                       if (nonEmptyCategories.length === 1) {
                         const cat = nonEmptyCategories[0];
                         const active = isCategoryActive(cat.name);
-                        const dimmed = Boolean(activeCategory || selectedMetric) && !active;
+                        const dimmed = Boolean(selectedMetric) && !active;
                         return (
                           <circle
                             cx="140"
@@ -252,18 +250,17 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                             stroke={EXPENSE_COLORS[0]}
                             strokeWidth={active ? 46 : 40}
                             opacity={dimmed ? 0.25 : 1}
-                            className="cursor-pointer transition-all duration-200"
-                            onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)}
+                            className="transition-all duration-200"
                           />
                         );
                       }
                       return nonEmptyCategories.map((cat, idx) => {
                         const next = angle + (cat.cost / grandTotal) * Math.PI * 2;
                         const active = isCategoryActive(cat.name);
-                        const dimmed = Boolean(activeCategory || selectedMetric) && !active;
+                        const dimmed = Boolean(selectedMetric) && !active;
                         const path = donutArc(angle, next, active ? 108 : 101, active ? 62 : 68);
                         angle = next;
-                        return <path key={cat.name} d={path} fill={EXPENSE_COLORS[idx % EXPENSE_COLORS.length]} opacity={dimmed ? 0.25 : 1} className="cursor-pointer transition-all duration-200" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} />;
+                        return <path key={cat.name} d={path} fill={EXPENSE_COLORS[idx % EXPENSE_COLORS.length]} opacity={dimmed ? 0.25 : 1} className="transition-all duration-200" />;
                       });
                     })()}
                   </svg>
@@ -276,7 +273,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 <div className="space-y-2 py-2">
                   {nonEmptyCategories.map((cat, idx) => {
                     const active = isCategoryActive(cat.name);
-                    return <button key={cat.name} type="button" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} className="w-full text-left"><div className="flex items-center justify-between text-[11px] mb-1"><span className="font-semibold text-neutral-700">{cat.name}</span><span className="font-mono font-medium">{cat.percent}%</span></div><div className="h-3 rounded-full bg-neutral-100 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${cat.percent}%`, backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length], opacity: activeCategory || selectedMetric ? (active ? 1 : 0.25) : 1 }} /></div></button>;
+                    return <div key={cat.name} className="w-full text-left"><div className="flex items-center justify-between text-[11px] mb-1"><span className="font-semibold text-neutral-700">{cat.name}</span><span className="font-mono font-medium">{cat.percent}%</span></div><div className="h-3 rounded-full bg-neutral-100 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${cat.percent}%`, backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length], opacity: selectedMetric ? (active ? 1 : 0.25) : 1 }} /></div></div>;
                   })}
                 </div>
               )}
@@ -284,24 +281,16 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               <div className="space-y-2 pt-1.5">
                 {categories.map((cat, idx) => {
                   const active = isCategoryActive(cat.name);
-                  const dimmed = Boolean(activeCategory || selectedMetric) && !active;
-                  const activeHighlight =
-                    idx === 0
-                      ? "bg-brand-soft/80 border-brand-border ring-1 ring-brand-border/70 shadow-xs"
-                      : idx === 1
-                      ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300/70 shadow-xs"
-                      : "bg-blue-50/90 border-blue-300 ring-1 ring-blue-300/70 shadow-xs";
+                  const dimmed = Boolean(selectedMetric) && !active;
                   return (
-                    <button
+                    <div
                       key={cat.name}
-                      type="button"
-                      onClick={() => setActiveCategory((prev) => (prev === cat.name ? null : cat.name))}
-                      className={`w-full flex items-center justify-between text-xs py-2.5 px-3 rounded-2xl border transition-all duration-150 cursor-pointer select-none ${
+                      className={`w-full flex items-center justify-between text-xs py-2.5 px-3 rounded-2xl border transition-colors duration-150 select-none ${
                         active
-                          ? activeHighlight
+                          ? "bg-neutral-200/80 border-neutral-300 shadow-xs"
                           : dimmed
-                          ? "opacity-55 bg-neutral-50/80 border-neutral-200/70 hover:opacity-100 hover:bg-neutral-100 hover:border-neutral-300"
-                          : "bg-[#F8FAFC] hover:bg-neutral-100 border-neutral-200/90 hover:border-neutral-300 shadow-2xs hover:shadow-xs"
+                          ? "opacity-55 bg-neutral-100/70 border-neutral-200/70"
+                          : "bg-neutral-100/90 hover:bg-neutral-200/70 border-neutral-200/90 hover:border-neutral-300"
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -317,7 +306,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                           {cat.percent}%
                         </span>
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
