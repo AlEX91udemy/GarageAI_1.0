@@ -15,6 +15,7 @@ import {
 
 // Существующие компоненты разделов (перенесены из мобильной версии 1:1)
 import { Dashboard } from "../components/Dashboard";
+import { EmptyGarageState } from "../components/EmptyGarageState";
 import { ServiceLogView } from "../components/ServiceLogView";
 import { OemScheduleView } from "../components/OemScheduleView";
 import { ExpensesFuelView } from "../components/ExpensesFuelView";
@@ -72,6 +73,7 @@ export interface WebAppProps {
   onUpdateVehicleColor: (color: string) => void;
   onUpdateVehicleModel3d: (url: string) => void;
   onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
+  onLoadDemoGarage?: () => void;
   onImportBackup: (jsonString: string) => void;
   onExportBackup: () => string;
   /** Дополнительные действия веб-оболочки */
@@ -118,6 +120,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onOpenBackup,
     onSwitchToMobile,
     onUpdateDrivingConditions,
+    onLoadDemoGarage,
     onLogout,
   } = props;
 
@@ -546,6 +549,18 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
   const renderView = () => {
     switch (activeView) {
       case "dashboard":
+        if (vehicles.length === 0 && currentVehicle.id === "empty-garage") {
+          return (
+            <EmptyGarageState
+              isDark={isDark}
+              className="rounded-3xl border border-neutral-200/80 dark:border-[#243044] min-h-[420px]"
+              onAddVehicle={onOpenAddVehicle}
+              onLoadDemoGarage={onLoadDemoGarage}
+              onOpenScanReceipt={onOpenScanReceipt}
+              onOpenAiDiagnostics={() => onOpenAiMechanic()}
+            />
+          );
+        }
         return (
           <Dashboard
             vehicle={currentVehicle}

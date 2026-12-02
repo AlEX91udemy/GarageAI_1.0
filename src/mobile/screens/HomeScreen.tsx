@@ -273,6 +273,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               }`}
             >
               {currentVehicle.year} • {currentVehicle.engine || "Двигатель не указан"} • {formatFuelType(currentVehicle.fuelType)} • {currentVehicle.driveType || "Привод не указан"}
+              {currentVehicle.drivingConditions === "severe" ? " • Тяжёлые условия" : ""}
             </div>
           </div>
 

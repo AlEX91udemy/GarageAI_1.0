@@ -578,6 +578,14 @@ export const CarHeader: React.FC<CarHeaderProps> = ({
                   <span>{vehicle.driveType}</span>
                 </>
               )}
+              {vehicle.drivingConditions === "severe" && (
+                <>
+                  <span className={isLight ? "text-slate-300" : "text-neutral-600"}>•</span>
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold text-[10px]">
+                    Тяжёлые условия
+                  </span>
+                </>
+              )}
             </div>
           </div>
 

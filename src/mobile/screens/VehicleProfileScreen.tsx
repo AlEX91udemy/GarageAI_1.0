@@ -538,6 +538,31 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                 <span className="text-slate-400 block text-[10px]">Кузов</span>
                 <span className="font-bold">{vehicle.bodyType || "Не указан"}</span>
               </div>
+              <div className={`col-span-2 p-2.5 rounded-xl flex items-center justify-between gap-2 ${isDark ? "bg-[#0d131d]" : "bg-neutral-50"}`}>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Условия эксплуатации</span>
+                  <span className="font-bold">
+                    {vehicle.drivingConditions === "severe" ? "Тяжёлые (пробки, зима)" : "Обычные"}
+                  </span>
+                </div>
+                {onUpdateDrivingConditions && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateDrivingConditions(vehicle.drivingConditions === "severe" ? "normal" : "severe")
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                      vehicle.drivingConditions === "severe"
+                        ? "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300"
+                        : isDark
+                          ? "bg-[#17202e] border-[#243044] text-slate-300 hover:border-brand/50"
+                          : "bg-white border-neutral-200 text-neutral-700 hover:border-neutral-300"
+                    }`}
+                  >
+                    {vehicle.drivingConditions === "severe" ? "Сменить на обычные" : "Отметить тяжёлые"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

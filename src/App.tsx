@@ -62,6 +62,7 @@ import {
   restoreSession,
 } from "./api";
 import { CarHeader } from "./components/CarHeader";
+import { EmptyGarageState } from "./components/EmptyGarageState";
 import { confirmVehicleCommand } from "./utils/vehicleCommandConfirmation";
 import { Dashboard } from "./components/Dashboard";
 import { ServiceLogView } from "./components/ServiceLogView";
@@ -702,6 +703,18 @@ export default function App() {
     apiUpdateVehicle(vehicleId, { drivingConditions }).catch(handleMutationError);
   };
 
+  const handleLoadDemoGarage = () => {
+    if (hasGarageAccess && cacheOwnerRef.current !== "guest") return;
+    setVehicles(INITIAL_VEHICLES);
+    setServiceRecords(INITIAL_SERVICE_RECORDS);
+    setFuelRecords(INITIAL_FUEL_RECORDS);
+    setOemSchedules(INITIAL_OEM_SCHEDULES);
+    setGarageParts(INITIAL_GARAGE_PARTS);
+    setToFixTasks(INITIAL_TO_FIX_TASKS);
+    setTuningStages(INITIAL_TUNING_STAGES);
+    setActiveVehicleId(INITIAL_VEHICLES[0]?.id || "empty-garage");
+  };
+
   // Delete vehicle
   const handleDeleteVehicle = (vehicleId: string): boolean => {
     const vehicleToDelete = vehicles.find((vehicle) => vehicle.id === vehicleId);
@@ -1102,6 +1115,7 @@ export default function App() {
           onUpdateVehicleColor={handleUpdateVehicleColor}
           onUpdateVehicleModel3d={handleUpdateVehicleModel3d}
           onUpdateDrivingConditions={handleUpdateDrivingConditions}
+          onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onSaveOemScheduleItems={handleSaveOemScheduleItems}
           onAddOemScheduleItem={handleAddOemScheduleItem}
@@ -1230,17 +1244,7 @@ export default function App() {
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
-          onLoadDemoGarage={() => {
-            if (hasGarageAccess && cacheOwnerRef.current !== "guest") return;
-            setVehicles(INITIAL_VEHICLES);
-            setServiceRecords(INITIAL_SERVICE_RECORDS);
-            setFuelRecords(INITIAL_FUEL_RECORDS);
-            setOemSchedules(INITIAL_OEM_SCHEDULES);
-            setGarageParts(INITIAL_GARAGE_PARTS);
-            setToFixTasks(INITIAL_TO_FIX_TASKS);
-            setTuningStages(INITIAL_TUNING_STAGES);
-            setActiveVehicleId(INITIAL_VEHICLES[0]?.id || "empty-garage");
-          }}
+          onLoadDemoGarage={handleLoadDemoGarage}
           onLogout={() => {
             handleLogout();
           }}
@@ -1555,7 +1559,19 @@ export default function App() {
 
         {/* Dynamic View Rendering */}
         <div className="mt-5">
-          {activeView === "dashboard" && (
+          {activeView === "dashboard" && vehicles.length === 0 && currentVehicle.id === "empty-garage" ? (
+            <EmptyGarageState
+              isDark={theme === "dark"}
+              className="rounded-3xl border border-neutral-200/80 dark:border-[#243044] min-h-[420px]"
+              onAddVehicle={() => {
+                setVehicleModalMode("add");
+                setShowVehicleModal(true);
+              }}
+              onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
+              onOpenScanReceipt={() => setShowScanReceiptModal(true)}
+              onOpenAiDiagnostics={() => setShowAiMechanicModal(true)}
+            />
+          ) : activeView === "dashboard" && (
             <Dashboard
               vehicle={currentVehicle}
               serviceRecords={serviceRecords}
