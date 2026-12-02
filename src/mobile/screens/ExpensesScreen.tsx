@@ -335,9 +335,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   setCopiedOwnership(true);
                   setTimeout(() => setCopiedOwnership(false), 3000);
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md shadow-brand-strong/20 active:scale-98"
+                className="w-full py-2.5 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md shadow-brand-strong/20 active:scale-98"
               >
-                {copiedOwnership ? <Check className="w-3.5 h-3.5 text-white dark:text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedOwnership ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedOwnership ? "Карточка скопирована для соцсетей!" : "Поделиться итогами (TikTok / Telegram)"}</span>
               </button>
             </div>
