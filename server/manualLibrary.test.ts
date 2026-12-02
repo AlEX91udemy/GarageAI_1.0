@@ -104,4 +104,47 @@ describe("ManualLibraryStore & PDF chunking", () => {
     expect(specs.oilVolumeLiters).toBe(4.4);
     expect(specs.intervals).toHaveLength(1);
   });
+
+  it("matches English manual sections for Russian driver queries via bilingual expansion", () => {
+    const store = new ManualLibraryStore(null);
+    store.ingestManual({
+      userId: "user-ru",
+      make: "Subaru",
+      model: "Forester",
+      yearFrom: 2018,
+      yearTo: 2022,
+      title: "2020 Subaru Forester Owner Manual (EN)",
+      pages: [
+        {
+          pageNumber: 388,
+          text: "Engine Oil Capacity & Viscosity\nRecommended SAE 0W-20 synthetic motor oil API SP, capacity 4.8 L with filter. Brake fluid DOT 4.",
+        },
+        {
+          pageNumber: 412,
+          text: "Exterior Light Bulbs\nLow beam headlight bulb type H11 55W replacement procedure.",
+        },
+      ],
+    });
+
+    const oilHits = store.searchRelevantChunks({
+      userId: "user-ru",
+      make: "Subaru",
+      model: "Forester",
+      year: 2020,
+      query: "какое масло и объем в двигатель",
+    });
+
+    expect(oilHits.length).toBeGreaterThanOrEqual(1);
+    expect(oilHits[0].pageNumber).toBe(388);
+    expect(oilHits[0].content).toContain("0W-20");
+
+    const bulbHits = store.searchRelevantChunks({
+      userId: "user-ru",
+      make: "Subaru",
+      model: "Forester",
+      year: 2020,
+      query: "какая лампа в фаре",
+    });
+    expect(bulbHits[0]?.pageNumber).toBe(412);
+  });
 });

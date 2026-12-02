@@ -71,6 +71,7 @@ export interface WebAppProps {
   onDeleteVehicle: (vehicleId: string) => void;
   onUpdateVehicleColor: (color: string) => void;
   onUpdateVehicleModel3d: (url: string) => void;
+  onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
   onImportBackup: (jsonString: string) => void;
   onExportBackup: () => string;
   /** Дополнительные действия веб-оболочки */
@@ -116,6 +117,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onOpenEditVehicle,
     onOpenBackup,
     onSwitchToMobile,
+    onUpdateDrivingConditions,
     onLogout,
   } = props;
 
@@ -566,6 +568,9 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             onOpenInventoryToFix={onOpenReminders}
             onOpenServiceBook={onOpenServiceBook}
             showGarageBoard={false}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
           />
         );
 

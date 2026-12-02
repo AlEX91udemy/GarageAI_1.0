@@ -146,6 +146,7 @@ export interface Vehicle {
   fuelType?: string;
   transmission: string;
   driveType?: string;
+  drivingConditions?: "normal" | "severe";
   currentMileage: number;
   lastMileageUpdate: string;
   colorHex?: string;

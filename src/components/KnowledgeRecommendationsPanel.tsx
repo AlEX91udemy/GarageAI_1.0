@@ -18,6 +18,7 @@ import { buildRecentServiceHistory } from "../utils/serviceEstimateAudit";
 interface KnowledgeRecommendationsPanelProps {
   vehicle: Vehicle;
   serviceRecords?: ServiceRecord[];
+  onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
 }
 
 const riskLabel: Record<VehicleRecommendationResponse["recommendations"][number]["risk"], string> = {
@@ -40,10 +41,10 @@ const confidenceLabel: Record<VehicleRecommendationResponse["recommendations"][n
   low: "Требует проверки по руководству",
 };
 
-export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle, serviceRecords = [] }) => {
+export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle, serviceRecords = [], onUpdateDrivingConditions }) => {
   const [state, setState] = useState<{ loading: boolean; data: VehicleRecommendationResponse | null; error: string | null }>({ loading: true, data: null, error: null });
   const [refreshState, setRefreshState] = useState<{ loading: boolean; message: string | null }>({ loading: false, message: null });
-  const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">("normal");
+  const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">(vehicle.drivingConditions === "severe" ? "severe" : "normal");
   const [manualQuestion, setManualQuestion] = useState("");
   const [aiManualState, setAiManualState] = useState<{ loading: boolean; data: ManualRecommendationsResponse | null; error: string | null }>({ loading: false, data: null, error: null });
   const [uploadedManuals, setUploadedManuals] = useState<IngestedManualSummary[]>([]);
@@ -51,6 +52,17 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   const [importingArchiveId, setImportingArchiveId] = useState<string | null>(null);
   const manualFileInputRef = useRef<HTMLInputElement | null>(null);
   const hasVehicle = vehicle.id !== "empty-garage";
+
+  useEffect(() => {
+    setDrivingConditions(vehicle.drivingConditions === "severe" ? "severe" : "normal");
+  }, [vehicle.id, vehicle.drivingConditions]);
+
+  const handleSelectDrivingConditions = (mode: "normal" | "severe") => {
+    setDrivingConditions(mode);
+    if (hasVehicle && mode !== drivingConditions) {
+      onUpdateDrivingConditions?.(mode);
+    }
+  };
 
   const handleUploadManualPdf = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -194,14 +206,14 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
               <div className="inline-flex rounded-xl bg-white p-0.5 border border-neutral-200 dark:bg-[#17202e] dark:border-[#243044]">
                 <button
                   type="button"
-                  onClick={() => setDrivingConditions("normal")}
+                  onClick={() => handleSelectDrivingConditions("normal")}
                   className={`px-2 py-1 text-[10px] font-semibold rounded-lg transition ${drivingConditions === "normal" ? "bg-brand-strong text-white" : "text-neutral-500 dark:text-slate-400"}`}
                 >
                   Обычные
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDrivingConditions("severe")}
+                  onClick={() => handleSelectDrivingConditions("severe")}
                   className={`px-2 py-1 text-[10px] font-semibold rounded-lg transition ${drivingConditions === "severe" ? "bg-brand-strong text-white" : "text-neutral-500 dark:text-slate-400"}`}
                 >
                   Тяжёлые (пробки/зима)

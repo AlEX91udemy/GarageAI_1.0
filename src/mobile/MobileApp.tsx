@@ -89,6 +89,7 @@ interface MobileAppProps {
   onOpenEditVehicleModal?: () => void;
   onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
   onUpdateVehicleColor?: (vehicleId: string, color: string) => void;
+  onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
   onLogout?: () => void;
@@ -132,6 +133,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onOpenEditVehicleModal,
   onApplyVinToVehicle,
   onUpdateVehicleColor,
+  onUpdateDrivingConditions,
   onAuthSuccess,
   syncStatus = "loading",
   onLogout,
@@ -572,6 +574,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               setInitialQuickActionType("service");
               setCurrentScreen("add_event");
             }}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
           />
         );
 
@@ -672,6 +677,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             toFixTasks={toFixTasks}
             onBack={() => setCurrentScreen("home")}
             onAddTask={(t) => onAddToFixTask(t)}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
           />
         );
 

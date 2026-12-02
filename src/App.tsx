@@ -696,6 +696,12 @@ export default function App() {
     });
   };
 
+  // Quick update vehicle driving conditions
+  const handleUpdateDrivingConditions = (vehicleId: string, drivingConditions: "normal" | "severe") => {
+    setVehicles((prev) => prev.map((v) => (v.id === vehicleId ? { ...v, drivingConditions } : v)));
+    apiUpdateVehicle(vehicleId, { drivingConditions }).catch(handleMutationError);
+  };
+
   // Delete vehicle
   const handleDeleteVehicle = (vehicleId: string): boolean => {
     const vehicleToDelete = vehicles.find((vehicle) => vehicle.id === vehicleId);
@@ -1095,6 +1101,7 @@ export default function App() {
           onDeleteVehicle={handleDeleteVehicle}
           onUpdateVehicleColor={handleUpdateVehicleColor}
           onUpdateVehicleModel3d={handleUpdateVehicleModel3d}
+          onUpdateDrivingConditions={handleUpdateDrivingConditions}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onSaveOemScheduleItems={handleSaveOemScheduleItems}
           onAddOemScheduleItem={handleAddOemScheduleItem}
@@ -1219,6 +1226,7 @@ export default function App() {
             setShowAddServiceModal(true);
           }}
           onUpdateVehicleColor={(_vehicleId, color) => handleUpdateVehicleColor(color)}
+          onUpdateDrivingConditions={handleUpdateDrivingConditions}
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
@@ -1565,6 +1573,7 @@ export default function App() {
               onOpenOemSchedule={() => setActiveView("oem_schedule")}
               onOpenInventoryToFix={() => setActiveView("garage_inventory")}
               onOpenServiceBook={handleOpenServiceBook}
+              onUpdateDrivingConditions={(conditions) => handleUpdateDrivingConditions(currentVehicle.id, conditions)}
             />
           )}
 

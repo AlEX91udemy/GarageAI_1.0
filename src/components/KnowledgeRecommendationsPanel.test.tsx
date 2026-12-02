@@ -148,10 +148,13 @@ describe("KnowledgeRecommendationsPanel", () => {
       },
     });
 
+    const onUpdateDrivingConditions = vi.fn();
+
     await act(async () => {
       root.render(
         <KnowledgeRecommendationsPanel
           vehicle={mockVehicle}
+          onUpdateDrivingConditions={onUpdateDrivingConditions}
           serviceRecords={[
             {
               id: "srv-1",
@@ -187,6 +190,7 @@ describe("KnowledgeRecommendationsPanel", () => {
     await act(async () => {
       severeBtn!.click();
     });
+    expect(onUpdateDrivingConditions).toHaveBeenCalledWith("severe");
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
       setter?.call(input, "Какое масло в вариатор?");

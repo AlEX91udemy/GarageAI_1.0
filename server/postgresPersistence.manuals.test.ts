@@ -142,7 +142,7 @@ describe("PostgresPersistence vehicle manual methods", () => {
       make: "Subaru",
       model: "Forester",
       year: 2020,
-      query: "0W-20 API SP",
+      query: "масло в двигатель",
       limit: 4,
     });
 
@@ -150,8 +150,9 @@ describe("PostgresPersistence vehicle manual methods", () => {
     expect(hits[0].pageNumber).toBe(55);
     expect(hits[0].structuredSpecs.engineOil).toBe("0W-20 API SP");
     const searchQuery = queries[0];
-    expect(searchQuery.sql).toContain("to_tsvector('simple'");
+    expect(searchQuery.sql).toContain("websearch_to_tsquery('simple'");
     expect(searchQuery.sql).toContain("ILIKE");
+    expect(searchQuery.values.some((v) => typeof v === "string" && v.includes("oil"))).toBe(true);
     expect(searchQuery.values).toContain("u1");
     expect(searchQuery.values).toContain("subaru");
     expect(searchQuery.values).toContain("forester");

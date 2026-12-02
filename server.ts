@@ -1262,6 +1262,9 @@ app.post("/api/vehicles", async (req, res) => {
   if (body.model3dUrl !== undefined && body.model3dUrl !== "" && !isSafeAssetUrl(body.model3dUrl)) {
     return res.status(400).json({ error: "Некорректный URL 3D-модели" });
   }
+  if (body.drivingConditions !== undefined && body.drivingConditions !== "normal" && body.drivingConditions !== "severe") {
+    return res.status(400).json({ error: "Некорректные условия эксплуатации" });
+  }
 
   const newVehicle: Vehicle = {
     id: uniqueId(body.id, "car", dbMemory.vehicles),
@@ -1275,6 +1278,7 @@ app.post("/api/vehicles", async (req, res) => {
     fuelType: asTrimmedString(body.fuelType, 60) || "Бензин (АИ-95)",
     transmission: asTrimmedString(body.transmission, 60) || "Автомат",
     driveType: asTrimmedString(body.driveType, 60) || "Передний",
+    ...(body.drivingConditions ? { drivingConditions: body.drivingConditions } : {}),
     currentMileage: Number(body.currentMileage) || 0,
     lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
     colorHex,
@@ -1322,6 +1326,9 @@ app.put("/api/vehicles/:id", async (req, res) => {
   if (updates.model3dUrl !== undefined && updates.model3dUrl !== "" && !isSafeAssetUrl(updates.model3dUrl)) {
     return res.status(400).json({ error: "Некорректный URL 3D-модели" });
   }
+  if (updates.drivingConditions !== undefined && updates.drivingConditions !== "normal" && updates.drivingConditions !== "severe") {
+    return res.status(400).json({ error: "Некорректные условия эксплуатации" });
+  }
 
   const current = dbMemory.vehicles[index];
   dbMemory.vehicles[index] = {
@@ -1336,6 +1343,7 @@ app.put("/api/vehicles/:id", async (req, res) => {
     fuelType: updates.fuelType !== undefined ? asTrimmedString(updates.fuelType, 60) : current.fuelType,
     transmission: updates.transmission !== undefined ? asTrimmedString(updates.transmission, 60) : current.transmission,
     driveType: updates.driveType !== undefined ? asTrimmedString(updates.driveType, 60) : current.driveType,
+    drivingConditions: updates.drivingConditions !== undefined ? updates.drivingConditions : current.drivingConditions,
     currentMileage: updates.currentMileage !== undefined ? Number(updates.currentMileage) : current.currentMileage,
     colorHex: updates.colorHex !== undefined ? updates.colorHex : current.colorHex,
     bodyType: updates.bodyType !== undefined ? updates.bodyType : current.bodyType,

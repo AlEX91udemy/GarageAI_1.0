@@ -92,13 +92,52 @@ export function emptyManualSpecs(): ExtractedManualSpecs {
   };
 }
 
-function tokenize(text: string): string[] {
+const AUTOMOTIVE_SYNONYM_GROUPS: Array<{ triggers: string[]; terms: string[] }> = [
+  { triggers: ["масл", "oil", "lubricant"], terms: ["oil", "lubricant", "sae", "масло"] },
+  { triggers: ["двигател", "двс", "мотор", "engine", "motor"], terms: ["engine", "motor", "двигатель", "мотор"] },
+  { triggers: ["объем", "объём", "емкост", "capacity", "volume", "liters", "quarts"], terms: ["capacity", "volume", "liters", "quarts", "объём"] },
+  { triggers: ["вязк", "допуск", "viscos", "api", "ilsac", "acea", "sae"], terms: ["viscosity", "sae", "api", "ilsac", "acea", "вязкость", "допуск"] },
+  { triggers: ["вариатор", "cvt", "акпп", "мкпп", "кпп", "трансмис", "transmission", "atf"], terms: ["transmission", "cvt", "atf", "fluid", "вариатор", "акпп", "трансмиссия"] },
+  { triggers: ["антифриз", "охлажд", "тосол", "coolant", "antifreeze", "radiator"], terms: ["coolant", "antifreeze", "cooling", "антифриз", "охлаждающая"] },
+  { triggers: ["тормоз", "колод", "brake", "dot"], terms: ["brake", "dot", "pad", "fluid", "тормоз", "тормозная"] },
+  { triggers: ["свеч", "зажиг", "spark", "ignition"], terms: ["spark", "plug", "ignition", "свеча", "свечи"] },
+  { triggers: ["шин", "колес", "колёс", "давлен", "tire", "tyre", "pressure", "psi"], terms: ["tire", "pressure", "psi", "kpa", "шина", "давление"] },
+  { triggers: ["фильтр", "воздуш", "салон", "filter", "cabin"], terms: ["filter", "air", "cabin", "фильтр"] },
+  { triggers: ["регламент", "интервал", "график", "schedule", "maintenance", "interval", "service"], terms: ["maintenance", "schedule", "interval", "service", "регламент", "интервал"] },
+  { triggers: ["предохранит", "реле", "прикуриват", "fuse", "relay"], terms: ["fuse", "relay", "предохранитель", "реле"] },
+  { triggers: ["аккумулятор", "акб", "батар", "battery"], terms: ["battery", "аккумулятор", "акб"] },
+  { triggers: ["ламп", "фар", "bulb", "lamp", "headlight"], terms: ["bulb", "headlight", "lamp", "лампа", "фара"] },
+  { triggers: ["грм", "ремен", "цеп", "timing", "belt"], terms: ["timing", "belt", "chain", "грм", "ремень"] },
+];
+
+export function tokenize(text: string): string[] {
   const words = text
     .toLowerCase()
     .replace(/[^a-z0-9а-яё]+/gi, " ")
     .split(/\s+/)
     .filter((w) => w.length >= 2);
   return Array.from(new Set(words));
+}
+
+export function expandAutomotiveQuery(query: string): { primary: string[]; expanded: string[] } {
+  const primary = tokenize(query);
+  const expandedSet = new Set<string>();
+  const primarySet = new Set(primary);
+  for (const token of primary) {
+    for (const group of AUTOMOTIVE_SYNONYM_GROUPS) {
+      if (group.triggers.some((t) => token.startsWith(t) || t.startsWith(token))) {
+        for (const term of group.terms) {
+          if (!primarySet.has(term)) expandedSet.add(term);
+        }
+      }
+    }
+  }
+  return { primary, expanded: Array.from(expandedSet) };
+}
+
+export function buildBilingualSearchQuery(query: string): string {
+  const { primary, expanded } = expandAutomotiveQuery(query);
+  return [...primary, ...expanded].join(" ").trim();
 }
 
 function detectSectionTitle(text: string): string | null {
@@ -403,7 +442,7 @@ export class ManualLibraryStore {
 
     if (matchingManuals.length === 0) return [];
     const manualById = new Map(matchingManuals.map((m) => [m.id, m]));
-    const queryTokens = tokenize(params.query);
+    const { primary: queryTokens, expanded: synonymTokens } = expandAutomotiveQuery(params.query);
 
     const hits: ManualChunkSearchHit[] = [];
     for (const chunk of this.chunks) {
@@ -428,6 +467,10 @@ export class ManualLibraryStore {
           if (lowerSection.includes(stem)) score += 3;
           if (lowerContent.includes(stem)) score += 2;
           if (chunk.keywords.some((kw) => kw.startsWith(stem))) score += 1;
+        }
+        for (const syn of synonymTokens) {
+          if (lowerSection.includes(syn)) score += 2;
+          if (lowerContent.includes(syn)) score += 1.5;
         }
       }
 
