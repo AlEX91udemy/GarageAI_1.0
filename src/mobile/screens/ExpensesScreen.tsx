@@ -281,8 +281,45 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 </div>
               )}
 
-              <div className="space-y-1.5 pt-1">
-                {categories.map((cat, idx) => <button key={cat.name} type="button" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} className={`w-full flex items-center justify-between text-xs py-1.5 rounded-lg px-1 transition ${activeCategory === cat.name ? "bg-neutral-100" : ""}`}><span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length] }} /><span className="text-neutral-700 font-medium">{cat.name}</span></span><span className="font-mono font-medium text-neutral-900">{formatGarageCurrency(cat.cost)} <span className="text-[10px] text-neutral-400">({cat.percent}%)</span></span></button>)}
+              <div className="space-y-2 pt-1.5">
+                {categories.map((cat, idx) => {
+                  const active = isCategoryActive(cat.name);
+                  const dimmed = Boolean(activeCategory || selectedMetric) && !active;
+                  const activeHighlight =
+                    idx === 0
+                      ? "bg-brand-soft/80 border-brand-border ring-1 ring-brand-border/70 shadow-xs"
+                      : idx === 1
+                      ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300/70 shadow-xs"
+                      : "bg-blue-50/90 border-blue-300 ring-1 ring-blue-300/70 shadow-xs";
+                  return (
+                    <button
+                      key={cat.name}
+                      type="button"
+                      onClick={() => setActiveCategory((prev) => (prev === cat.name ? null : cat.name))}
+                      className={`w-full flex items-center justify-between text-xs py-2.5 px-3 rounded-2xl border transition-all duration-150 cursor-pointer select-none ${
+                        active
+                          ? activeHighlight
+                          : dimmed
+                          ? "opacity-55 bg-neutral-50/80 border-neutral-200/70 hover:opacity-100 hover:bg-neutral-100 hover:border-neutral-300"
+                          : "bg-[#F8FAFC] hover:bg-neutral-100 border-neutral-200/90 hover:border-neutral-300 shadow-2xs hover:shadow-xs"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                          style={{ backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length] }}
+                        />
+                        <span className="text-neutral-800 font-medium truncate">{cat.name}</span>
+                      </span>
+                      <span className="font-mono font-medium text-neutral-900 flex items-center gap-1.5 shrink-0">
+                        <span>{formatGarageCurrency(cat.cost)}</span>
+                        <span className="text-[10px] text-neutral-500 bg-white border border-neutral-200/80 px-1.5 py-0.5 rounded-full">
+                          {cat.percent}%
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

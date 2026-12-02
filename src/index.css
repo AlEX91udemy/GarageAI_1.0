@@ -3,6 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
   --color-brand: #ef3038;
   --color-brand-strong: #b91c1c;
   --color-brand-hover: #991b1b;
@@ -523,6 +526,9 @@ html:not(.dark) .light-car-header {
 html { color-scheme: light; scroll-padding-top: 130px; }
 html.dark { color-scheme: dark; }
 body { margin: 0; font-family: var(--app-font-family); line-height: 1.5; }
+strong, b { font-weight: 600; }
+.font-black, .font-extrabold, .font-bold { font-weight: 600 !important; }
+.font-semibold { font-weight: 500; }
 /* Shared dialogs can mount outside the mobile root, including in a body portal. */
 body:has(.garage-mobile) { --font-sans: var(--app-font-family); --font-mono: var(--app-font-mono); }
 .mobile-stat-card { @apply grid row-span-3 grid-cols-1 grid-rows-subgrid gap-y-0 min-w-0 px-2 py-3; }

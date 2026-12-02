@@ -135,7 +135,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
       {activeTab === "upcoming" && (
         <div className="px-4 space-y-3">
           {/* Quick status summary chip */}
-          <div className="p-3 rounded-2xl bg-white border border-neutral-200/90 shadow-sm flex items-center justify-between text-xs">
+          <div className="p-3 rounded-2xl bg-white border border-neutral-200/90 shadow-sm hover:border-blue-300/80 hover:bg-blue-50/30 hover:shadow-md transition-all duration-150 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-600" />
               <span className="font-semibold text-neutral-700">
@@ -156,12 +156,12 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
             return (
               <div
                 key={schedule.id}
-                className={`p-4 rounded-3xl border transition-all shadow-sm ${
+                className={`p-4 rounded-3xl border transition-all duration-150 shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
                   isCritical
-                    ? "bg-white border-brand-border"
+                    ? "bg-white border-brand-border hover:border-brand hover:bg-brand-soft/30"
                     : isDueSoon
-                    ? "bg-white border-amber-300/80"
-                    : "bg-white border-neutral-200/90"
+                    ? "bg-white border-amber-300/80 hover:border-amber-400 hover:bg-amber-50/40"
+                    : "bg-white border-neutral-200/90 hover:border-emerald-400/80 hover:bg-emerald-50/25"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
@@ -223,7 +223,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
       {activeTab === "history" && (
         <div className="px-4 space-y-3">
           {/* Official Service Book & PDF Export Card */}
-          <div className="p-3.5 rounded-3xl bg-white border border-neutral-200/90 shadow-sm flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-3xl bg-white border border-neutral-200/90 shadow-sm hover:border-brand-border hover:shadow-md transition-all duration-150 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-bold text-brand-strong uppercase tracking-wider">
                 Сервисная книжка авто
@@ -250,7 +250,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
               <div
                 key={record.id}
                 onClick={() => onSelectRecord?.(record)}
-                className="relative bg-white border border-neutral-200/90 hover:border-neutral-300 rounded-3xl p-4 transition shadow-xs active:scale-[0.99] cursor-pointer"
+                className="relative bg-white border border-neutral-200/90 hover:border-brand-border hover:bg-brand-soft/20 rounded-3xl p-4 transition-all duration-150 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
               >
                 {/* Timeline node */}
                 <div className="absolute -left-6 top-5 w-3.5 h-3.5 rounded-full bg-brand-strong border-2 border-white shadow-xs" />

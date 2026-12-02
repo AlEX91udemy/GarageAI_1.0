@@ -532,12 +532,12 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`bg-white rounded-3xl p-4 sm:p-5 border transition-all duration-200 shadow-sm flex flex-col gap-3 ${
+                      className={`bg-white rounded-3xl p-4 sm:p-5 border transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 flex flex-col gap-3 ${
                         isOverdue
-                          ? "border-brand-light bg-brand-soft/20"
+                          ? "border-brand-light bg-brand-soft/20 hover:border-brand hover:bg-brand-soft/35"
                           : isSoon
-                          ? "border-amber-300 bg-amber-50/10"
-                          : "border-emerald-300 bg-emerald-50/10 hover:border-emerald-400"
+                          ? "border-amber-300 bg-amber-50/10 hover:border-amber-400 hover:bg-amber-50/35"
+                          : "border-emerald-300 bg-emerald-50/10 hover:border-emerald-400 hover:bg-emerald-50/30"
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
