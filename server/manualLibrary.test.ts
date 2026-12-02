@@ -146,5 +146,15 @@ describe("ManualLibraryStore & PDF chunking", () => {
       query: "какая лампа в фаре",
     });
     expect(bulbHits[0]?.pageNumber).toBe(412);
+
+    const userManualId = store.listManuals({ userId: "user-ru" })[0].id;
+    const filteredChunks = store.getManualChunks({
+      userId: "user-ru",
+      manualId: userManualId,
+      query: "лампа",
+    });
+    expect(filteredChunks).toHaveLength(1);
+    expect(filteredChunks?.[0].pageNumber).toBe(412);
+    expect(store.getManualChunks({ userId: "other-user", manualId: userManualId })).toBeNull();
   });
 });

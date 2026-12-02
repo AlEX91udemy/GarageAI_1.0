@@ -719,9 +719,50 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     ).json() as { manualReferences: string[] };
     expect(ownerAudit.manualReferences).toContain("Forester 2020 Owner Manual · Стр. 312");
 
+    // Owner can inspect chunks & run OBD-II fallback diagnostics grounded in own manual
+    const ownerChunksRes = await request(owner, `/api/manuals/${manual.id}/chunks?q=масло`);
+    expect(ownerChunksRes.status).toBe(200);
+    const ownerChunks = await ownerChunksRes.json() as { chunks: Array<{ pageNumber: number }> };
+    expect(ownerChunks.chunks.some((c) => c.pageNumber === 312)).toBe(true);
+    expect((await request(other, `/api/manuals/${manual.id}/chunks`)).status).toBe(404);
+
+    const ownerDiagRes = await request(owner, "/api/ai/diagnose", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        make: "Subaru",
+        model: "Forester",
+        year: 2020,
+        symptoms: "Моторное масло и ошибка P0420",
+        conditionTags: ["На горячую"],
+      }),
+    });
+    expect(ownerDiagRes.status).toBe(200);
+    const ownerDiag = await ownerDiagRes.json() as {
+      analysisMode?: string;
+      detectedObdCodes?: string[];
+      knowledgeSources?: Array<{ documentName?: string }>;
+    };
+    expect(ownerDiag.analysisMode).toBe("knowledge_fallback");
+    expect(ownerDiag.detectedObdCodes).toEqual(["P0420"]);
+    expect(ownerDiag.knowledgeSources?.some((s) => s.documentName === "Forester 2020 Owner Manual")).toBe(true);
+
     // Other tenant CANNOT see owner's manual or delete it
     const otherList = await (await request(other, "/api/manuals")).json() as { manuals: Array<{ id: string }> };
     expect(otherList.manuals).toEqual([]);
+    const otherDiag = await (
+      await request(other, "/api/ai/diagnose", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          make: "Subaru",
+          model: "Forester",
+          year: 2020,
+          symptoms: "Моторное масло P0420",
+        }),
+      })
+    ).json() as { knowledgeSources?: Array<{ documentName?: string }> };
+    expect(otherDiag.knowledgeSources?.some((s) => s.documentName === "Forester 2020 Owner Manual")).toBe(false);
     const otherAudit = await (
       await request(other, "/api/ai/audit-estimate", {
         method: "POST",

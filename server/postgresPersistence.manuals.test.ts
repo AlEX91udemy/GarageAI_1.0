@@ -157,4 +157,27 @@ describe("PostgresPersistence vehicle manual methods", () => {
     expect(searchQuery.values).toContain("subaru");
     expect(searchQuery.values).toContain("forester");
   });
+
+  it("enforces manual ownership in getVehicleManualChunks", async () => {
+    const { repo, setMockHandler } = createStubbedPersistence();
+    setMockHandler(() => []);
+    expect(await repo.getVehicleManualChunks({ userId: "other", manualId: "man_1" })).toBeNull();
+
+    setMockHandler((sql) => {
+      if (sql.includes("FROM garageai_vehicle_manuals")) return [{ id: "man_1" }];
+      return [
+        {
+          id: "man_1-c1",
+          manual_id: "man_1",
+          page_number: 12,
+          section_title: "Масло",
+          content: "SAE 0W-20 API SP",
+          keywords: ["0w", "20", "масло"],
+        },
+      ];
+    });
+    const chunks = await repo.getVehicleManualChunks({ userId: "u1", manualId: "man_1", query: "масло" });
+    expect(chunks).toHaveLength(1);
+    expect(chunks?.[0].pageNumber).toBe(12);
+  });
 });

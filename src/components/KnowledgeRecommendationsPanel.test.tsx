@@ -147,6 +147,16 @@ describe("KnowledgeRecommendationsPanel", () => {
         tirePressure: null,
       },
     });
+    const chunksSpy = vi.spyOn(api, "fetchManualChunks").mockResolvedValue([
+      {
+        id: "man_archive_1-c1",
+        manualId: "man_archive_1",
+        pageNumber: 318,
+        sectionTitle: "Жидкость вариатора",
+        content: "Используйте исключительно оригинальную жидкость Nissan NS-3.",
+        keywords: ["nissan", "ns", "3"],
+      },
+    ]);
 
     const onUpdateDrivingConditions = vi.fn();
 
@@ -223,5 +233,16 @@ describe("KnowledgeRecommendationsPanel", () => {
       expect.objectContaining({ identifier: "nissan-xtrail-t32-archive", title: "X-Trail T32 Archive Manual" }),
     );
     expect(container.textContent).toContain("X-Trail T32 Archive Manual");
+
+    const openManualBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.includes("X-Trail T32 Archive Manual"),
+    );
+    expect(openManualBtn).toBeDefined();
+    await act(async () => {
+      openManualBtn!.click();
+    });
+    expect(chunksSpy).toHaveBeenCalledWith("man_archive_1", "", 6);
+    expect(container.textContent).toContain("Стр. 318");
+    expect(container.textContent).toContain("Nissan NS-3");
   });
 });

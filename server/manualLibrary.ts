@@ -280,6 +280,28 @@ export function normalizeExtractedManualSpecs(raw: unknown): ExtractedManualSpec
   };
 }
 
+function scoreChunkTokens(
+  chunk: ManualChunkRecord,
+  queryTokens: string[],
+  synonymTokens: string[],
+): number {
+  if (queryTokens.length === 0) return 1;
+  const lowerContent = chunk.content.toLowerCase();
+  const lowerSection = (chunk.sectionTitle || "").toLowerCase();
+  let score = 0;
+  for (const token of queryTokens) {
+    const stem = token.length >= 5 ? token.slice(0, token.length - 1) : token;
+    if (lowerSection.includes(stem)) score += 3;
+    if (lowerContent.includes(stem)) score += 2;
+    if (chunk.keywords.some((kw) => kw.startsWith(stem))) score += 1;
+  }
+  for (const syn of synonymTokens) {
+    if (lowerSection.includes(syn)) score += 2;
+    if (lowerContent.includes(syn)) score += 1.5;
+  }
+  return score;
+}
+
 export class ManualLibraryStore {
   private manuals: IngestedManualRecord[] = [];
   private chunks: ManualChunkRecord[] = [];
@@ -411,6 +433,31 @@ export class ManualLibraryStore {
     return true;
   }
 
+  getManualChunks(params: {
+    userId: string | null;
+    manualId: string;
+    query?: string;
+    limit?: number;
+  }): ManualChunkRecord[] | null {
+    const manual = this.manuals.find(
+      (m) => m.id === params.manualId && (m.userId === null || m.userId === params.userId),
+    );
+    if (!manual) return null;
+    const limit = Math.max(1, Math.min(params.limit ?? 8, 20));
+    const manualChunks = this.chunks.filter((c) => c.manualId === params.manualId);
+    const trimmedQuery = (params.query || "").trim();
+    if (!trimmedQuery) {
+      return manualChunks.slice(0, limit);
+    }
+    const { primary, expanded } = expandAutomotiveQuery(trimmedQuery);
+    return manualChunks
+      .map((chunk) => ({ chunk, score: scoreChunkTokens(chunk, primary, expanded) }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score || a.chunk.pageNumber - b.chunk.pageNumber)
+      .slice(0, limit)
+      .map((entry) => entry.chunk);
+  }
+
   searchRelevantChunks(params: {
     userId: string | null;
     make?: string;
@@ -448,8 +495,6 @@ export class ManualLibraryStore {
     for (const chunk of this.chunks) {
       const manual = manualById.get(chunk.manualId);
       if (!manual) continue;
-      const lowerContent = chunk.content.toLowerCase();
-      const lowerSection = (chunk.sectionTitle || "").toLowerCase();
 
       let score = 0;
       if (engineNorm && manual.engineNorm && (engineNorm.includes(manual.engineNorm) || manual.engineNorm.includes(engineNorm))) {
@@ -459,20 +504,9 @@ export class ManualLibraryStore {
         score += 1;
       }
 
-      if (queryTokens.length === 0) {
-        score += 1;
-      } else {
-        for (const token of queryTokens) {
-          const stem = token.length >= 5 ? token.slice(0, token.length - 1) : token;
-          if (lowerSection.includes(stem)) score += 3;
-          if (lowerContent.includes(stem)) score += 2;
-          if (chunk.keywords.some((kw) => kw.startsWith(stem))) score += 1;
-        }
-        for (const syn of synonymTokens) {
-          if (lowerSection.includes(syn)) score += 2;
-          if (lowerContent.includes(syn)) score += 1.5;
-        }
-      }
+      const textScore = scoreChunkTokens(chunk, queryTokens, synonymTokens);
+      if (queryTokens.length > 0 && textScore === 0) continue;
+      score += textScore;
 
       if (score > 0) {
         hits.push({

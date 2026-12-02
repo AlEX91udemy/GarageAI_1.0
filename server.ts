@@ -84,6 +84,11 @@ import {
   buildEstimateAuditPrompt,
   normalizeEstimateAuditAiResponse,
 } from "./server/estimateAuditAi";
+import {
+  buildDiagnosticFallbackResponse,
+  extractObdCodes,
+  lookupObdCodes,
+} from "./server/diagnosticSupport";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -165,6 +170,12 @@ async function searchScopedManualChunks(params: Parameters<ManualLibraryStore["s
   return (await usePostgresManualLibrary())
     ? (store as PostgresPersistence).searchVehicleManualChunks(params)
     : manualLibrary.searchRelevantChunks(params);
+}
+
+async function getScopedManualChunks(params: Parameters<ManualLibraryStore["getManualChunks"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).getVehicleManualChunks(params)
+    : manualLibrary.getManualChunks(params);
 }
 const PAID_VISION_MODEL = "google/gemini-2.5-flash";
 function resolveVisionModel(value: string | undefined): string {
@@ -3301,12 +3312,20 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
 });
 
 // 1. Diagnostic Assistant
-app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
+app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
   try {
-    const problemDescription = asTrimmedString(
+    const rawProblem = asTrimmedString(
       req.body.problemDescription || req.body.symptoms,
       4_000,
     );
+    const detectedObdCodes = extractObdCodes(rawProblem, req.body.obdCodes);
+    const conditionTags: string[] = Array.isArray(req.body.conditionTags)
+      ? req.body.conditionTags
+          .slice(0, 6)
+          .map((item: unknown) => asTrimmedString(item, 60))
+          .filter(Boolean)
+      : [];
+    const problemDescription = rawProblem || (detectedObdCodes.length > 0 ? `Коды ошибок OBD-II: ${detectedObdCodes.join(", ")}` : "");
     const rawVehicle: Record<string, unknown> =
       req.body.vehicle && typeof req.body.vehicle === "object" && !Array.isArray(req.body.vehicle)
         ? req.body.vehicle
@@ -3340,10 +3359,19 @@ app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
     if (!problemDescription || typeof problemDescription !== "string") {
       return res
         .status(400)
-        .json({ error: "Необходимо описать проблему или симптом." });
+        .json({ error: "Необходимо описать проблему, симптом или указать код ошибки OBD-II." });
     }
 
-    const knowledgeContext = searchKnowledge(problemDescription, {
+    const obdEntries = lookupObdCodes(detectedObdCodes);
+    const enrichedQuery = [
+      problemDescription,
+      ...conditionTags,
+      ...obdEntries.map((entry) => `${entry.code} ${entry.searchKeywords}`),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const knowledgeContext = searchKnowledge(enrichedQuery, {
       brand: vehicleMake || undefined,
       model: vehicleModel || undefined,
       generation: vehicleGeneration || undefined,
@@ -3353,7 +3381,7 @@ app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
       engine: vehicleEngine || undefined,
       transmission: vehicleTransmission || undefined,
     }).slice(0, 5);
-    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, problemDescription).slice(0, 5);
+    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, enrichedQuery).slice(0, 5);
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const uploadedManualChunks = vehicleMake && vehicleModel
       ? await searchScopedManualChunks({
@@ -3363,7 +3391,7 @@ app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
           year: vehicleYear ? Number(vehicleYear) : null,
           engine: vehicleEngine || undefined,
           transmission: vehicleTransmission || undefined,
-          query: problemDescription,
+          query: enrichedQuery,
           limit: 4,
         })
       : [];
@@ -3410,6 +3438,8 @@ ${recentHistory || "Ранее зафиксированных записей н�
 
 ОПИСАНИЕ СИМПТОМОВ / ЖАЛОБА ВЛАДЕЛЬЦА:
 "${problemDescription}"
+${detectedObdCodes.length > 0 ? `КОДЫ ОШИБОК OBD-II (DTC): ${obdEntries.map((e) => `${e.code} (${e.meaning})`).join("; ")}` : ""}
+${conditionTags.length > 0 ? `УСЛОВИЯ ПРОЯВЛЕНИЯ: ${conditionTags.join(", ")}` : ""}
 ${userNotes ? `Дополнительные примечания: ${userNotes}` : ""}
 
 РЕЛЕВАНТНЫЙ КОНТЕКСТ KNOWLEDGE BASE (RAG):
@@ -3446,12 +3476,55 @@ ${exactManualContext}
   "knowledgeSources": []
 }`;
 
-    const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
-    const parsed = parseJsonSafely(responseText, {});
-    if (!validateDiagnosticResult(parsed)) {
-      return res.status(502).json({ error: "AI вернул ответ в неподдерживаемом формате" });
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json(buildDiagnosticFallbackResponse({
+        vehicleMake,
+        vehicleModel,
+        vehicleYear,
+        problemDescription,
+        obdCodes: detectedObdCodes,
+        conditionTags,
+        uploadedManualChunks,
+        knowledgeSources,
+        fallbackReason: "missing_config",
+      }));
     }
-    res.json({ ...sanitizeDiagnosticResult(parsed), knowledgeSources });
+
+    try {
+      const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
+      const parsed = parseJsonSafely(responseText, {});
+      if (!validateDiagnosticResult(parsed)) {
+        return res.json(buildDiagnosticFallbackResponse({
+          vehicleMake,
+          vehicleModel,
+          vehicleYear,
+          problemDescription,
+          obdCodes: detectedObdCodes,
+          conditionTags,
+          uploadedManualChunks,
+          knowledgeSources,
+          fallbackReason: "provider_error",
+        }));
+      }
+      return res.json({
+        ...sanitizeDiagnosticResult(parsed),
+        knowledgeSources,
+        detectedObdCodes,
+        analysisMode: "ai_llm",
+      });
+    } catch {
+      return res.json(buildDiagnosticFallbackResponse({
+        vehicleMake,
+        vehicleModel,
+        vehicleYear,
+        problemDescription,
+        obdCodes: detectedObdCodes,
+        conditionTags,
+        uploadedManualChunks,
+        knowledgeSources,
+        fallbackReason: "provider_error",
+      }));
+    }
   } catch (error: any) {
     console.error("Diagnostic AI request failed");
     res.status(500).json({
@@ -4138,6 +4211,21 @@ app.post("/api/manuals/import-archive", requireAuth, enforceAiRateLimit, async (
     const message = error instanceof Error ? error.message : "Не удалось импортировать руководство из Internet Archive.";
     return res.status(400).json({ error: message });
   }
+});
+
+app.get("/api/manuals/:id/chunks", requireAuth, async (req, res) => {
+  const userId = requestContext.getStore()?.userId ?? null;
+  const manualId = normalizePartLookupText(req.params.id, 64);
+  if (!manualId) {
+    return res.status(400).json({ error: "Некорректный идентификатор инструкции" });
+  }
+  const query = normalizePartLookupText(req.query.q, 160) || undefined;
+  const limit = Number(req.query.limit) || 8;
+  const chunks = await getScopedManualChunks({ userId, manualId, query, limit });
+  if (chunks === null) {
+    return res.status(404).json({ error: "Инструкция не найдена" });
+  }
+  return res.json({ chunks });
 });
 
 app.delete("/api/manuals/:id", requireAuth, async (req, res) => {

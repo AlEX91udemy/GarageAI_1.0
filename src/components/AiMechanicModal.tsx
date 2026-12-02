@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Vehicle, ServiceRecord, ToFixTask, DiagnosticResult } from "../types";
 import { authenticatedFetch } from "../api";
+import { DIAGNOSTIC_CONDITION_CHIPS, parseObdCodesFromInput } from "../utils/obdInput";
 
 interface AiMechanicModalProps {
   vehicle: Vehicle;
@@ -36,10 +37,17 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
   onAddTaskToFix,
 }) => {
   const [symptomInput, setSymptomInput] = useState("");
+  const [obdInput, setObdInput] = useState("");
+  const [conditionTags, setConditionTags] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [diagnosticResult, setDiagnosticResult] = useState<DiagnosticResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [taskAdded, setTaskAdded] = useState(false);
+
+  const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomInput);
+  const toggleConditionTag = (tag: string) => {
+    setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
+  };
 
   const vehicleRecords = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
 
@@ -54,7 +62,8 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
 
   const handleDiagnose = async (queryText?: string) => {
     const query = queryText ?? symptomInput;
-    if (!query.trim() && !selectedServiceRecord) return;
+    const obdCodes = parseObdCodesFromInput(obdInput, query);
+    if (!query.trim() && obdCodes.length === 0 && !selectedServiceRecord) return;
 
     setIsLoading(true);
     setErrorMsg(null);
@@ -83,7 +92,9 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
           driveType: vehicle.driveType,
           fuelType: vehicle.fuelType,
           currentMileage: vehicle.currentMileage,
-          symptoms: query || "Разбор выполненного ремонта: " + (selectedServiceRecord?.title || "запись обслуживания"),
+          symptoms: query || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "Разбор выполненного ремонта: " + (selectedServiceRecord?.title || "запись обслуживания")),
+          obdCodes,
+          conditionTags,
           serviceHistory: recentHistory,
           ...(selectedServiceRecord ? {
             selectedServiceRecord: {
@@ -217,6 +228,56 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
             </div>
           </div>
 
+          {/* OBD-II codes & conditions */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label htmlFor="ai-obd-input" className="block text-[11px] font-semibold text-neutral-600 mb-1">
+                Коды ошибок OBD-II / DTC (если считывали сканером)
+              </label>
+              <input
+                id="ai-obd-input"
+                type="text"
+                placeholder="Например: P0420, P0300"
+                value={obdInput}
+                onChange={(e) => setObdInput(e.target.value)}
+                className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5 text-xs font-mono text-neutral-900 focus:outline-none focus:border-amber-500"
+              />
+              {detectedCodesPreview.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {detectedCodesPreview.map((code) => (
+                    <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
+                      {code}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div>
+              <div className="text-[11px] font-semibold text-neutral-600 mb-1">
+                Когда проявляется:
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {DIAGNOSTIC_CONDITION_CHIPS.map((tag) => {
+                  const active = conditionTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleConditionTag(tag)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                        active
+                          ? "bg-amber-500 text-white border-amber-500"
+                          : "bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
           {/* Quick presets */}
           <div>
             <div className="text-[11px] font-semibold text-neutral-400 mb-1.5">
@@ -242,7 +303,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
           <div className="flex justify-end pt-1">
             <button
               onClick={() => handleDiagnose()}
-              disabled={isLoading || (!symptomInput.trim() && !selectedServiceRecord)}
+              disabled={isLoading || (!symptomInput.trim() && detectedCodesPreview.length === 0 && !selectedServiceRecord)}
               className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-md flex items-center gap-1.5 disabled:opacity-50 active:scale-95"
             >
               {isLoading ? (
@@ -273,10 +334,22 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
               {/* Primary diagnosis */}
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full uppercase">
                       Вероятный диагноз
                     </span>
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      diagnosticResult.analysisMode === "knowledge_fallback"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-emerald-100 text-emerald-800"
+                    }`}>
+                      {diagnosticResult.analysisMode === "knowledge_fallback" ? "Справочник OBD-II + Мануал" : "AI-анализ"}
+                    </span>
+                    {(diagnosticResult.detectedObdCodes?.length ?? 0) > 0 && diagnosticResult.detectedObdCodes!.map((code) => (
+                      <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-neutral-900 text-amber-300">
+                        {code}
+                      </span>
+                    ))}
                   </div>
                   <h3 className="text-base font-extrabold text-neutral-900 mt-1">
                     {diagnosticResult.primaryDiagnosis}

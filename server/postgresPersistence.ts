@@ -18,6 +18,7 @@ import {
   normalizeExtractedManualSpecs,
   type ExtractedManualSpecs,
   type IngestedManualRecord,
+  type ManualChunkRecord,
   type ManualChunkSearchHit,
   type ManualPageInput,
 } from "./manualLibrary";
@@ -736,6 +737,67 @@ export class PostgresPersistence {
       content: String(row.content),
       score: Number(row.rank) || 1,
       structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
+    }));
+  }
+
+  async getVehicleManualChunks(params: {
+    userId: string | null;
+    manualId: string;
+    query?: string;
+    limit?: number;
+  }): Promise<ManualChunkRecord[] | null> {
+    this.assertInitialized();
+    const accessRows = await this.sql`
+      SELECT id FROM garageai_vehicle_manuals
+      WHERE id = ${params.manualId} AND (user_id IS NULL OR user_id = ${params.userId})
+      LIMIT 1
+    `;
+    if (accessRows.length === 0) return null;
+
+    const limit = Math.max(1, Math.min(params.limit ?? 8, 20));
+    const trimmed = (params.query || "").trim();
+    if (!trimmed) {
+      const rows = await this.sql`
+        SELECT id, manual_id, page_number, section_title, content, keywords
+        FROM garageai_vehicle_manual_chunks
+        WHERE manual_id = ${params.manualId}
+        ORDER BY page_number ASC, id ASC
+        LIMIT ${limit}
+      `;
+      return rows.map((row) => ({
+        id: String(row.id),
+        manualId: String(row.manual_id),
+        pageNumber: Number(row.page_number),
+        sectionTitle: row.section_title ? String(row.section_title) : null,
+        content: String(row.content),
+        keywords: Array.isArray(row.keywords) ? row.keywords.map(String) : [],
+      }));
+    }
+
+    const { primary, expanded } = expandAutomotiveQuery(trimmed);
+    const orTerms = [...primary, ...expanded].slice(0, 12);
+    const bilingualOrQuery = orTerms.join(" OR ") || trimmed;
+    const primaryLike = primary[0] ? `%${primary[0]}%` : `%${trimmed.slice(0, 40)}%`;
+
+    const rows = await this.sql`
+      SELECT id, manual_id, page_number, section_title, content, keywords,
+             (
+               ts_rank(search_tsv, plainto_tsquery('russian', ${trimmed}))
+               + ts_rank(to_tsvector('simple', coalesce(section_title, '') || ' ' || content), websearch_to_tsquery('simple', ${bilingualOrQuery}))
+               + CASE WHEN content ILIKE ${primaryLike} OR coalesce(section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
+             ) AS rank
+      FROM garageai_vehicle_manual_chunks
+      WHERE manual_id = ${params.manualId}
+      ORDER BY rank DESC, page_number ASC
+      LIMIT ${limit}
+    `;
+    return rows.map((row) => ({
+      id: String(row.id),
+      manualId: String(row.manual_id),
+      pageNumber: Number(row.page_number),
+      sectionTitle: row.section_title ? String(row.section_title) : null,
+      content: String(row.content),
+      keywords: Array.isArray(row.keywords) ? row.keywords.map(String) : [],
     }));
   }
 

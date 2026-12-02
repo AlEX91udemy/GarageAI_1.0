@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BookOpen, ExternalLink, FileText, Loader2, RefreshCw, ShieldAlert, Sparkles, Trash2, Upload, Wrench } from "lucide-react";
+import { BookOpen, ExternalLink, FileText, Loader2, RefreshCw, Search, ShieldAlert, Sparkles, Trash2, Upload, Wrench } from "lucide-react";
 import {
   deleteIngestedManual,
   fetchIngestedManuals,
+  fetchManualChunks,
   fetchVehicleRecommendations,
   importArchiveManual,
   ingestPdfManual,
   refreshPublicKnowledgeSources,
   requestManualRecommendationsAi,
   type IngestedManualSummary,
+  type ManualChunkPreview,
   type ManualRecommendationsResponse,
   type VehicleRecommendationResponse,
 } from "../api";
@@ -50,6 +52,9 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   const [uploadedManuals, setUploadedManuals] = useState<IngestedManualSummary[]>([]);
   const [uploadState, setUploadState] = useState<{ loading: boolean; message: string | null; error: string | null }>({ loading: false, message: null, error: null });
   const [importingArchiveId, setImportingArchiveId] = useState<string | null>(null);
+  const [inspectedManualId, setInspectedManualId] = useState<string | null>(null);
+  const [chunkSearchQuery, setChunkSearchQuery] = useState("");
+  const [chunksState, setChunksState] = useState<{ loading: boolean; items: ManualChunkPreview[]; error: string | null }>({ loading: false, items: [], error: null });
   const manualFileInputRef = useRef<HTMLInputElement | null>(null);
   const hasVehicle = vehicle.id !== "empty-garage";
 
@@ -100,8 +105,27 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     try {
       await deleteIngestedManual(manualId);
       setUploadedManuals((prev) => prev.filter((item) => item.id !== manualId));
+      if (inspectedManualId === manualId) {
+        setInspectedManualId(null);
+        setChunksState({ loading: false, items: [], error: null });
+      }
     } catch {
       setUploadState((prev) => ({ ...prev, error: "Не удалось удалить инструкцию" }));
+    }
+  };
+
+  const handleLoadManualChunks = async (manualId: string, query?: string) => {
+    setInspectedManualId(manualId);
+    setChunksState({ loading: true, items: [], error: null });
+    try {
+      const items = await fetchManualChunks(manualId, query, 6);
+      setChunksState({ loading: false, items, error: null });
+    } catch (error) {
+      setChunksState({
+        loading: false,
+        items: [],
+        error: error instanceof Error ? error.message : "Не удалось загрузить страницы",
+      });
     }
   };
 
@@ -267,22 +291,92 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
               <p className="text-[11px] text-red-600 dark:text-red-400" role="alert">{uploadState.error}</p>
             )}
             {uploadedManuals.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {uploadedManuals.slice(0, 3).map((m) => (
-                  <span key={m.id} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] text-neutral-700 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-300">
-                    <FileText className="h-3 w-3 text-brand-strong shrink-0" />
-                    <span className="max-w-[160px] truncate font-medium">{m.title}</span>
-                    <span className="text-neutral-400">({m.pageCount} стр.)</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteManual(m.id)}
-                      aria-label={`Удалить ${m.title}`}
-                      className="text-neutral-400 hover:text-red-500 cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {uploadedManuals.slice(0, 3).map((m) => {
+                    const isOpen = inspectedManualId === m.id;
+                    return (
+                      <span key={m.id} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] text-neutral-700 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-300">
+                        <FileText className="h-3 w-3 text-brand-strong shrink-0" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isOpen) {
+                              setInspectedManualId(null);
+                            } else {
+                              setChunkSearchQuery("");
+                              void handleLoadManualChunks(m.id, "");
+                            }
+                          }}
+                          className="max-w-[160px] truncate font-medium hover:text-brand-strong cursor-pointer text-left"
+                          title="Показать проиндексированные фрагменты"
+                        >
+                          {m.title}
+                        </button>
+                        <span className="text-neutral-400">({m.pageCount} стр.)</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteManual(m.id)}
+                          aria-label={`Удалить ${m.title}`}
+                          className="text-neutral-400 hover:text-red-500 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+                {inspectedManualId && (
+                  <div className="rounded-xl border border-neutral-200 bg-white p-2.5 space-y-2 dark:border-[#243044] dark:bg-[#17202e]">
+                    <div className="flex items-center gap-1.5">
+                      <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                      <input
+                        type="text"
+                        value={chunkSearchQuery}
+                        onChange={(e) => setChunkSearchQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleLoadManualChunks(inspectedManualId, chunkSearchQuery);
+                          }
+                        }}
+                        placeholder="Поиск по мануалу (например: масло, свечи, fuse)…"
+                        className="flex-1 bg-transparent text-[11px] text-neutral-800 dark:text-slate-100 outline-none placeholder:text-neutral-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleLoadManualChunks(inspectedManualId, chunkSearchQuery)}
+                        className="px-2 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-[10px] font-semibold text-neutral-700 dark:bg-[#0d131d] dark:text-slate-200 cursor-pointer"
+                      >
+                        Найти
+                      </button>
+                    </div>
+                    {chunksState.loading && (
+                      <div className="text-[11px] text-neutral-500 flex items-center gap-1.5">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>Загружаем фрагменты…</span>
+                      </div>
+                    )}
+                    {chunksState.error && (
+                      <p className="text-[11px] text-red-600 dark:text-red-400">{chunksState.error}</p>
+                    )}
+                    {!chunksState.loading && !chunksState.error && chunksState.items.length === 0 && (
+                      <p className="text-[11px] text-neutral-500">Совпадающих фрагментов не найдено.</p>
+                    )}
+                    {chunksState.items.length > 0 && (
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        {chunksState.items.map((chunk) => (
+                          <div key={chunk.id} className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-2 text-[11px] dark:border-[#243044] dark:bg-[#0d131d]">
+                            <div className="font-semibold text-neutral-800 dark:text-slate-200">
+                              Стр. {chunk.pageNumber}{chunk.sectionTitle ? ` · ${chunk.sectionTitle}` : ""}
+                            </div>
+                            <p className="mt-0.5 text-neutral-600 dark:text-slate-400 line-clamp-3">{chunk.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             {aiManualState.error && (

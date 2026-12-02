@@ -210,6 +210,8 @@ export interface DiagnosticResult {
     sourceUrl?: string;
     applicability: string;
   }>;
+  detectedObdCodes?: string[];
+  analysisMode?: "ai_llm" | "knowledge_fallback";
 }
 
 export const CAR_PAINT_PRESETS = [

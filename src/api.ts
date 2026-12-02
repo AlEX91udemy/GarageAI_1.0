@@ -610,6 +610,8 @@ export async function requestAiDiagnosis(payload: {
   problemDescription: string;
   userNotes?: string;
   recentHistory?: string;
+  obdCodes?: string[];
+  conditionTags?: string[];
 }): Promise<DiagnosticResult> {
   const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
   const res = await authenticatedFetch("/api/ai/diagnose", {
@@ -825,6 +827,28 @@ export interface IngestedManualSummary {
     sparkPlugs: string | null;
     tirePressure: string | null;
   };
+}
+
+export interface ManualChunkPreview {
+  id: string;
+  manualId: string;
+  pageNumber: number;
+  sectionTitle: string | null;
+  content: string;
+  keywords: string[];
+}
+
+export async function fetchManualChunks(manualId: string, query?: string, limit = 8): Promise<ManualChunkPreview[]> {
+  const params = new URLSearchParams();
+  if (query?.trim()) params.set("q", query.trim());
+  params.set("limit", String(limit));
+  const res = await authenticatedFetch(`/api/manuals/${encodeURIComponent(manualId)}/chunks?${params.toString()}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось загрузить фрагменты инструкции");
+  }
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data?.chunks) ? data.chunks : [];
 }
 
 export async function fetchIngestedManuals(make?: string, model?: string): Promise<IngestedManualSummary[]> {

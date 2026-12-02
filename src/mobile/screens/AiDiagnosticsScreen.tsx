@@ -13,6 +13,7 @@ import { formatGarageCurrency } from "../currency";
 import { formatDistance } from "../units";
 import { requestAiDiagnosis } from "../../api";
 import { buildRecentServiceHistory } from "../../utils/serviceEstimateAudit";
+import { DIAGNOSTIC_CONDITION_CHIPS, parseObdCodesFromInput } from "../../utils/obdInput";
 import { KnowledgeRecommendationsPanel } from "../../components/KnowledgeRecommendationsPanel";
 
 interface AiDiagnosticsScreenProps {
@@ -38,15 +39,23 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<"ai_manual" | "patterns" | "causes" | "evidence">("ai_manual");
   const [symptomsInput, setSymptomsInput] = useState("");
+  const [obdInput, setObdInput] = useState("");
+  const [conditionTags, setConditionTags] = useState<string[]>([]);
   const [diagState, setDiagState] = useState<{ loading: boolean; data: DiagnosticResult | null; error: string | null }>({
     loading: false,
     data: null,
     error: null,
   });
 
+  const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomsInput);
+  const toggleConditionTag = (tag: string) => {
+    setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
+  };
+
   const handleRunSymptomDiagnosis = async (event: React.FormEvent) => {
     event.preventDefault();
-    const problemDescription = symptomsInput.trim();
+    const obdCodes = parseObdCodesFromInput(obdInput, symptomsInput);
+    const problemDescription = symptomsInput.trim() || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "");
     if (!problemDescription || diagState.loading || vehicle.id === "empty-garage") return;
     setDiagState({ loading: true, data: null, error: null });
     try {
@@ -57,6 +66,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         vehicle,
         problemDescription,
         recentHistory: history || undefined,
+        ...(obdCodes.length > 0 ? { obdCodes } : {}),
+        ...(conditionTags.length > 0 ? { conditionTags } : {}),
       });
       setDiagState({ loading: false, data, error: null });
     } catch (err) {
@@ -186,9 +197,36 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 placeholder="Опишите симптом или код ошибки (например: вибрация на 80 км/ч или P0420)…"
                 className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-amber-500/60"
               />
+              <input
+                id="mobile-obd-input"
+                type="text"
+                value={obdInput}
+                onChange={(e) => setObdInput(e.target.value)}
+                placeholder="Код OBD-II (например: P0300, P0420)…"
+                className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-1.5 text-xs font-mono text-white placeholder:text-neutral-500 outline-none focus:border-amber-500/60"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {DIAGNOSTIC_CONDITION_CHIPS.map((tag) => {
+                  const active = conditionTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleConditionTag(tag)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                        active
+                          ? "bg-amber-500 text-neutral-950 border-amber-400"
+                          : "bg-neutral-950 text-neutral-400 border-neutral-800 hover:text-white"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
               <button
                 type="submit"
-                disabled={diagState.loading || !symptomsInput.trim() || vehicle.id === "empty-garage"}
+                disabled={diagState.loading || (!symptomsInput.trim() && detectedCodesPreview.length === 0) || vehicle.id === "empty-garage"}
                 className="w-full py-2.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
               >
                 {diagState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -199,6 +237,20 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
               )}
               {diagState.data && (
                 <div className="pt-2 border-t border-neutral-800 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      diagState.data.analysisMode === "knowledge_fallback"
+                        ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                        : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                    }`}>
+                      {diagState.data.analysisMode === "knowledge_fallback" ? "Справочник OBD-II + Мануал" : "AI-анализ"}
+                    </span>
+                    {(diagState.data.detectedObdCodes?.length ?? 0) > 0 && diagState.data.detectedObdCodes!.map((code) => (
+                      <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        {code}
+                      </span>
+                    ))}
+                  </div>
                   <div className="text-xs font-bold text-white">{diagState.data.primaryDiagnosis}</div>
                   <p className="text-xs text-neutral-300 leading-relaxed">{diagState.data.summary}</p>
                   {(diagState.data.diagnosticSteps?.length ?? 0) > 0 && (

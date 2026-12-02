@@ -110,4 +110,58 @@ describe("AiDiagnosticsScreen", () => {
       }),
     );
   });
+
+  it("supports OBD-II input and condition chips on mobile diagnostics", async () => {
+    const diagSpy = vi.spyOn(api, "requestAiDiagnosis").mockResolvedValue({
+      primaryDiagnosis: "P0300: Пропуски воспламенения",
+      summary: "Справочник OBD-II",
+      urgency: "high",
+      possibleCauses: [],
+      diagnosticSteps: ["Проверить свечи"],
+      detectedObdCodes: ["P0300"],
+      analysisMode: "knowledge_fallback",
+      knowledgeSources: [],
+    });
+
+    await act(async () => {
+      root.render(
+        <AiDiagnosticsScreen
+          vehicle={mockVehicle}
+          serviceRecords={[]}
+          fuelRecords={[]}
+          oemSchedules={[]}
+          toFixTasks={[]}
+          onBack={vi.fn()}
+          onAddTask={vi.fn()}
+        />,
+      );
+    });
+
+    const obdInput = container.querySelector<HTMLInputElement>("#mobile-obd-input");
+    const coldBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.trim() === "На холодную",
+    );
+    const submitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button[type='submit']")).find((b) =>
+      b.textContent?.includes("Проверить через AI-механика"),
+    );
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(obdInput, "P0300");
+      obdInput!.dispatchEvent(new Event("input", { bubbles: true }));
+      coldBtn!.click();
+    });
+    await act(async () => {
+      submitBtn!.click();
+    });
+
+    expect(diagSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        obdCodes: ["P0300"],
+        conditionTags: ["На холодную"],
+      }),
+    );
+    expect(container.textContent).toContain("Справочник OBD-II + Мануал");
+    expect(container.textContent).toContain("P0300: Пропуски воспламенения");
+  });
 });
