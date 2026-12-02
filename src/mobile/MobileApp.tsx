@@ -912,7 +912,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
         themeMode === "dark"
           ? isWeb
             ? "bg-[#0D131D] text-neutral-100"
-            : "bg-neutral-950 text-neutral-100 sm:py-6"
+            : "bg-[#090d14] text-neutral-100 sm:py-6"
           : isWeb
           ? "bg-[#F4F5F8] text-neutral-900"
           : "bg-[#E6EAF0] text-neutral-900 sm:py-6"

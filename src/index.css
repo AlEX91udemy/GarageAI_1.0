@@ -129,8 +129,10 @@ body {
   color: #f8fafc;
 }
 
+.dark .bg-white\/95,
+.dark .bg-white\/98,
 .dark .bg-white\/90 {
-  background-color: rgb(23 32 46 / 0.9) !important;
+  background-color: rgb(23 32 46 / 0.92) !important;
 }
 .dark .bg-white\/80 {
   background-color: rgb(23 32 46 / 0.8) !important;
@@ -142,34 +144,55 @@ body {
 }
 
 .dark .theme-subcard,
-.dark .bg-neutral-50,
-.dark .bg-slate-50,
-.dark .bg-gray-50 {
+.dark .bg-neutral-50:not([class*="dark:bg-"]),
+.dark .bg-slate-50:not([class*="dark:bg-"]),
+.dark .bg-gray-50:not([class*="dark:bg-"]),
+.dark [class~="bg-[#F8FAFC]"]:not([class*="dark:bg-"]) {
   background-color: var(--app-subcard) !important;
 }
 
 .dark .bg-neutral-100:not([class*="dark:bg-"]),
 .dark .bg-slate-100:not([class*="dark:bg-"]),
-.dark .bg-gray-100:not([class*="dark:bg-"]) {
+.dark .bg-gray-100:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-100/90"]:not([class*="dark:bg-"]) {
   background-color: #243044 !important;
+}
+
+.dark .bg-neutral-200:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/70"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/80"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/85"]:not([class*="dark:bg-"]) {
+  background-color: #1c2637 !important;
+}
+
+.dark [class~="bg-[#F4F5F8]"]:not([class*="dark:bg-"]) {
+  background-color: var(--app-bg) !important;
 }
 
 .dark .bg-neutral-900,
 .dark .bg-slate-900 {
-  background-color: var(--app-bg) !important;
+  background-color: var(--app-card) !important;
 }
 
 .dark .bg-neutral-950,
 .dark .bg-slate-950 {
-  background-color: #090d14 !important;
+  background-color: var(--app-bg) !important;
 }
 
 /* Borders in Dark Theme */
+.dark .border-neutral-100,
+.dark .border-slate-100,
 .dark .border-neutral-200,
+.dark .border-neutral-200\/90,
 .dark .border-neutral-200\/80,
+.dark .border-neutral-200\/70,
 .dark .border-neutral-200\/60,
 .dark .border-neutral-300,
+.dark .border-neutral-300\/90,
+.dark .border-neutral-300\/80,
+.dark .border-neutral-300\/70,
 .dark .border-slate-200,
+.dark .border-slate-300,
 .dark .border-gray-200 {
   border-color: #243044 !important;
 }
@@ -234,197 +257,59 @@ body {
   color: #f87171;
 }
 
-.dark .bg-brand-soft {
-  background-color: rgba(239, 48, 56, 0.12) !important;
+.dark .bg-brand-soft,
+.dark .bg-brand-soft-strong {
+  background-color: rgba(239, 48, 56, 0.16) !important;
 }
 
 .dark .border-brand-border {
-  border-color: rgba(239, 48, 56, 0.25) !important;
+  border-color: rgba(239, 48, 56, 0.3) !important;
 }
 
-.dark .bg-emerald-50 {
-  background-color: rgba(16, 185, 129, 0.12) !important;
+.dark .text-brand-hover {
+  color: #fca5a5 !important;
 }
-.dark .border-emerald-200 {
-  border-color: rgba(16, 185, 129, 0.25) !important;
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
 }
+.dark .border-emerald-200,
+.dark .border-emerald-300\/80 {
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+.dark .text-emerald-800,
 .dark .text-emerald-700,
 .dark .text-emerald-600 {
-  color: #34d399 !important;
+  color: #6ee7b7 !important;
 }
 
-.dark .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.12) !important;
+.dark .bg-amber-50,
+.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
 }
-.dark .border-amber-200 {
-  border-color: rgba(245, 158, 11, 0.25) !important;
+.dark .border-amber-200,
+.dark .border-amber-300\/80,
+.dark .border-amber-300\/70 {
+  border-color: rgba(245, 158, 11, 0.3) !important;
 }
+.dark .text-amber-800,
 .dark .text-amber-700,
 .dark .text-amber-600 {
-  color: #fbbf24 !important;
+  color: #fcd34d !important;
 }
 
-.dark .bg-blue-50 {
-  background-color: rgba(59, 130, 246, 0.12) !important;
+.dark .bg-blue-50,
+.dark .bg-blue-100 {
+  background-color: rgba(59, 130, 246, 0.15) !important;
 }
 .dark .border-blue-200 {
-  border-color: rgba(59, 130, 246, 0.25) !important;
+  border-color: rgba(59, 130, 246, 0.3) !important;
 }
+.dark .text-blue-800,
 .dark .text-blue-700,
 .dark .text-blue-600 {
-  color: #60a5fa !important;
-}
-
-/* =========================================
-   MOBILE DARK THEME VARIANTS
-   ========================================= */
-[data-theme-variant="carbon"] {
-  --app-bg: #121212;
-  --app-card: #202020;
-  --app-subcard: #171717;
-  --app-border: #383838;
-  --app-text: #f5f5f5;
-  --app-text-muted: #a3a3a3;
-  --app-accent: #f97316;
-  --app-brand-mark: #f97316;
-  --card-hover-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
-  background-color: #121212 !important;
-  color: #f5f5f5 !important;
-}
-
-[data-theme-variant="oled"] {
-  --app-bg: #000000;
-  --app-card: #090909;
-  --app-subcard: #030303;
-  --app-border: #222222;
-  --app-text: #ffffff;
-  --app-text-muted: #a1a1aa;
-  --app-accent: #ef4444;
-  --app-brand-mark: #ef4444;
-  --card-hover-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.8);
-  background-color: #000000 !important;
-  color: #ffffff !important;
-}
-
-/* Keep components that still use explicit palette classes in sync with the
-   selected variant. */
-[data-theme-variant="carbon"] .bg-neutral-950,
-[data-theme-variant="carbon"] .bg-slate-950,
-[data-theme-variant="carbon"] .bg-neutral-900,
-[data-theme-variant="carbon"] [class*="bg-[#0D131D]"],
-[data-theme-variant="carbon"] [class*="bg-[#0d131d]"],
-[data-theme-variant="carbon"] [class*="bg-[#17202e]"],
-[data-theme-variant="carbon"] [class*="bg-[#17202E]"],
-[data-theme-variant="carbon"] [class*="bg-[#1E293B]"] {
-  background-color: #171717 !important;
-}
-
-[data-theme-variant="carbon"] [class*="bg-[#1e293b]"] {
-  background-color: #262626 !important;
-}
-
-[data-theme-variant="carbon"] .border-neutral-800,
-[data-theme-variant="carbon"] .border-neutral-700,
-[data-theme-variant="carbon"] .border-neutral-200,
-[data-theme-variant="carbon"] .border-neutral-300,
-[data-theme-variant="carbon"] .border-slate-200,
-[data-theme-variant="carbon"] [class*="border-[#243044]"],
-[data-theme-variant="carbon"] [class*="border-[#1c2637]"],
-[data-theme-variant="carbon"] [class*="border-[#1C2637]"] {
-  border-color: #383838 !important;
-}
-
-[data-theme-variant="carbon"] .bg-brand-strong,
-[data-theme-variant="carbon"] .bg-brand {
-  background-color: #ea580c !important;
-}
-
-[data-theme-variant="carbon"] .text-brand-strong,
-[data-theme-variant="carbon"] .text-brand-on-dark {
-  color: #fb923c !important;
-}
-
-[data-theme-variant="carbon"] .text-neutral-900,
-[data-theme-variant="carbon"] .text-slate-900,
-[data-theme-variant="carbon"] .text-neutral-800,
-[data-theme-variant="carbon"] .text-slate-800 {
-  color: #f5f5f5 !important;
-}
-
-[data-theme-variant="carbon"] .text-neutral-700,
-[data-theme-variant="carbon"] .text-neutral-600,
-[data-theme-variant="carbon"] .text-neutral-500,
-[data-theme-variant="carbon"] .text-slate-700,
-[data-theme-variant="carbon"] .text-slate-600,
-[data-theme-variant="carbon"] .text-slate-500 {
-  color: #a3a3a3 !important;
-}
-
-[data-theme-variant="carbon"] .bg-brand-soft,
-[data-theme-variant="carbon"] .bg-brand-soft-strong {
-  background-color: rgba(249, 115, 22, 0.14) !important;
-}
-
-[data-theme-variant="carbon"] .border-brand-border {
-  border-color: rgba(249, 115, 22, 0.32) !important;
-}
-
-[data-theme-variant="oled"] .bg-neutral-950,
-[data-theme-variant="oled"] .bg-slate-950,
-[data-theme-variant="oled"] .bg-neutral-900,
-[data-theme-variant="oled"] [class*="bg-[#0D131D]"],
-[data-theme-variant="oled"] [class*="bg-[#0d131d]"],
-[data-theme-variant="oled"] [class*="bg-[#17202e]"],
-[data-theme-variant="oled"] [class*="bg-[#17202E]"],
-[data-theme-variant="oled"] [class*="bg-[#1e293b]"],
-[data-theme-variant="oled"] [class*="bg-[#1E293B]"] {
-  background-color: #090909 !important;
-}
-
-[data-theme-variant="oled"] .border-neutral-800,
-[data-theme-variant="oled"] .border-neutral-700,
-[data-theme-variant="oled"] .border-neutral-200,
-[data-theme-variant="oled"] .border-neutral-300,
-[data-theme-variant="oled"] .border-slate-200,
-[data-theme-variant="oled"] [class*="border-[#243044]"],
-[data-theme-variant="oled"] [class*="border-[#1c2637]"],
-[data-theme-variant="oled"] [class*="border-[#1C2637]"] {
-  border-color: #222222 !important;
-}
-
-[data-theme-variant="oled"] .bg-brand-strong,
-[data-theme-variant="oled"] .bg-brand {
-  background-color: #dc2626 !important;
-}
-
-[data-theme-variant="oled"] .text-brand-strong,
-[data-theme-variant="oled"] .text-brand-on-dark {
-  color: #f87171 !important;
-}
-
-[data-theme-variant="oled"] .text-neutral-900,
-[data-theme-variant="oled"] .text-slate-900,
-[data-theme-variant="oled"] .text-neutral-800,
-[data-theme-variant="oled"] .text-slate-800 {
-  color: #ffffff !important;
-}
-
-[data-theme-variant="oled"] .text-neutral-700,
-[data-theme-variant="oled"] .text-neutral-600,
-[data-theme-variant="oled"] .text-neutral-500,
-[data-theme-variant="oled"] .text-slate-700,
-[data-theme-variant="oled"] .text-slate-600,
-[data-theme-variant="oled"] .text-slate-500 {
-  color: #a1a1aa !important;
-}
-
-[data-theme-variant="oled"] .bg-brand-soft,
-[data-theme-variant="oled"] .bg-brand-soft-strong {
-  background-color: rgba(239, 68, 68, 0.14) !important;
-}
-
-[data-theme-variant="oled"] .border-brand-border {
-  border-color: rgba(239, 68, 68, 0.32) !important;
+  color: #93c5fd !important;
 }
 
 /* Theme-aware switches in mobile garage settings. */
@@ -468,14 +353,6 @@ body {
   background: #ef3038;
   border-color: #ef3038;
   box-shadow: 0 0 0 3px rgb(239 48 56 / 0.2);
-}
-
-[data-theme-variant="carbon"] .garage-theme-checkbox {
-  accent-color: #ea580c;
-}
-
-[data-theme-variant="oled"] .garage-theme-checkbox {
-  accent-color: #dc2626;
 }
 
 /* =========================================
