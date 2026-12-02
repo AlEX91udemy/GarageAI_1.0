@@ -277,39 +277,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   })}
                 </div>
               )}
-
-              <div className="space-y-2 pt-1.5">
-                {categories.map((cat, idx) => {
-                  const active = isCategoryActive(cat.name);
-                  const dimmed = Boolean(selectedMetric) && !active;
-                  return (
-                    <div
-                      key={cat.name}
-                      className={`w-full flex items-center justify-between text-xs py-2.5 px-3 rounded-2xl border transition-colors duration-150 select-none ${
-                        active
-                          ? "bg-neutral-200/80 border-neutral-300 shadow-xs"
-                          : dimmed
-                          ? "opacity-55 bg-neutral-100/70 border-neutral-200/70"
-                          : "bg-neutral-100/90 hover:bg-neutral-200/70 border-neutral-200/90 hover:border-neutral-300"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                          style={{ backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length] }}
-                        />
-                        <span className="text-neutral-800 font-medium truncate">{cat.name}</span>
-                      </span>
-                      <span className="font-mono font-medium text-neutral-900 flex items-center gap-1.5 shrink-0">
-                        <span>{formatGarageCurrency(cat.cost)}</span>
-                        <span className="text-[10px] text-neutral-500 bg-white border border-neutral-200/80 px-1.5 py-0.5 rounded-full">
-                          {cat.percent}%
-                        </span>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Viral Ownership Summary Card */}
