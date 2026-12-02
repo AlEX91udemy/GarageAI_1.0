@@ -151,6 +151,9 @@ describe("AiDiagnosticsScreen", () => {
       obdInput!.dispatchEvent(new Event("input", { bubbles: true }));
       coldBtn!.click();
     });
+
+    expect(container.textContent).toContain("Зажигание / Цилиндры");
+
     await act(async () => {
       submitBtn!.click();
     });
@@ -163,5 +166,19 @@ describe("AiDiagnosticsScreen", () => {
     );
     expect(container.textContent).toContain("Справочник OBD-II + Мануал");
     expect(container.textContent).toContain("P0300: Пропуски воспламенения");
+
+    const followUpInput = container.querySelector<HTMLInputElement>("#mobile-followup-input");
+    const followUpBtn = container.querySelector<HTMLButtonElement>("#mobile-ai-followup-submit");
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(followUpInput, "Свечи свежие");
+      followUpInput!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      followUpBtn!.click();
+    });
+
+    expect(diagSpy).toHaveBeenCalledTimes(2);
+    expect(diagSpy.mock.calls[1]?.[0]?.userNotes).toContain("Свечи свежие");
   });
 });

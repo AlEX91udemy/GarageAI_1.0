@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Vehicle, ServiceRecord, ToFixTask, DiagnosticResult } from "../types";
 import { authenticatedFetch } from "../api";
-import { DIAGNOSTIC_CONDITION_CHIPS, parseObdCodesFromInput } from "../utils/obdInput";
+import { DIAGNOSTIC_CONDITION_CHIPS, lookupObdCodes, parseObdCodesFromInput } from "../utils/obdInput";
 
 interface AiMechanicModalProps {
   vehicle: Vehicle;
@@ -39,12 +39,14 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
   const [symptomInput, setSymptomInput] = useState("");
   const [obdInput, setObdInput] = useState("");
   const [conditionTags, setConditionTags] = useState<string[]>([]);
+  const [followUpInput, setFollowUpInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [diagnosticResult, setDiagnosticResult] = useState<DiagnosticResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [taskAdded, setTaskAdded] = useState(false);
 
   const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomInput);
+  const instantObdPreview = lookupObdCodes(detectedCodesPreview);
   const toggleConditionTag = (tag: string) => {
     setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
   };
@@ -60,7 +62,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
     "Стук в передней подвеске при проезде мелких неровностей",
   ];
 
-  const handleDiagnose = async (queryText?: string) => {
+  const handleDiagnose = async (queryText?: string, userNotes?: string) => {
     const query = queryText ?? symptomInput;
     const obdCodes = parseObdCodesFromInput(obdInput, query);
     if (!query.trim() && obdCodes.length === 0 && !selectedServiceRecord) return;
@@ -95,6 +97,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
           symptoms: query || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "Разбор выполненного ремонта: " + (selectedServiceRecord?.title || "запись обслуживания")),
           obdCodes,
           conditionTags,
+          ...(userNotes ? { userNotes } : {}),
           serviceHistory: recentHistory,
           ...(selectedServiceRecord ? {
             selectedServiceRecord: {
@@ -242,12 +245,12 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                 onChange={(e) => setObdInput(e.target.value)}
                 className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-1.5 text-xs font-mono text-neutral-900 focus:outline-none focus:border-amber-500"
               />
-              {detectedCodesPreview.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {detectedCodesPreview.map((code) => (
-                    <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-                      {code}
-                    </span>
+              {instantObdPreview.length > 0 && (
+                <div className="mt-1.5 space-y-1">
+                  {instantObdPreview.slice(0, 3).map((entry) => (
+                    <div key={entry.code} className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] text-amber-950">
+                      <span className="font-mono font-bold">{entry.code}</span> · <span className="font-semibold">{entry.system}:</span> {entry.meaning}
+                    </div>
                   ))}
                 </div>
               )}
@@ -445,6 +448,31 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                   )}
                 </div>
               )}
+
+              {/* Follow-up clarification */}
+              <div className="pt-2 border-t border-neutral-200/80 flex flex-col sm:flex-row gap-2">
+                <input
+                  id="ai-followup-input"
+                  type="text"
+                  value={followUpInput}
+                  onChange={(e) => setFollowUpInput(e.target.value)}
+                  placeholder="Уточнить детали (например: свечи менял месяц назад)..."
+                  className="flex-1 bg-white border border-neutral-200 rounded-xl px-3 py-1.5 text-xs text-neutral-900 focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  id="ai-followup-submit"
+                  type="button"
+                  disabled={isLoading || !followUpInput.trim()}
+                  onClick={() => {
+                    const note = `Предыдущий вывод: ${diagnosticResult.primaryDiagnosis || "не указан"}. Уточнение водителя: ${followUpInput.trim()}`;
+                    setFollowUpInput("");
+                    void handleDiagnose(undefined, note);
+                  }}
+                  className="px-3.5 py-1.5 bg-neutral-200 hover:bg-neutral-300 text-neutral-800 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
+                >
+                  Уточнить диагноз
+                </button>
+              </div>
 
               {/* Action */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-2">

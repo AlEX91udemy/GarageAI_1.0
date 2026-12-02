@@ -1088,11 +1088,17 @@ export default function App() {
       )}
     </>
   );
+  const loadingShell = (
+    <main aria-busy="true" className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0D131D] text-slate-500 text-sm font-medium">
+      Загрузка GarageAI…
+    </main>
+  );
+
   // Professional WebApp for desktop, MobileApp for mobile preview
   // below is intentionally unreachable while the product finishes migrating.
   if (appPlatform === "web") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <Suspense fallback={loadingShell}>
         <WebApp
           vehicles={vehicles}
           activeVehicleId={activeVehicleId}
@@ -1180,7 +1186,7 @@ export default function App() {
   // Mobile preview mode
   if (appPlatform === "mobile") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <Suspense fallback={loadingShell}>
         <MobileApp
           variant="preview"
           vehicles={vehicles}

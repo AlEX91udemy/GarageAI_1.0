@@ -36,7 +36,7 @@ afterEach(() => {
 
 describe("AiMechanicModal", () => {
   it("submits OBD-II code and condition tag and renders knowledge_fallback result cleanly", async () => {
-    const fetchSpy = vi.spyOn(api, "authenticatedFetch").mockResolvedValue(
+    const fetchSpy = vi.spyOn(api, "authenticatedFetch").mockImplementation(async () =>
       new Response(
         JSON.stringify({
           primaryDiagnosis: "P0420: Низкая эффективность катализатора",
@@ -84,6 +84,9 @@ describe("AiMechanicModal", () => {
       coldChip!.click();
     });
 
+    expect(container.textContent).toContain("Выхлоп / Катализатор");
+    expect(container.textContent).toContain("Низкая эффективность каталитического нейтрализатора");
+
     await act(async () => {
       submitBtn!.click();
     });
@@ -96,6 +99,24 @@ describe("AiMechanicModal", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("Справочник OBD-II + Мануал");
     expect(text).toContain("P0420: Низкая эффективность катализатора");
+
+    const followUpInput = container.querySelector<HTMLInputElement>("#ai-followup-input");
+    const followUpBtn = container.querySelector<HTMLButtonElement>("#ai-followup-submit");
+    expect(followUpInput).not.toBeNull();
+    expect(followUpBtn).not.toBeNull();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(followUpInput, "Катализатор меняли 15 000 км назад");
+      followUpInput!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      followUpBtn!.click();
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const followUpBody = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body || "{}"));
+    expect(followUpBody.userNotes).toContain("Катализатор меняли 15 000 км назад");
 
     const addTaskBtn = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes("Добавить в задачи To-Fix"),

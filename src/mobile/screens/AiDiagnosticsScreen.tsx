@@ -13,7 +13,7 @@ import { formatGarageCurrency } from "../currency";
 import { formatDistance } from "../units";
 import { requestAiDiagnosis } from "../../api";
 import { buildRecentServiceHistory } from "../../utils/serviceEstimateAudit";
-import { DIAGNOSTIC_CONDITION_CHIPS, parseObdCodesFromInput } from "../../utils/obdInput";
+import { DIAGNOSTIC_CONDITION_CHIPS, lookupObdCodes, parseObdCodesFromInput } from "../../utils/obdInput";
 import { KnowledgeRecommendationsPanel } from "../../components/KnowledgeRecommendationsPanel";
 
 interface AiDiagnosticsScreenProps {
@@ -41,6 +41,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
   const [symptomsInput, setSymptomsInput] = useState("");
   const [obdInput, setObdInput] = useState("");
   const [conditionTags, setConditionTags] = useState<string[]>([]);
+  const [followUpInput, setFollowUpInput] = useState("");
   const [diagState, setDiagState] = useState<{ loading: boolean; data: DiagnosticResult | null; error: string | null }>({
     loading: false,
     data: null,
@@ -48,12 +49,12 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
   });
 
   const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomsInput);
+  const instantObdPreview = lookupObdCodes(detectedCodesPreview);
   const toggleConditionTag = (tag: string) => {
     setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
   };
 
-  const handleRunSymptomDiagnosis = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const executeDiagnosis = async (userNotes?: string) => {
     const obdCodes = parseObdCodesFromInput(obdInput, symptomsInput);
     const problemDescription = symptomsInput.trim() || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "");
     if (!problemDescription || diagState.loading || vehicle.id === "empty-garage") return;
@@ -66,6 +67,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         vehicle,
         problemDescription,
         recentHistory: history || undefined,
+        ...(userNotes ? { userNotes } : {}),
         ...(obdCodes.length > 0 ? { obdCodes } : {}),
         ...(conditionTags.length > 0 ? { conditionTags } : {}),
       });
@@ -77,6 +79,11 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         error: err instanceof Error ? err.message : "Не удалось выполнить AI-диагностику",
       });
     }
+  };
+
+  const handleRunSymptomDiagnosis = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await executeDiagnosis();
   };
 
   const carServices = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
@@ -205,6 +212,15 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 placeholder="Код OBD-II (например: P0300, P0420)…"
                 className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-1.5 text-xs font-mono text-white placeholder:text-neutral-500 outline-none focus:border-amber-500/60"
               />
+              {instantObdPreview.length > 0 && (
+                <div className="space-y-1">
+                  {instantObdPreview.slice(0, 3).map((entry) => (
+                    <div key={entry.code} className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                      <span className="font-mono font-bold text-amber-300">{entry.code}</span> · {entry.system}: {entry.meaning}
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="flex flex-wrap gap-1.5">
                 {DIAGNOSTIC_CONDITION_CHIPS.map((tag) => {
                   const active = conditionTags.includes(tag);
@@ -270,6 +286,29 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                       ))}
                     </div>
                   )}
+                  <div className="flex gap-1.5 pt-1">
+                    <input
+                      id="mobile-followup-input"
+                      type="text"
+                      value={followUpInput}
+                      onChange={(e) => setFollowUpInput(e.target.value)}
+                      placeholder="Уточнить (например: свечи менял)…"
+                      className="flex-1 rounded-xl bg-neutral-950 border border-neutral-800 px-2.5 py-1.5 text-[11px] text-white placeholder:text-neutral-500 outline-none focus:border-amber-500/60"
+                    />
+                    <button
+                      id="mobile-ai-followup-submit"
+                      type="button"
+                      disabled={diagState.loading || !followUpInput.trim()}
+                      onClick={() => {
+                        const note = `Предыдущий вывод: ${diagState.data?.primaryDiagnosis || "не указан"}. Уточнение водителя: ${followUpInput.trim()}`;
+                        setFollowUpInput("");
+                        void executeDiagnosis(note);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                    >
+                      Уточнить
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
