@@ -839,6 +839,29 @@ export async function deleteIngestedManual(id: string): Promise<void> {
   }
 }
 
+export async function importArchiveManual(payload: {
+  identifier: string;
+  title?: string;
+  vehicle: Partial<Vehicle>;
+}): Promise<IngestedManualSummary> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/manuals/import-archive", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      identifier: payload.identifier,
+      title: payload.title,
+      vehicle: technicalVehicle,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось импортировать мануал из Internet Archive");
+  }
+  const data = await res.json();
+  return data.manual;
+}
+
 export interface EstimateAuditAiResponse {
   verdict: string;
   riskLevel: "low" | "medium" | "high";

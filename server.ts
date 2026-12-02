@@ -69,6 +69,7 @@ import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
   buildManualRecommendationPrompt,
+  fetchInternetArchiveManualPages,
   normalizeManualRecommendationsResponse,
   searchInternetArchiveManuals,
 } from "./server/manualRecommendations";
@@ -3927,6 +3928,54 @@ app.get("/api/manuals", requireAuth, async (req, res) => {
   return res.json({ manuals });
 });
 
+async function ingestManualPagesWithAiSpecs(input: {
+  userId: string;
+  make: string;
+  model: string;
+  generation?: string | null;
+  year?: number | null;
+  engine?: string | null;
+  transmission?: string | null;
+  title: string;
+  fileName?: string | null;
+  pages: Array<{ pageNumber: number; text: string }>;
+}) {
+  let structuredSpecs = emptyManualSpecs();
+  if (hasTextAiConfiguration(process.env)) {
+    try {
+      const previewChunks = chunkManualPages("preview", input.pages).slice(0, 40);
+      if (previewChunks.length > 0) {
+        const extractPrompt = buildManualSpecsExtractionPrompt({
+          make: input.make,
+          model: input.model,
+          year: input.year ?? null,
+          engine: input.engine || undefined,
+          chunks: previewChunks,
+        });
+        const aiText = await generateAiJsonText(extractPrompt, "GarageAI Manual Specs Extract");
+        structuredSpecs = normalizeExtractedManualSpecs(parseJsonSafely(aiText, null));
+      }
+    } catch {
+      // Keep empty specs on AI error; chunked RAG still succeeds deterministically.
+    }
+  }
+
+  return ingestScopedManual({
+    userId: input.userId,
+    make: input.make,
+    model: input.model,
+    generation: input.generation || null,
+    yearFrom: input.year ? input.year - 3 : null,
+    yearTo: input.year ? input.year + 3 : null,
+    engine: input.engine || null,
+    transmission: input.transmission || null,
+    title: input.title,
+    fileName: input.fileName || null,
+    pages: input.pages,
+    structuredSpecs,
+  });
+}
+
 app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
   try {
     const userId = requestContext.getStore()?.userId;
@@ -3956,48 +4005,60 @@ app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
 
     const numericYear = Number(rawVehicle.year);
     const validYear = Number.isInteger(numericYear) && numericYear >= 1950 && numericYear <= 2100 ? numericYear : null;
-    const title = normalizePartLookupText(body.title, 180) || `${make} ${model} Руководство`;
-    const fileName = normalizePartLookupText(body.fileName, 140) || null;
-    const engine = normalizePartLookupText(rawVehicle.engine, 120) || undefined;
-
-    let structuredSpecs = emptyManualSpecs();
-    if (hasTextAiConfiguration(process.env)) {
-      try {
-        const previewChunks = chunkManualPages("preview", pages).slice(0, 40);
-        if (previewChunks.length > 0) {
-          const extractPrompt = buildManualSpecsExtractionPrompt({
-            make,
-            model,
-            year: validYear,
-            engine,
-            chunks: previewChunks,
-          });
-          const aiText = await generateAiJsonText(extractPrompt, "GarageAI Manual Specs Extract");
-          structuredSpecs = normalizeExtractedManualSpecs(parseJsonSafely(aiText, null));
-        }
-      } catch {
-        // Keep empty specs on AI error; chunked RAG still succeeds deterministically.
-      }
-    }
-
-    const manual = await ingestScopedManual({
+    const manual = await ingestManualPagesWithAiSpecs({
       userId,
       make,
       model,
       generation: normalizePartLookupText(rawVehicle.generation, 80) || null,
-      yearFrom: validYear ? validYear - 3 : null,
-      yearTo: validYear ? validYear + 3 : null,
-      engine: engine || null,
+      year: validYear,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || null,
       transmission: normalizePartLookupText(rawVehicle.transmission, 80) || null,
-      title,
-      fileName,
+      title: normalizePartLookupText(body.title, 180) || `${make} ${model} Руководство`,
+      fileName: normalizePartLookupText(body.fileName, 140) || null,
       pages,
-      structuredSpecs,
     });
 
     return res.status(201).json({ manual });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Не удалось проиндексировать инструкцию.";
+    return res.status(400).json({ error: message });
+  }
+});
+
+app.post("/api/manuals/import-archive", requireAuth, enforceAiRateLimit, async (req, res) => {
+  try {
+    const userId = requestContext.getStore()?.userId;
+    if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const identifier = normalizePartLookupText(body.identifier, 120);
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const make = normalizePartLookupText(rawVehicle.make, 80);
+    const model = normalizePartLookupText(rawVehicle.model, 120);
+    if (!identifier || !make || !model) {
+      return res.status(400).json({ error: "Укажите идентификатор архива, марку и модель автомобиля." });
+    }
+
+    const fetched = await fetchInternetArchiveManualPages(identifier);
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1950 && numericYear <= 2100 ? numericYear : null;
+    const manual = await ingestManualPagesWithAiSpecs({
+      userId,
+      make,
+      model,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || null,
+      year: validYear,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || null,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || null,
+      title: normalizePartLookupText(body.title, 180) || fetched.title || `${make} ${model} (Archive)`,
+      fileName: fetched.fileName,
+      pages: fetched.pages,
+    });
+
+    return res.status(201).json({ manual });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Не удалось импортировать руководство из Internet Archive.";
     return res.status(400).json({ error: message });
   }
 });

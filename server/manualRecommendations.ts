@@ -1,6 +1,6 @@
 import { getVehicleRecommendations } from "../src/catalog/recommendations";
 import type { Vehicle } from "../src/types";
-import type { ManualChunkSearchHit } from "./manualLibrary";
+import type { ManualChunkSearchHit, ManualPageInput } from "./manualLibrary";
 
 export interface InternetArchiveManual {
   identifier: string;
@@ -101,6 +101,104 @@ export async function searchInternetArchiveManuals(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+const ARCHIVE_ID_PATTERN = /^[a-zA-Z0-9._-]{2,120}$/;
+const MAX_ARCHIVE_TXT_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_ARCHIVE_TEXT_CHARS = 1_500_000;
+const MAX_ARCHIVE_PAGES = 250;
+
+/**
+ * Fetches plain text (_djvu.txt / .txt) for a vetted archive.org manual item
+ * and splits it into page inputs ready for ManualLibraryStore indexing.
+ */
+export async function fetchInternetArchiveManualPages(
+  identifier: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ title: string | null; fileName: string; pages: ManualPageInput[] }> {
+  const cleanId = sanitizeText(identifier, 120);
+  if (!ARCHIVE_ID_PATTERN.test(cleanId)) {
+    throw new Error("Некорректный идентификатор документа Internet Archive.");
+  }
+
+  const metaController = new AbortController();
+  const metaTimer = setTimeout(() => metaController.abort(), 6000);
+  let selectedFileName = "";
+  let metadataTitle: string | null = null;
+  try {
+    const metaRes = await fetchImpl(`https://archive.org/metadata/${encodeURIComponent(cleanId)}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: metaController.signal,
+    });
+    if (!metaRes.ok) {
+      throw new Error("Не удалось получить метаданные руководства из Internet Archive.");
+    }
+    const meta = (await metaRes.json()) as {
+      metadata?: { title?: unknown };
+      files?: Array<{ name?: unknown; size?: unknown; format?: unknown }>;
+    };
+    metadataTitle = sanitizeText(meta?.metadata?.title, 180) || null;
+    const files = Array.isArray(meta?.files) ? meta.files : [];
+    const txtCandidates = files.filter((f) => {
+      const name = typeof f?.name === "string" ? f.name.trim() : "";
+      if (!name || name.includes("..") || name.startsWith("/")) return false;
+      if (!/\.(txt)$/i.test(name)) return false;
+      const size = Number(f?.size);
+      return !Number.isFinite(size) || size <= MAX_ARCHIVE_TXT_FILE_BYTES;
+    });
+    const preferred =
+      txtCandidates.find((f) => String(f.name).toLowerCase().endsWith("_djvu.txt")) ||
+      txtCandidates[0];
+    if (!preferred || typeof preferred.name !== "string") {
+      throw new Error("У этого мануала в Internet Archive нет готового текстового слоя (.txt). Скачайте PDF и загрузите его вручную.");
+    }
+    selectedFileName = preferred.name.trim();
+  } finally {
+    clearTimeout(metaTimer);
+  }
+
+  const fileController = new AbortController();
+  const fileTimer = setTimeout(() => fileController.abort(), 8000);
+  let rawText = "";
+  try {
+    const encodedPath = selectedFileName.split("/").map(encodeURIComponent).join("/");
+    const textRes = await fetchImpl(
+      `https://archive.org/download/${encodeURIComponent(cleanId)}/${encodedPath}`,
+      { method: "GET", headers: { Accept: "text/plain" }, signal: fileController.signal },
+    );
+    if (!textRes.ok) {
+      throw new Error("Не удалось скачать текст руководства из Internet Archive.");
+    }
+    rawText = (await textRes.text()).slice(0, MAX_ARCHIVE_TEXT_CHARS);
+  } finally {
+    clearTimeout(fileTimer);
+  }
+
+  const pages: ManualPageInput[] = [];
+  if (rawText.includes("\f")) {
+    const formFeedPages = rawText.split("\f");
+    for (let idx = 0; idx < formFeedPages.length && pages.length < MAX_ARCHIVE_PAGES; idx += 1) {
+      const text = formFeedPages[idx].trim();
+      if (text.length >= 30) {
+        pages.push({ pageNumber: idx + 1, text });
+      }
+    }
+  } else {
+    const pageSpan = 2200;
+    for (let offset = 0, pageNum = 1; offset < rawText.length && pages.length < MAX_ARCHIVE_PAGES; offset += pageSpan, pageNum += 1) {
+      const text = rawText.slice(offset, offset + pageSpan).trim();
+      if (text.length >= 30) {
+        pages.push({ pageNumber: pageNum, text });
+      }
+    }
+  }
+
+  if (pages.length === 0) {
+    throw new Error("Текстовый файл из Internet Archive пуст.");
+  }
+
+  return { title: metadataTitle, fileName: selectedFileName, pages };
 }
 
 export function buildManualRecommendationPrompt(input: {

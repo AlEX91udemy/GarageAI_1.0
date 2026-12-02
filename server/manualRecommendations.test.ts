@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildManualRecommendationPrompt,
+  fetchInternetArchiveManualPages,
   normalizeManualRecommendationsResponse,
   searchInternetArchiveManuals,
 } from "./manualRecommendations";
@@ -122,5 +123,32 @@ describe("manualRecommendations", () => {
       }) as unknown as typeof fetch,
     );
     expect(failed).toEqual([]);
+  });
+
+  it("fetches and splits Internet Archive _djvu.txt pages safely", async () => {
+    const mockFetch = async (url: string) => {
+      if (url.includes("/metadata/")) {
+        return new Response(
+          JSON.stringify({
+            metadata: { title: "Subaru Forester 2020 Manual" },
+            files: [{ name: "forester_2020_djvu.txt", size: "2048" }],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        "Оглавление краткое\fМоторное масло 0W-20 API SP, объём 4.8 литра с фильтром.\fДавление в шинах: передняя ось 2.2 бар, задняя ось 2.1 бар.",
+        { status: 200 },
+      );
+    };
+
+    const result = await fetchInternetArchiveManualPages("subaru-forester-2020", mockFetch as unknown as typeof fetch);
+    expect(result.title).toBe("Subaru Forester 2020 Manual");
+    expect(result.fileName).toBe("forester_2020_djvu.txt");
+    expect(result.pages).toHaveLength(2);
+    expect(result.pages[0].pageNumber).toBe(2);
+    expect(result.pages[0].text).toContain("0W-20");
+
+    await expect(fetchInternetArchiveManualPages("../etc/passwd")).rejects.toThrow("Некорректный идентификатор");
   });
 });

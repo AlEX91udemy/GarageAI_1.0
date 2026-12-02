@@ -4,6 +4,7 @@ import {
   deleteIngestedManual,
   fetchIngestedManuals,
   fetchVehicleRecommendations,
+  importArchiveManual,
   ingestPdfManual,
   refreshPublicKnowledgeSources,
   requestManualRecommendationsAi,
@@ -47,6 +48,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   const [aiManualState, setAiManualState] = useState<{ loading: boolean; data: ManualRecommendationsResponse | null; error: string | null }>({ loading: false, data: null, error: null });
   const [uploadedManuals, setUploadedManuals] = useState<IngestedManualSummary[]>([]);
   const [uploadState, setUploadState] = useState<{ loading: boolean; message: string | null; error: string | null }>({ loading: false, message: null, error: null });
+  const [importingArchiveId, setImportingArchiveId] = useState<string | null>(null);
   const manualFileInputRef = useRef<HTMLInputElement | null>(null);
   const hasVehicle = vehicle.id !== "empty-garage";
 
@@ -88,6 +90,29 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
       setUploadedManuals((prev) => prev.filter((item) => item.id !== manualId));
     } catch {
       setUploadState((prev) => ({ ...prev, error: "Не удалось удалить инструкцию" }));
+    }
+  };
+
+  const handleImportArchive = async (identifier: string, title: string) => {
+    if (!hasVehicle || importingArchiveId) return;
+    setImportingArchiveId(identifier);
+    setUploadState({ loading: false, message: null, error: null });
+    try {
+      const manual = await importArchiveManual({ identifier, title, vehicle });
+      setUploadedManuals((prev) => [manual, ...prev.filter((item) => item.id !== manual.id)]);
+      setUploadState({
+        loading: false,
+        message: `Подключён мануал из архива: ${manual.pageCount} стр. (${manual.chunkCount} фрагментов)`,
+        error: null,
+      });
+    } catch (error) {
+      setUploadState({
+        loading: false,
+        message: null,
+        error: error instanceof Error ? error.message : "Не удалось подключить мануал из архива",
+      });
+    } finally {
+      setImportingArchiveId(null);
     }
   };
 
@@ -286,14 +311,26 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                   </div>
                 ))}
                 {aiManualState.data.manuals.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500 dark:text-slate-400">
-                    <span>Открытые мануалы (Internet Archive):</span>
-                    {aiManualState.data.manuals.map((m) => (
-                      <a key={m.identifier} href={m.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-strong underline underline-offset-2">
-                        {m.title}
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ))}
+                  <div className="space-y-1.5 text-[11px] text-neutral-500 dark:text-slate-400">
+                    <div>Открытые мануалы (Internet Archive):</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiManualState.data.manuals.map((m) => (
+                        <span key={m.identifier} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 dark:border-[#243044] dark:bg-[#17202e]">
+                          <a href={m.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-strong underline underline-offset-2">
+                            {m.title}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <button
+                            type="button"
+                            disabled={importingArchiveId !== null}
+                            onClick={() => void handleImportArchive(m.identifier, m.title)}
+                            className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-strong hover:bg-brand-soft-strong disabled:opacity-50 cursor-pointer"
+                          >
+                            {importingArchiveId === m.identifier ? "Импорт…" : "Подключить к AI"}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

@@ -116,9 +116,36 @@ describe("KnowledgeRecommendationsPanel", () => {
         },
       ],
       manualAnswer: "Для вариатора используется Nissan NS-3.",
-      manuals: [],
+      manuals: [
+        {
+          identifier: "nissan-xtrail-t32-archive",
+          title: "X-Trail T32 Archive Manual",
+          year: "2018",
+          url: "https://archive.org/details/nissan-xtrail-t32-archive",
+          source: "Internet Archive",
+        },
+      ],
       catalogMatchesCount: 1,
       mode: "ai_grounded",
+    });
+    const archiveSpy = vi.spyOn(api, "importArchiveManual").mockResolvedValue({
+      id: "man_archive_1",
+      make: "Nissan",
+      model: "X-Trail",
+      title: "X-Trail T32 Archive Manual",
+      fileName: "xtrail_djvu.txt",
+      pageCount: 180,
+      chunkCount: 240,
+      createdAt: "2026-12-02T08:00:00Z",
+      structuredSpecs: {
+        engineOil: "5W-30 API SP",
+        oilVolumeLiters: 4.4,
+        transmissionFluid: "Nissan NS-3",
+        coolant: null,
+        brakeFluid: null,
+        sparkPlugs: null,
+        tirePressure: null,
+      },
     });
 
     await act(async () => {
@@ -180,5 +207,17 @@ describe("KnowledgeRecommendationsPanel", () => {
     );
     expect(container.textContent).toContain("Для вариатора используется Nissan NS-3.");
     expect(container.textContent).toContain("5W-30 API SP (4.4 л)");
+
+    const importBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.includes("Подключить к AI"),
+    );
+    expect(importBtn).toBeDefined();
+    await act(async () => {
+      importBtn!.click();
+    });
+    expect(archiveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ identifier: "nissan-xtrail-t32-archive", title: "X-Trail T32 Archive Manual" }),
+    );
+    expect(container.textContent).toContain("X-Trail T32 Archive Manual");
   });
 });
