@@ -1,0 +1,103 @@
+// @vitest-environment happy-dom
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AiDiagnosticsScreen } from "./AiDiagnosticsScreen";
+import * as api from "../../api";
+import type { Vehicle } from "../../types";
+
+const mockVehicle: Vehicle = {
+  id: "v-forester",
+  make: "Subaru",
+  model: "Forester",
+  year: 2020,
+  engine: "2.5L FB25",
+  transmission: "CVT",
+  fuelType: "Бензин",
+  currentMileage: 62000,
+  lastMileageUpdate: "2026-12-01",
+};
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  vi.spyOn(api, "fetchVehicleRecommendations").mockResolvedValue({ recommendations: [], sources: [] });
+  vi.spyOn(api, "fetchIngestedManuals").mockResolvedValue([]);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+});
+
+describe("AiDiagnosticsScreen", () => {
+  it("runs symptom diagnosis on AI & Manual tab and allows adding the finding to repair tasks", async () => {
+    const diagSpy = vi.spyOn(api, "requestAiDiagnosis").mockResolvedValue({
+      primaryDiagnosis: "Износ переднего ступичного подшипника",
+      summary: "Гул на 80 км/ч характерен для подшипника ступицы.",
+      urgency: "high",
+      possibleCauses: [],
+      diagnosticSteps: ["Проверить люфт колеса на подъёмнике"],
+      proTip: "Проверить оба передних колеса.",
+    });
+    const onAddTask = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <AiDiagnosticsScreen
+          vehicle={mockVehicle}
+          serviceRecords={[]}
+          fuelRecords={[]}
+          oemSchedules={[]}
+          toFixTasks={[]}
+          onBack={vi.fn()}
+          onAddTask={onAddTask}
+        />,
+      );
+    });
+
+    const textarea = container.querySelector<HTMLTextAreaElement>("textarea");
+    const submitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button[type='submit']")).find((b) =>
+      b.textContent?.includes("Проверить через AI-механика"),
+    );
+    expect(textarea).not.toBeNull();
+    expect(submitBtn).toBeDefined();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      setter?.call(textarea, "Гул спереди на 80 км/ч");
+      textarea!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      submitBtn!.click();
+    });
+
+    expect(diagSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        problemDescription: "Гул спереди на 80 км/ч",
+      }),
+    );
+    expect(container.textContent).toContain("Износ переднего ступичного подшипника");
+
+    const addTaskBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.includes("Добавить в список ремонта"),
+    );
+    expect(addTaskBtn).toBeDefined();
+    await act(async () => {
+      addTaskBtn!.click();
+    });
+    expect(onAddTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        vehicleId: "v-forester",
+        title: "Износ переднего ступичного подшипника",
+        severity: "urgent",
+      }),
+    );
+  });
+});

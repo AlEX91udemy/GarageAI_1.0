@@ -3317,20 +3317,47 @@ app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
       transmission: vehicleTransmission || undefined,
     }).slice(0, 5);
     const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, problemDescription).slice(0, 5);
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const uploadedManualChunks = vehicleMake && vehicleModel
+      ? await searchScopedManualChunks({
+          userId: currentUserId,
+          make: vehicleMake,
+          model: vehicleModel,
+          year: vehicleYear ? Number(vehicleYear) : null,
+          engine: vehicleEngine || undefined,
+          transmission: vehicleTransmission || undefined,
+          query: problemDescription,
+          limit: 4,
+        })
+      : [];
     const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
-    const knowledgeSources = recommendationContext.map((item) => ({
-      evidenceType: item.evidenceType || "general_guidance",
-      title: item.title,
-      documentName: item.citation?.documentName,
-      locator: item.citation?.locator,
-      sourceUrl: item.citation?.sourceUrl || item.sources[0]?.url,
-      applicability: item.applicability,
-    }));
+    const knowledgeSources = [
+      ...uploadedManualChunks.map((chunk) => ({
+        evidenceType: "vehicle_document_excerpt" as const,
+        title: chunk.sectionTitle || chunk.manualTitle,
+        documentName: chunk.manualTitle,
+        locator: `Стр. ${chunk.pageNumber}`,
+        sourceUrl: undefined,
+        applicability: `${vehicleMake} ${vehicleModel}`,
+      })),
+      ...recommendationContext.map((item) => ({
+        evidenceType: item.evidenceType || "general_guidance",
+        title: item.title,
+        documentName: item.citation?.documentName,
+        locator: item.citation?.locator,
+        sourceUrl: item.citation?.sourceUrl || item.sources[0]?.url,
+        applicability: item.applicability,
+      })),
+    ];
     const retrievedRecommendations = recommendationContext.length
       ? recommendationContext.map((item) => "[" + item.risk + "; " + item.evidenceType + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + (item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : "") + ")").join("\n")
       : "Подходящих правил для запроса нет.";
-    const exactManualContext = exactManualRecommendations.length
-      ? exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)").join("\n")
+    const exactLines = [
+      ...uploadedManualChunks.map((chunk) => `${chunk.content} (Документ: ${chunk.manualTitle}; Стр. ${chunk.pageNumber}.)`),
+      ...exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)"),
+    ];
+    const exactManualContext = exactLines.length
+      ? exactLines.join("\n")
       : "Точной выдержки руководства для всей конфигурации автомобиля в базе нет. Не выдавай общие правила за заводские данные.";
     const retrievedContext = knowledgeContext.length
       ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source}${item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : ""})`).join("\n")
@@ -3754,6 +3781,19 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
     }
     const safeEngine = normalizePartLookupText(engine, 120);
     const safeFuelType = normalizePartLookupText(fuelType, 40);
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const manualChunks = await searchScopedManualChunks({
+      userId: currentUserId,
+      make: safeMake,
+      model: safeModel,
+      year: numericYear,
+      engine: safeEngine || undefined,
+      query: "регламент ТО интервал замена масло фильтр свечи жидкость",
+      limit: 5,
+    });
+    const manualExcerptsText = manualChunks.length > 0
+      ? `\nФрагменты из загруженной инструкции владельца (приоритетный источник):\n${manualChunks.map((c) => `[${c.manualTitle}, Стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
+      : "";
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
 - Марка: ${safeMake}
@@ -3761,8 +3801,8 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
 - Год выпуска: ${numericYear}
 - Двигатель / модификация: ${safeEngine || "Стандартный двигатель"}
 - Тип топлива: ${safeFuelType || "Бензин"}
-
-Опирайся на официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) и адаптацию для умеренных условий эксплуатации.
+${manualExcerptsText}
+Опирайся на загруженную инструкцию владельца (если приведена выше) и официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) с адаптацией для умеренных условий эксплуатации.
 Сформируй JSON со следующими полями:
 {
   "recommendationSummary": "общее описание регламента, например 'Интервал ТО: 10 000 км или 12 месяцев'",
