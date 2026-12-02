@@ -702,10 +702,21 @@ export class PostgresPersistence {
     const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
     const year = typeof params.year === "number" && Number.isInteger(params.year) ? params.year : null;
     const query = params.query.trim() || "ТО масло";
+    const tokens = query
+      .toLowerCase()
+      .replace(/[^a-z0-9а-яё-]+/gi, " ")
+      .split(/\s+/)
+      .filter((t) => t.length >= 2)
+      .slice(0, 6);
+    const primaryLike = tokens[0] ? `%${tokens[0]}%` : `%${query.slice(0, 40)}%`;
 
     const rows = await this.sql`
       SELECT c.manual_id, m.title AS manual_title, m.document_hash, c.page_number, c.section_title, c.content, m.structured_specs,
-             ts_rank(c.search_tsv, plainto_tsquery('russian', ${query})) AS rank
+             (
+               ts_rank(c.search_tsv, plainto_tsquery('russian', ${query}))
+               + ts_rank(to_tsvector('simple', coalesce(c.section_title, '') || ' ' || c.content), plainto_tsquery('simple', ${query}))
+               + CASE WHEN c.content ILIKE ${primaryLike} OR coalesce(c.section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
+             ) AS rank
       FROM garageai_vehicle_manual_chunks c
       JOIN garageai_vehicle_manuals m ON m.id = c.manual_id
       WHERE (m.user_id IS NULL OR m.user_id = ${params.userId})

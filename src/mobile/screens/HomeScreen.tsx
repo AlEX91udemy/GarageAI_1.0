@@ -681,6 +681,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           )}
         </div>
+
+        {/* 9. MANUAL & AI RECOMMENDATIONS SHORTCUT */}
+        <button
+          id="home-btn-manual-ai"
+          type="button"
+          onClick={() => onOpenAiMechanic?.()}
+          className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
+            isDark
+              ? "bg-[#17202e] border-[#243044] hover:border-brand/50"
+              : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight">Инструкция авто и AI-советы</div>
+              <div className={`text-[11px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Загрузить PDF-мануал или задать вопрос по {currentVehicle.make} {currentVehicle.model}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </button>
       </div>
 
       {/* QUICK MILEAGE MODAL */}

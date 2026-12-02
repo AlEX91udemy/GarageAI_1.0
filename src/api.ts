@@ -611,10 +611,14 @@ export async function requestAiDiagnosis(payload: {
   userNotes?: string;
   recentHistory?: string;
 }): Promise<DiagnosticResult> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
   const res = await authenticatedFetch("/api/ai/diagnose", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      vehicle: technicalVehicle,
+    }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

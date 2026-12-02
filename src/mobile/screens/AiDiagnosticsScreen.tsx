@@ -3,18 +3,17 @@ import {
   ArrowLeft,
   Sparkles,
   AlertTriangle,
-  ShieldCheck,
-  CheckCircle2,
   Activity,
-  History,
-  Lightbulb,
-  ArrowRight,
-  TrendingUp,
+  Loader2,
+  Plus,
 } from "lucide-react";
-import { Vehicle, ServiceRecord, ToFixTask, FuelRecord, OemScheduleItem } from "../../types";
+import { Vehicle, ServiceRecord, ToFixTask, FuelRecord, OemScheduleItem, DiagnosticResult } from "../../types";
 import { computeGarageIntelligence } from "../../garageIntelligence";
 import { formatGarageCurrency } from "../currency";
 import { formatDistance } from "../units";
+import { requestAiDiagnosis } from "../../api";
+import { buildRecentServiceHistory } from "../../utils/serviceEstimateAudit";
+import { KnowledgeRecommendationsPanel } from "../../components/KnowledgeRecommendationsPanel";
 
 interface AiDiagnosticsScreenProps {
   vehicle: Vehicle;
@@ -35,7 +34,37 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
   onBack,
   onAddTask,
 }) => {
-  const [activeTab, setActiveTab] = useState<"patterns" | "causes" | "evidence">("patterns");
+  const [activeTab, setActiveTab] = useState<"ai_manual" | "patterns" | "causes" | "evidence">("ai_manual");
+  const [symptomsInput, setSymptomsInput] = useState("");
+  const [diagState, setDiagState] = useState<{ loading: boolean; data: DiagnosticResult | null; error: string | null }>({
+    loading: false,
+    data: null,
+    error: null,
+  });
+
+  const handleRunSymptomDiagnosis = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const problemDescription = symptomsInput.trim();
+    if (!problemDescription || diagState.loading || vehicle.id === "empty-garage") return;
+    setDiagState({ loading: true, data: null, error: null });
+    try {
+      const history = buildRecentServiceHistory(serviceRecords, vehicle.id, 6)
+        .map((r) => `${r.date} (${r.mileage} км): ${r.title}`)
+        .join("; ");
+      const data = await requestAiDiagnosis({
+        vehicle,
+        problemDescription,
+        recentHistory: history || undefined,
+      });
+      setDiagState({ loading: false, data, error: null });
+    } catch (err) {
+      setDiagState({
+        loading: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Не удалось выполнить AI-диагностику",
+      });
+    }
+  };
 
   const carServices = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
   const intelligence = computeGarageIntelligence({
@@ -93,10 +122,22 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         </div>
 
         {/* 2. TAB TOGGLE */}
-        <div className="flex p-1 bg-neutral-900 rounded-2xl border border-neutral-800 text-xs font-bold">
+        <div className="flex p-1 bg-neutral-900 rounded-2xl border border-neutral-800 text-[11px] font-bold">
           <button
+            type="button"
+            onClick={() => setActiveTab("ai_manual")}
+            className={`flex-1 py-2 px-1.5 rounded-xl transition cursor-pointer ${
+              activeTab === "ai_manual"
+                ? "bg-brand-strong text-white shadow-sm"
+                : "text-neutral-400 hover:text-white"
+            }`}
+          >
+            AI и Мануал
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab("patterns")}
-            className={`flex-1 py-2 rounded-xl transition cursor-pointer ${
+            className={`flex-1 py-2 px-1.5 rounded-xl transition cursor-pointer ${
               activeTab === "patterns"
                 ? "bg-neutral-800 text-white shadow-sm"
                 : "text-neutral-400 hover:text-white"
@@ -105,28 +146,90 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
             Паттерны
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("causes")}
-            className={`flex-1 py-2 rounded-xl transition cursor-pointer ${
+            className={`flex-1 py-2 px-1.5 rounded-xl transition cursor-pointer ${
               activeTab === "causes"
                 ? "bg-neutral-800 text-white shadow-sm"
                 : "text-neutral-400 hover:text-white"
             }`}
           >
-            Причины & Риски
+            Причины
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab("evidence")}
-            className={`flex-1 py-2 rounded-xl transition cursor-pointer ${
+            className={`flex-1 py-2 px-1.5 rounded-xl transition cursor-pointer ${
               activeTab === "evidence"
                 ? "bg-neutral-800 text-white shadow-sm"
                 : "text-neutral-400 hover:text-white"
             }`}
           >
-            История / Evidence
+            История
           </button>
         </div>
 
         {/* TAB CONTENT */}
+        {activeTab === "ai_manual" && (
+          <div className="space-y-4">
+            <form onSubmit={handleRunSymptomDiagnosis} className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>AI-разбор симптомов и кодов OBD-II</span>
+              </div>
+              <textarea
+                rows={2}
+                value={symptomsInput}
+                onChange={(e) => setSymptomsInput(e.target.value)}
+                placeholder="Опишите симптом или код ошибки (например: вибрация на 80 км/ч или P0420)…"
+                className="w-full rounded-xl bg-neutral-950 border border-neutral-800 px-3 py-2 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-amber-500/60"
+              />
+              <button
+                type="submit"
+                disabled={diagState.loading || !symptomsInput.trim() || vehicle.id === "empty-garage"}
+                className="w-full py-2.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+              >
+                {diagState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                <span>{diagState.loading ? "Анализируем симптомы…" : "Проверить через AI-механика"}</span>
+              </button>
+              {diagState.error && (
+                <p className="text-xs text-red-400" role="alert">{diagState.error}</p>
+              )}
+              {diagState.data && (
+                <div className="pt-2 border-t border-neutral-800 space-y-2.5">
+                  <div className="text-xs font-bold text-white">{diagState.data.primaryDiagnosis}</div>
+                  <p className="text-xs text-neutral-300 leading-relaxed">{diagState.data.summary}</p>
+                  {(diagState.data.diagnosticSteps?.length ?? 0) > 0 && (
+                    <ul className="list-disc pl-4 space-y-1 text-[11px] text-neutral-300">
+                      {(diagState.data.diagnosticSteps ?? []).slice(0, 4).map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAddTask({
+                        vehicleId: vehicle.id,
+                        title: diagState.data!.primaryDiagnosis,
+                        description: diagState.data!.summary,
+                        severity: diagState.data!.urgency === "high" ? "urgent" : "soon",
+                        status: "open",
+                        createdDate: new Date().toISOString().slice(0, 10),
+                      })
+                    }
+                    className="w-full py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Добавить в список ремонта</span>
+                  </button>
+                </div>
+              )}
+            </form>
+
+            <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={serviceRecords} />
+          </div>
+        )}
         {activeTab === "patterns" && (
           <div className="space-y-3">
             {intelligence.overdueMaintenance.map((item) => (
