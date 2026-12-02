@@ -45,6 +45,15 @@ describe("AiDiagnosticsScreen", () => {
       possibleCauses: [],
       diagnosticSteps: ["Проверить люфт колеса на подъёмнике"],
       proTip: "Проверить оба передних колеса.",
+      knowledgeSources: [
+        {
+          evidenceType: "vehicle_document_excerpt",
+          title: "Передняя подвеска",
+          documentName: "Forester 2020 Manual",
+          locator: "Стр. 388",
+          applicability: "Subaru Forester (2020)",
+        },
+      ],
     });
     const onAddTask = vi.fn();
 
@@ -84,6 +93,7 @@ describe("AiDiagnosticsScreen", () => {
       }),
     );
     expect(container.textContent).toContain("Износ переднего ступичного подшипника");
+    expect(container.textContent).toContain("Forester 2020 Manual (Стр. 388)");
 
     const addTaskBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
       b.textContent?.includes("Добавить в список ремонта"),

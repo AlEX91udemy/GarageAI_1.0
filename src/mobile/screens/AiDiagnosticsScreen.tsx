@@ -206,6 +206,16 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                       ))}
                     </ul>
                   )}
+                  {(diagState.data.knowledgeSources?.length ?? 0) > 0 && (
+                    <div className="rounded-xl bg-neutral-950/70 border border-neutral-800 p-2 text-[10px] text-neutral-400 space-y-0.5">
+                      <div className="font-semibold text-neutral-300">Источники и мануал:</div>
+                      {(diagState.data.knowledgeSources ?? []).slice(0, 3).map((src, idx) => (
+                        <div key={idx}>
+                          • {src.documentName || src.title}{src.locator ? ` (${src.locator})` : ""}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
