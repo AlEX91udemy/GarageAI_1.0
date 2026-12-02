@@ -298,3 +298,50 @@ describe("NHTSA API clients", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/nhtsa/recalls?make=Toyota&model=Camry&year=2020", expect.anything());
   });
 });
+
+describe("fetchVehicleRecommendations allowlist", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("strips internal, visual, and PII fields like id, colorHex, drivingConditions, and vin", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ recommendations: [], sources: [] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchVehicleRecommendations({
+      id: "car-1",
+      make: "Nissan",
+      model: "X-Trail",
+      year: 2008,
+      engine: "2.0 MR20DE",
+      transmission: "CVT",
+      driveType: "4WD",
+      fuelType: "Бензин",
+      drivingConditions: "severe",
+      colorHex: "#000000",
+      bodyType: "suv",
+      lastMileageUpdate: "01.12.2026",
+      vin: "JN1TBNT31U0048123",
+      currentMileage: 206000,
+    });
+
+    const url = String(fetchMock.mock.calls[0]?.[0] || "");
+    const parsedUrl = new URL(url, "http://localhost");
+    const sentVehicle = JSON.parse(parsedUrl.searchParams.get("vehicle") || "{}");
+    expect(sentVehicle).toEqual({
+      make: "Nissan",
+      model: "X-Trail",
+      engine: "2.0 MR20DE",
+      transmission: "CVT",
+      driveType: "4WD",
+      fuelType: "Бензин",
+      year: 2008,
+      currentMileage: 206000,
+    });
+    expect(sentVehicle.id).toBeUndefined();
+    expect(sentVehicle.drivingConditions).toBeUndefined();
+    expect(sentVehicle.vin).toBeUndefined();
+  });
+});

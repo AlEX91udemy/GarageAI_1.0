@@ -151,6 +151,14 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
     setScanResult(null);
 
     try {
+      if (fallbackResult && imageToScan.startsWith("data:image/svg+xml")) {
+        setScanResult({ ...fallbackResult, recommendations: [] });
+        void fetchVehicleRecommendations(vehicle).then((recommendations) => {
+          setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
+        }).catch(() => undefined);
+        return;
+      }
+
       let detectedMime = "image/jpeg";
       if (imageToScan.startsWith("data:")) {
         const match = imageToScan.match(/^data:([^;]+);/);

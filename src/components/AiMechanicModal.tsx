@@ -108,13 +108,13 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
       });
 
       if (!response.ok) {
-        throw new Error("Не удалось связаться с сервером AI.");
+        const err = await response.json().catch(() => ({}));
+        throw new Error((err && typeof err.error === "string" && err.error) || "Не удалось связаться с сервером AI.");
       }
 
       const data = await response.json();
       setDiagnosticResult(data);
     } catch (err: any) {
-      console.error(err);
       setErrorMsg(err instanceof Error ? err.message : "Не удалось получить диагностику. Проверьте подключение к серверу.");
     } finally {
       setIsLoading(false);

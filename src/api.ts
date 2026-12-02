@@ -305,8 +305,16 @@ export interface VehicleRecommendationResponse {
 }
 
 export async function fetchVehicleRecommendations(vehicle: Partial<Vehicle>, query = ""): Promise<VehicleRecommendationResponse> {
-  // Recommendations only need technical context. Do not put VIN, plate or images in a URL.
-  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = vehicle;
+  // Recommendations only need allowed technical fields; omit internal, visual, and PII keys.
+  const technicalVehicle: Record<string, unknown> = {};
+  for (const key of ["make", "model", "generation", "market", "engine", "transmission", "driveType", "fuelType"] as const) {
+    const val = vehicle[key];
+    if (typeof val === "string" && val.trim()) technicalVehicle[key] = val.trim();
+  }
+  if (typeof vehicle.year === "number" && Number.isInteger(vehicle.year)) technicalVehicle.year = vehicle.year;
+  if (typeof vehicle.currentMileage === "number" && Number.isInteger(vehicle.currentMileage) && vehicle.currentMileage >= 0) {
+    technicalVehicle.currentMileage = vehicle.currentMileage;
+  }
   const params = new URLSearchParams({ vehicle: JSON.stringify(technicalVehicle) });
   if (query.trim()) params.set("q", query.trim());
   const res = await authenticatedFetch("/api/knowledge/recommendations?" + params.toString());

@@ -700,7 +700,9 @@ export default function App() {
   // Quick update vehicle driving conditions
   const handleUpdateDrivingConditions = (vehicleId: string, drivingConditions: "normal" | "severe") => {
     setVehicles((prev) => prev.map((v) => (v.id === vehicleId ? { ...v, drivingConditions } : v)));
-    apiUpdateVehicle(vehicleId, { drivingConditions }).catch(handleMutationError);
+    if (hasGarageAccess && cacheOwnerRef.current !== "guest") {
+      apiUpdateVehicle(vehicleId, { drivingConditions }).catch(handleMutationError);
+    }
   };
 
   const handleLoadDemoGarage = () => {
