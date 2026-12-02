@@ -12,6 +12,7 @@ This repository is the GarageAI production web application. Work from this repos
 ## Before changing code
 
 - Read the relevant source and tests first.
+- **Design lock (mandatory):** NEVER modify visual UI design, styling, CSS rules (`src/index.css`), colors, backgrounds, typography weights/sizes, hover/shadow effects, or component layouts without the user's explicit, direct consent for those specific visual changes. Functional edits must preserve existing appearance as-is; if any design change seems helpful, ask the user first and wait for approval.
 - Keep guest/local mode separate from authenticated per-user garages.
 - Preserve tenant scoping, CSRF checks, rate limits, size limits, and production fail-closed storage guards.
 - Never log API keys, session material, VINs, license plates, email codes, or garage payloads.
