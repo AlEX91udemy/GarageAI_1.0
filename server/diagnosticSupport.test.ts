@@ -15,7 +15,7 @@ describe("diagnosticSupport OBD-II and fallback", () => {
   });
 
   it("resolves known codes, cylinder-specific misfires, and generic group fallbacks", () => {
-    const resolved = lookupObdCodes(["P0420", "P0302", "P0741", "B1450"]);
+    const resolved = lookupObdCodes(["P0420", "P0302", "P0741", "B1450", "P0016", "P0335", "P0442", "P2135"]);
     expect(resolved[0].system).toContain("Катализатор");
     expect(resolved[0].urgency).toBe("low");
 
@@ -27,6 +27,15 @@ describe("diagnosticSupport OBD-II and fallback", () => {
 
     expect(resolved[3].code).toBe("B1450");
     expect(resolved[3].system).toContain("Кузовная электроника");
+
+    expect(resolved[4].system).toContain("ГРМ");
+    expect(resolved[4].urgency).toBe("high");
+    expect(resolved[5].system).toContain("ДПКВ");
+    expect(resolved[5].urgency).toBe("high");
+    expect(resolved[6].system).toContain("EVAP");
+    expect(resolved[6].urgency).toBe("low");
+    expect(resolved[7].system).toContain("дроссель");
+    expect(resolved[7].urgency).toBe("high");
   });
 
   it("builds a safe structured fallback response grounded in OBD codes and uploaded manuals", () => {

@@ -25,6 +25,7 @@ interface AiDiagnosticsScreenProps {
   onBack: () => void;
   onAddTask: (task: any) => void;
   onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
 }
 
 export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
@@ -36,6 +37,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
   onBack,
   onAddTask,
   onUpdateDrivingConditions,
+  allowServerManuals = true,
 }) => {
   const [activeTab, setActiveTab] = useState<"ai_manual" | "patterns" | "causes" | "evidence">("ai_manual");
   const [symptomsInput, setSymptomsInput] = useState("");
@@ -330,7 +332,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
               )}
             </form>
 
-            <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={serviceRecords} onUpdateDrivingConditions={onUpdateDrivingConditions} />
+            <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={serviceRecords} onUpdateDrivingConditions={onUpdateDrivingConditions} allowServerManuals={allowServerManuals} />
           </div>
         )}
         {activeTab === "patterns" && (

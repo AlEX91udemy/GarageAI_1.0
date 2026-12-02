@@ -91,6 +91,7 @@ interface MobileAppProps {
   onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
   onUpdateVehicleColor?: (vehicleId: string, color: string) => void;
   onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
   onLogout?: () => void;
@@ -135,6 +136,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onApplyVinToVehicle,
   onUpdateVehicleColor,
   onUpdateDrivingConditions,
+  allowServerManuals = true,
   onAuthSuccess,
   syncStatus = "loading",
   onLogout,
@@ -517,6 +519,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onUpdateDrivingConditions={(conditions) => {
               onUpdateDrivingConditions?.(currentVehicle.id, conditions);
             }}
+            allowServerManuals={allowServerManuals}
           />
         );
 
@@ -620,6 +623,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onUpdateDrivingConditions={(conditions) => {
               onUpdateDrivingConditions?.(currentVehicle.id, conditions);
             }}
+            allowServerManuals={allowServerManuals}
           />
         );
 

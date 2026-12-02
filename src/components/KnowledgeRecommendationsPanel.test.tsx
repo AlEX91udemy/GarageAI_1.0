@@ -244,5 +244,31 @@ describe("KnowledgeRecommendationsPanel", () => {
     expect(chunksSpy).toHaveBeenCalledWith("man_archive_1", "", 6);
     expect(container.textContent).toContain("Стр. 318");
     expect(container.textContent).toContain("Nissan NS-3");
+
+    const askChunkBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
+      b.textContent?.includes("Спросить по фрагменту"),
+    );
+    expect(askChunkBtn).toBeDefined();
+    act(() => {
+      askChunkBtn!.click();
+    });
+    expect(input!.value).toContain("стр. 318");
+  });
+
+  it("skips server manual fetches in guest mode when allowServerManuals=false", async () => {
+    vi.spyOn(api, "fetchVehicleRecommendations").mockResolvedValue({ recommendations: [], sources: [] });
+    const manualsSpy = vi.spyOn(api, "fetchIngestedManuals").mockResolvedValue([]);
+
+    await act(async () => {
+      root.render(
+        <KnowledgeRecommendationsPanel
+          vehicle={mockVehicle}
+          allowServerManuals={false}
+        />,
+      );
+    });
+
+    expect(manualsSpy).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Войдите в аккаунт для сохранения своих PDF");
   });
 });

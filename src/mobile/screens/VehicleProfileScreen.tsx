@@ -65,6 +65,7 @@ interface VehicleProfileScreenProps {
   onSelectRecord?: (record: ServiceRecord) => void;
   onAddServiceRecord?: () => void;
   onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
 }
 
 export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
@@ -89,6 +90,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   onSelectRecord,
   onAddServiceRecord,
   onUpdateDrivingConditions,
+  allowServerManuals = true,
 }) => {
   const isDark = themeMode === "dark";
   const [activeTab, setActiveTab] = useState<"overview" | "works" | "expenses" | "fuel" | "documents">(initialTab);
@@ -656,7 +658,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
             )}
           </div>
 
-          <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={carServices} onUpdateDrivingConditions={onUpdateDrivingConditions} />
+          <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={carServices} onUpdateDrivingConditions={onUpdateDrivingConditions} allowServerManuals={allowServerManuals} />
         </div>
       )}
 

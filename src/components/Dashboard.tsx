@@ -41,6 +41,7 @@ interface DashboardProps {
   /** Показывать блок «Гараж: склад запчастей и To-Fix» (в мобильной версии его нет) */
   showGarageBoard?: boolean;
   onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -59,6 +60,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenServiceBook,
   showGarageBoard = true,
   onUpdateDrivingConditions,
+  allowServerManuals = true,
 }) => {
   // Collapsible section visibility states
   const [isKilvoCollapsed, setIsKilvoCollapsed] = useState(false);
@@ -285,7 +287,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </button>
       </div>
 
-      <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={currentVehicleRecords} onUpdateDrivingConditions={onUpdateDrivingConditions} />
+      <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={currentVehicleRecords} onUpdateDrivingConditions={onUpdateDrivingConditions} allowServerManuals={allowServerManuals} />
 
       {/* AI Quick Receipt Scanner Banner (OCR) */}
       <div className="bg-gradient-to-r from-neutral-900 via-neutral-850 to-neutral-900 text-white p-4 sm:p-5 rounded-3xl border border-neutral-800 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

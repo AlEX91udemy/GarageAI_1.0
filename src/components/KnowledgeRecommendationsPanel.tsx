@@ -21,6 +21,7 @@ interface KnowledgeRecommendationsPanelProps {
   vehicle: Vehicle;
   serviceRecords?: ServiceRecord[];
   onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
 }
 
 const riskLabel: Record<VehicleRecommendationResponse["recommendations"][number]["risk"], string> = {
@@ -43,7 +44,7 @@ const confidenceLabel: Record<VehicleRecommendationResponse["recommendations"][n
   low: "Требует проверки по руководству",
 };
 
-export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle, serviceRecords = [], onUpdateDrivingConditions }) => {
+export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPanelProps> = ({ vehicle, serviceRecords = [], onUpdateDrivingConditions, allowServerManuals = true }) => {
   const [state, setState] = useState<{ loading: boolean; data: VehicleRecommendationResponse | null; error: string | null }>({ loading: true, data: null, error: null });
   const [refreshState, setRefreshState] = useState<{ loading: boolean; message: string | null }>({ loading: false, message: null });
   const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">(vehicle.drivingConditions === "severe" ? "severe" : "normal");
@@ -56,6 +57,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   const [chunkSearchQuery, setChunkSearchQuery] = useState("");
   const [chunksState, setChunksState] = useState<{ loading: boolean; items: ManualChunkPreview[]; error: string | null }>({ loading: false, items: [], error: null });
   const manualFileInputRef = useRef<HTMLInputElement | null>(null);
+  const questionInputRef = useRef<HTMLInputElement | null>(null);
   const hasVehicle = vehicle.id !== "empty-garage";
 
   useEffect(() => {
@@ -184,11 +186,15 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
     fetchVehicleRecommendations(vehicle)
       .then((data) => { if (!cancelled) setState({ loading: false, data, error: null }); })
       .catch((error) => { if (!cancelled) setState({ loading: false, data: null, error: error instanceof Error ? error.message : "Рекомендации временно недоступны" }); });
-    fetchIngestedManuals(vehicle.make, vehicle.model)
-      .then((items) => { if (!cancelled) setUploadedManuals(items); })
-      .catch(() => { if (!cancelled) setUploadedManuals([]); });
+    if (allowServerManuals) {
+      fetchIngestedManuals(vehicle.make, vehicle.model)
+        .then((items) => { if (!cancelled) setUploadedManuals(items); })
+        .catch(() => { if (!cancelled) setUploadedManuals([]); });
+    } else {
+      setUploadedManuals([]);
+    }
     return () => { cancelled = true; };
-  }, [hasVehicle, vehicle.id, vehicle.make, vehicle.model, vehicle.generation, vehicle.market, vehicle.year, vehicle.engine, vehicle.transmission, vehicle.fuelType, vehicle.currentMileage]);
+  }, [hasVehicle, allowServerManuals, vehicle.id, vehicle.make, vehicle.model, vehicle.generation, vehicle.market, vehicle.year, vehicle.engine, vehicle.transmission, vehicle.fuelType, vehicle.currentMileage]);
 
   const handleRefreshSources = async () => {
     setRefreshState({ loading: true, message: null });
@@ -246,6 +252,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
+                ref={questionInputRef}
                 type="text"
                 value={manualQuestion}
                 onChange={(e) => setManualQuestion(e.target.value)}
@@ -271,14 +278,18 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
               />
               <button
                 type="button"
-                disabled={uploadState.loading}
+                disabled={uploadState.loading || !allowServerManuals}
                 onClick={() => manualFileInputRef.current?.click()}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:border-brand-strong hover:text-brand-strong disabled:opacity-60 cursor-pointer dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-200"
               >
                 {uploadState.loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
                 <span>{uploadState.loading ? "Индексация PDF…" : "Загрузить свой PDF-мануал"}</span>
               </button>
-              {uploadedManuals.length > 0 && (
+              {!allowServerManuals ? (
+                <span className="text-[10px] text-neutral-500 dark:text-slate-400">
+                  Войдите в аккаунт для сохранения своих PDF
+                </span>
+              ) : uploadedManuals.length > 0 && (
                 <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                   В базе для авто: {uploadedManuals.length} PDF
                 </span>
@@ -367,8 +378,20 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                       <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                         {chunksState.items.map((chunk) => (
                           <div key={chunk.id} className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-2 text-[11px] dark:border-[#243044] dark:bg-[#0d131d]">
-                            <div className="font-semibold text-neutral-800 dark:text-slate-200">
-                              Стр. {chunk.pageNumber}{chunk.sectionTitle ? ` · ${chunk.sectionTitle}` : ""}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-neutral-800 dark:text-slate-200">
+                                Стр. {chunk.pageNumber}{chunk.sectionTitle ? ` · ${chunk.sectionTitle}` : ""}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setManualQuestion(`Разбери пункт со стр. ${chunk.pageNumber}: ${chunk.content.slice(0, 120)}`);
+                                  questionInputRef.current?.focus();
+                                }}
+                                className="text-[10px] font-semibold text-brand-strong hover:underline cursor-pointer shrink-0"
+                              >
+                                Спросить по фрагменту
+                              </button>
                             </div>
                             <p className="mt-0.5 text-neutral-600 dark:text-slate-400 line-clamp-3">{chunk.content}</p>
                           </div>

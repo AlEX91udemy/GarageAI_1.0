@@ -1123,6 +1123,7 @@ export default function App() {
           onUpdateVehicleColor={handleUpdateVehicleColor}
           onUpdateVehicleModel3d={handleUpdateVehicleModel3d}
           onUpdateDrivingConditions={handleUpdateDrivingConditions}
+          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
           onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onSaveOemScheduleItems={handleSaveOemScheduleItems}
@@ -1249,6 +1250,7 @@ export default function App() {
           }}
           onUpdateVehicleColor={(_vehicleId, color) => handleUpdateVehicleColor(color)}
           onUpdateDrivingConditions={handleUpdateDrivingConditions}
+          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
@@ -1598,6 +1600,7 @@ export default function App() {
               onOpenInventoryToFix={() => setActiveView("garage_inventory")}
               onOpenServiceBook={handleOpenServiceBook}
               onUpdateDrivingConditions={(conditions) => handleUpdateDrivingConditions(currentVehicle.id, conditions)}
+              allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
             />
           )}
 

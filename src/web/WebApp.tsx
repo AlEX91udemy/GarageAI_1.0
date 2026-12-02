@@ -73,6 +73,7 @@ export interface WebAppProps {
   onUpdateVehicleColor: (color: string) => void;
   onUpdateVehicleModel3d: (url: string) => void;
   onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
   onLoadDemoGarage?: () => void;
   onImportBackup: (jsonString: string) => void;
   onExportBackup: () => string;
@@ -120,6 +121,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onOpenBackup,
     onSwitchToMobile,
     onUpdateDrivingConditions,
+    allowServerManuals = true,
     onLoadDemoGarage,
     onLogout,
   } = props;
@@ -583,6 +585,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             onOpenInventoryToFix={onOpenReminders}
             onOpenServiceBook={onOpenServiceBook}
             showGarageBoard={false}
+            allowServerManuals={allowServerManuals}
             onUpdateDrivingConditions={(conditions) => {
               onUpdateDrivingConditions?.(currentVehicle.id, conditions);
             }}
