@@ -1,5 +1,33 @@
 import { Vehicle, ServiceRecord } from "../types";
 
+export interface ServiceBookSummary {
+  records: ServiceRecord[];
+  totalSpent: number;
+  totalLabor: number;
+  totalParts: number;
+}
+
+/** Filters records for a single vehicle, sorts by date, and computes cost totals. */
+export function summarizeVehicleServiceBook(
+  vehicleId: string,
+  records: ServiceRecord[],
+  order: "asc" | "desc" = "asc"
+): ServiceBookSummary {
+  const dir = order === "asc" ? 1 : -1;
+  const filtered = records
+    .filter((r) => r.vehicleId === vehicleId)
+    .sort((a, b) => (new Date(a.date).getTime() - new Date(b.date).getTime()) * dir);
+
+  const totalSpent = filtered.reduce((sum, r) => sum + (Number(r.totalCost) || 0), 0);
+  const totalLabor = filtered.reduce((sum, r) => sum + (Number(r.laborCost) || 0), 0);
+  return {
+    records: filtered,
+    totalSpent,
+    totalLabor,
+    totalParts: totalSpent - totalLabor,
+  };
+}
+
 /**
  * Generates an official, print-ready HTML document for the vehicle service book.
  * Can be printed directly to PDF via the browser's print engine or saved as an offline document.
@@ -8,13 +36,12 @@ export function generateServiceBookHtml(
   vehicle: Vehicle,
   records: ServiceRecord[]
 ): string {
-  const vehicleRecords = [...records]
-    .filter((r) => r.vehicleId === vehicle.id)
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-  const totalSpent = vehicleRecords.reduce((sum, r) => sum + r.totalCost, 0);
-  const totalLabor = vehicleRecords.reduce((sum, r) => sum + r.laborCost, 0);
-  const totalParts = totalSpent - totalLabor;
+  const {
+    records: vehicleRecords,
+    totalSpent,
+    totalLabor,
+    totalParts,
+  } = summarizeVehicleServiceBook(vehicle.id, records, "asc");
 
   const todayStr = new Date().toLocaleDateString("ru-RU", {
     day: "numeric",
@@ -482,11 +509,11 @@ export function buildServiceBookShareText(
   vehicle: Vehicle,
   records: ServiceRecord[]
 ): string {
-  const vehicleRecords = [...records]
-    .filter((r) => r.vehicleId === vehicle.id)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-  const totalSpent = vehicleRecords.reduce((sum, r) => sum + (Number(r.totalCost) || 0), 0);
+  const { records: vehicleRecords, totalSpent } = summarizeVehicleServiceBook(
+    vehicle.id,
+    records,
+    "desc"
+  );
   const header = `Сервисная книжка: ${vehicle.make} ${vehicle.model} (${vehicle.year}) • Пробег ${vehicle.currentMileage.toLocaleString("ru-RU")} км`;
   const summary = `Записей обслуживания: ${vehicleRecords.length} | Подтверждённые вложения: ${totalSpent.toLocaleString("ru-RU")} ₽`;
 

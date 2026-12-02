@@ -340,6 +340,9 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
   const [fuelType, setFuelType] = useState(mode === "add" ? "Бензин (АИ-95)" : (currentVehicle?.fuelType || "Бензин (АИ-95)"));
   const [transmission, setTransmission] = useState(mode === "add" ? "Автомат / Вариатор" : (currentVehicle?.transmission || "Автомат / Вариатор"));
   const [driveType, setDriveType] = useState(mode === "add" ? "Полный привод" : (currentVehicle?.driveType || "Передний привод"));
+  const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">(
+    mode === "add" ? "normal" : (currentVehicle?.drivingConditions === "severe" ? "severe" : "normal")
+  );
   const matchedGeneration = findGeneration(make, model, generation);
   const transmissionOptions = uniqueOptions(transmission, matchedGeneration?.transmissionSuggestions, [
     "АКПП",
@@ -489,6 +492,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     fuelType,
     transmission,
     driveType,
+    drivingConditions,
     currentMileage: Number(mileage) || 0,
     lastMileageUpdate: "сегодня",
     colorHex,
@@ -520,6 +524,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     setFuelType("Бензин (АИ-95)");
     setTransmission("Автомат / Вариатор");
     setDriveType("Полный привод");
+    setDrivingConditions("normal");
     setMileage(20000);
     setLicensePlate("");
     setVin("");
@@ -543,6 +548,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         fuelType: fuelType.trim(),
         transmission: transmission.trim(),
         driveType: driveType.trim(),
+        drivingConditions,
         currentMileage: Number(mileage),
         colorHex: currentVehicle.colorHex || STANDARD_VEHICLE_COLOR,
         licensePlate: currentVehicle?.licensePlate, // Locked upon creation
@@ -565,6 +571,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         fuelType: fuelType.trim(),
         transmission: transmission.trim() || "АКПП",
         driveType: driveType.trim(),
+        drivingConditions,
         currentMileage: Number(mileage) || 0,
         colorHex,
         licensePlate: licensePlate.trim() || undefined,
@@ -630,6 +637,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   setFuelType(currentVehicle.fuelType || "Бензин (АИ-95)");
                   setTransmission(currentVehicle.transmission || "Автомат / Вариатор");
                   setDriveType(currentVehicle.driveType || "Передний привод");
+                  setDrivingConditions(currentVehicle.drivingConditions === "severe" ? "severe" : "normal");
                   setMileage(currentVehicle.currentMileage || 0);
                   setLicensePlate(currentVehicle.licensePlate || "");
                   setVin(currentVehicle.vin || "");
@@ -973,6 +981,39 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-neutral-400">км</span>
               </div>
+            </div>
+          </div>
+
+          {/* Row 6: Driving conditions */}
+          <div style={{ order: 4 }}>
+            <label className="block font-semibold text-neutral-700 mb-1">
+              Условия эксплуатации (для расчёта интервалов ТО)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={drivingConditions === "normal"}
+                onClick={() => setDrivingConditions("normal")}
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                  drivingConditions === "normal"
+                    ? "bg-neutral-900 text-white border-neutral-900"
+                    : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                }`}
+              >
+                Обычные
+              </button>
+              <button
+                type="button"
+                aria-pressed={drivingConditions === "severe"}
+                onClick={() => setDrivingConditions("severe")}
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                  drivingConditions === "severe"
+                    ? "bg-brand-strong text-white border-brand-strong"
+                    : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                }`}
+              >
+                Тяжёлые (пробки, зима)
+              </button>
             </div>
           </div>
 
