@@ -170,13 +170,13 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         </div>
 
         {/* 2 Tabs: Сводка расходов vs Дневник заправок */}
-        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/70 dark:bg-[#1c2637] rounded-2xl border border-neutral-200 dark:border-[#243044]">
+        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/85 dark:bg-[#1c2637] rounded-2xl border border-neutral-300/70 dark:border-[#243044] shadow-inner">
           <button
             onClick={() => setActiveTab("summary")}
             className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === "summary"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <PieChart className="w-3.5 h-3.5" />
@@ -187,8 +187,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
             onClick={() => setActiveTab("fuel_log")}
             className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === "fuel_log"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <Fuel className="w-3.5 h-3.5" />
@@ -202,7 +202,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         {activeTab === "summary" && (
           <div className="space-y-3.5">
             {/* Interactive category chart */}
-            <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 space-y-3 shadow-xs">
+            <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 space-y-3 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-bold text-neutral-700 uppercase tracking-wider">Структура расходов</h3>
@@ -289,47 +289,47 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
             {/* Viral Ownership Summary Card */}
             <div
               id="ownership-summary-card"
-              className="p-4 rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#17202e] to-[#1e1b24] text-white border border-slate-700/70 shadow-lg space-y-3"
+              className="p-4 rounded-3xl bg-gradient-to-br from-white via-[#F8FAFC] to-[#FEF2F2] dark:from-[#0f172a] dark:via-[#17202e] dark:to-[#1e1b24] text-neutral-900 dark:text-white border border-neutral-200/90 dark:border-slate-700/70 shadow-md space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-brand-strong dark:text-amber-400 flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     <span>Итоги владения авто</span>
                   </div>
-                  <h3 className="text-sm font-black mt-0.5 leading-snug">
+                  <h3 className="text-sm font-black mt-0.5 leading-snug text-neutral-900 dark:text-white">
                     Сколько реально обходится {vehicle.make} {vehicle.model}
                   </h3>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-brand-strong/90 text-white font-mono text-[10px] font-bold shrink-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-strong text-white font-mono text-[10px] font-bold shrink-0 shadow-sm shadow-brand-strong/25">
                   {ownershipSummary.costPerKm.toFixed(2)} ₽/{distanceUnitLabel()}
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">Всего</div>
-                  <div className="text-xs font-black font-mono mt-0.5 text-emerald-400">
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">Всего</div>
+                  <div className="text-xs font-black font-mono mt-0.5 text-emerald-600 dark:text-emerald-400">
                     {formatGarageCurrency(ownershipSummary.grandTotal)}
                   </div>
                 </div>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">За 1 000 км</div>
-                  <div className="text-xs font-black font-mono mt-0.5 text-white">
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">За 1 000 км</div>
+                  <div className="text-xs font-black font-mono mt-0.5 text-neutral-900 dark:text-white">
                     {formatGarageCurrency(ownershipSummary.costPer1000Km)}
                   </div>
                 </div>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">Главная статья</div>
-                  <div className="text-[11px] font-bold mt-0.5 text-amber-300 truncate">
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">Главная статья</div>
+                  <div className="text-[11px] font-bold mt-0.5 text-amber-700 dark:text-amber-300 truncate">
                     {ownershipSummary.topCategoryLabel}
                   </div>
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-300 flex items-center justify-between border-t border-white/10 pt-2">
+              <div className="text-[11px] text-neutral-600 dark:text-slate-300 flex items-center justify-between border-t border-neutral-200/80 dark:border-white/10 pt-2">
                 <span>Окно пробега: {formatDistance(ownershipSummary.trackedMileage)}</span>
-                <span className="font-mono">
+                <span className="font-mono font-medium">
                   {ownershipSummary.fuelCount} АЗС • {ownershipSummary.serviceCount} СТО
                 </span>
               </div>
@@ -342,9 +342,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   setCopiedOwnership(true);
                   setTimeout(() => setCopiedOwnership(false), 3000);
                 }}
-                className="w-full py-2.5 px-3 rounded-xl bg-white text-neutral-900 hover:bg-neutral-100 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-98"
+                className="w-full py-2.5 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md shadow-brand-strong/20 active:scale-98"
               >
-                {copiedOwnership ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedOwnership ? <Check className="w-3.5 h-3.5 text-white dark:text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedOwnership ? "Карточка скопирована для соцсетей!" : "Поделиться итогами (TikTok / Telegram)"}</span>
               </button>
             </div>

@@ -145,10 +145,10 @@ body {
   background-color: var(--app-subcard) !important;
 }
 
-.dark .bg-neutral-100,
-.dark .bg-slate-100,
-.dark .bg-gray-100 {
-  background-color: var(--app-card) !important;
+.dark .bg-neutral-100:not([class*="dark:bg-"]),
+.dark .bg-slate-100:not([class*="dark:bg-"]),
+.dark .bg-gray-100:not([class*="dark:bg-"]) {
+  background-color: #243044 !important;
 }
 
 .dark .bg-neutral-900,
@@ -595,54 +595,12 @@ input::placeholder, textarea::placeholder { color: var(--app-text-muted); opacit
 .app-navigation button { white-space: nowrap; }
 .app-navigation button[aria-current="page"] { border-bottom: 2px solid var(--app-accent); }
 .app-main { padding-top: 24px; }
-/* Keep application typography on a readable, role-based scale. */
+.garage-mobile .app-main { padding-top: 0; }
+/* Keep micro-caption sizes readable while preserving button, card, and depth styling. */
 .app-main :where([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"]) {
   font-size: var(--type-size-caption);
   line-height: var(--type-leading-tight);
 }
-.app-main .text-xs { font-size: var(--type-size-caption); line-height: var(--type-leading-tight); }
-.app-main .text-sm { font-size: var(--type-size-body); line-height: var(--type-leading-body); }
-.app-main .text-base { font-size: var(--type-size-body-lg); line-height: var(--type-leading-body); }
-.app-main .text-lg { font-size: var(--type-size-subtitle); line-height: var(--type-leading-tight); }
-.app-main .text-xl { font-size: var(--type-size-title); line-height: var(--type-leading-tight); }
-.app-main .text-2xl { font-size: 1.5rem; line-height: var(--type-leading-tight); }
-.app-main .text-3xl { font-size: 1.875rem; line-height: 1.2; }
-.app-main :where(.font-black, .font-extrabold) { font-weight: var(--type-weight-bold); }
-.app-main .font-bold { font-weight: var(--type-weight-semibold); }
-.app-main .font-semibold { font-weight: var(--type-weight-semibold); }
-.app-main .font-medium { font-weight: var(--type-weight-medium); }
-.app-main .font-normal { font-weight: var(--type-weight-regular); }
-.app-main :where(.bg-white, [class~="bg-white/90"], [class~="bg-white/80"]) {
-  background-color: var(--app-card) !important;
-}
-.app-main .bg-neutral-50,
-.app-main .bg-slate-50,
-.app-main .bg-gray-50 { background-color: var(--app-subcard) !important; }
-.app-main .bg-neutral-100,
-.app-main .bg-slate-100,
-.app-main .bg-gray-100 { background-color: var(--app-card) !important; }
-.app-main .border-neutral-200,
-.app-main .border-neutral-300,
-.app-main .border-slate-200 { border-color: var(--app-border) !important; }
-.app-main .text-neutral-900,
-.app-main .text-slate-900,
-.app-main .text-neutral-800,
-.app-main .text-slate-800 { color: var(--app-text) !important; }
-.app-main .text-neutral-700,
-.app-main .text-slate-700 { color: var(--app-text-secondary) !important; }
-.app-main .text-neutral-500,
-.app-main .text-neutral-400,
-.app-main .text-slate-500,
-.app-main .text-slate-400 { color: var(--app-text-muted) !important; }
-.app-main .text-emerald-500,
-.app-main .text-emerald-600,
-.app-main .text-emerald-700 { color: var(--app-success) !important; }
-.app-main .text-amber-500,
-.app-main .text-amber-600,
-.app-main .text-amber-700 { color: var(--app-warning) !important; }
-.app-main .text-blue-500,
-.app-main .text-blue-600,
-.app-main .text-blue-700 { color: var(--app-info) !important; }
 .app-main,
 [role="dialog"] {
   font-family: var(--app-font-family);
@@ -651,17 +609,8 @@ input::placeholder, textarea::placeholder { color: var(--app-text-muted); opacit
   font-size: var(--type-size-caption);
   line-height: var(--type-leading-tight);
 }
-:where([role="dialog"]) .text-xs { font-size: var(--type-size-caption); line-height: var(--type-leading-tight); }
-:where([role="dialog"]) .text-sm { font-size: var(--type-size-body); line-height: var(--type-leading-body); }
-:where([role="dialog"]) .text-base { font-size: var(--type-size-body-lg); line-height: var(--type-leading-body); }
-:where([role="dialog"]) .text-lg { font-size: var(--type-size-subtitle); line-height: var(--type-leading-tight); }
-:where([role="dialog"]) :where(.font-black, .font-extrabold) { font-weight: var(--type-weight-bold); }
-:where([role="dialog"]) .font-bold { font-weight: var(--type-weight-semibold); }
-:where([role="dialog"]) .font-semibold { font-weight: var(--type-weight-semibold); }
-:where([role="dialog"]) .font-medium { font-weight: var(--type-weight-medium); }
-.vehicle-hero { background: var(--app-card) !important; border-color: var(--app-border); border-radius: 20px; box-shadow: none; padding: 20px; }
+.vehicle-hero { border-radius: 20px; padding: 20px; }
 .vehicle-hero h1 { font-weight: 700; font-size: clamp(24px, 3vw, 34px); }
-.vehicle-hero [class*="bg-gradient"] { background-image: none; }
 .vehicle-stage { border: 1px solid var(--app-border); border-radius: 16px; background: var(--app-subcard); overflow: hidden; }
 .vehicle-stage-toolbar { padding: 8px; display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--app-border); }
 .vehicle-stage-toolbar button, .stage-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
@@ -688,16 +637,7 @@ html.dark .vehicle-model-renderer { background: radial-gradient(circle at 50% 35
 .car-viewer .model-toolbar button:first-of-type { min-width: 0; }
 .car-viewer .text-white { color: #fff; }
 .car-viewer .model-error { position: absolute; top: 80px; left: 12px; right: 12px; z-index: 15; padding: 10px 12px; font-size: 12px; color: #FBBF24; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; }
-.dashboard-actions > button { min-height: 148px; border-radius: 14px; box-shadow: none; transform: none; }
-.dashboard-actions > button:first-child { background: #b91c1c; background-image: none; }
-.dashboard-actions > button:first-child .bg-white\/20 { background-color: rgb(255 255 255 / 15%) !important; }
-.dashboard-actions > button:first-child > .absolute { display: none; }
-.dashboard-actions > button:not(:first-child) { background: var(--app-card); }
-.dashboard-actions > button:hover { border-color: var(--app-accent); }
-.dashboard-actions .font-black { font-weight: 650; }
-.dashboard .uppercase { text-transform: none; letter-spacing: .02em; }
-.dashboard [class*="blur-"] { filter: none; }
-.dashboard .animate-pulse { animation: none; }
+.dashboard-actions > button { min-height: 148px; border-radius: 20px; }
 .app-main .bg-brand-strong, [role="dialog"] .bg-brand-strong { background-color: var(--app-accent); }
 .app-main .text-amber-500 { color: var(--app-warning); }
 .dark .app-main .text-amber-500 { color: var(--app-warning); }

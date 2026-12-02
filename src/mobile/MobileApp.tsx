@@ -908,17 +908,35 @@ export const MobileApp: React.FC<MobileAppProps> = ({
 
   return (
     <div
-      className={`garage-mobile h-[100dvh] w-full text-neutral-100 flex flex-col items-center justify-start p-0 overflow-hidden ${
-        isWeb ? "bg-[#0D131D]" : "bg-neutral-950 sm:py-6"
+      className={`garage-mobile h-[100dvh] w-full flex flex-col items-center justify-start p-0 overflow-hidden transition-colors ${
+        themeMode === "dark"
+          ? isWeb
+            ? "bg-[#0D131D] text-neutral-100"
+            : "bg-neutral-950 text-neutral-100 sm:py-6"
+          : isWeb
+          ? "bg-[#F4F5F8] text-neutral-900"
+          : "bg-[#E6EAF0] text-neutral-900 sm:py-6"
       }`}
     >
       {/* Top Floating Control Bar (Desktop/Preview mode toggle) */}
       {!isWeb && (
-      <header className="mobile-preview-controls w-full max-w-[430px] shrink-0 px-3 sm:px-4 py-2 flex items-center justify-between z-40 bg-neutral-900/90 backdrop-blur-md rounded-2xl mb-2 sm:mb-3 border border-neutral-800 text-xs shadow-xl">
+      <header
+        className={`mobile-preview-controls w-full max-w-[430px] shrink-0 px-3 sm:px-4 py-2 flex items-center justify-between z-40 backdrop-blur-md rounded-2xl mb-2 sm:mb-3 border text-xs transition-colors ${
+          themeMode === "dark"
+            ? "bg-neutral-900/90 border-neutral-800 text-white shadow-xl"
+            : "bg-white/95 border-neutral-200/90 text-neutral-900 shadow-lg shadow-slate-900/5"
+        }`}
+      >
         <div className="flex items-center gap-2">
           <img src="/garage-ai-mark.png" alt="GarageAI" className="w-6 h-6 rounded-lg object-contain" />
-          <span className="font-bold text-white tracking-tight text-xs">GarageAI</span>
-          <span className="text-[10px] font-mono text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded hidden xs:inline">
+          <span className={`font-bold tracking-tight text-xs ${themeMode === "dark" ? "text-white" : "text-neutral-900"}`}>GarageAI</span>
+          <span
+            className={`text-[10px] font-mono px-1.5 py-0.5 rounded hidden xs:inline ${
+              themeMode === "dark"
+                ? "text-neutral-400 bg-neutral-800"
+                : "text-neutral-600 bg-neutral-100 border border-neutral-200/80"
+            }`}
+          >
             iOS / Android
           </span>
         </div>
@@ -928,10 +946,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
           {onSwitchToWebView && (
             <button
               onClick={onSwitchToWebView}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer font-semibold text-[11px]"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl transition cursor-pointer font-semibold text-[11px] ${
+                themeMode === "dark"
+                  ? "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white"
+                  : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border border-neutral-200/80"
+              }`}
               title="Переключиться на Web-версию"
             >
-              <Monitor className="w-3.5 h-3.5 text-neutral-400" />
+              <Monitor className={`w-3.5 h-3.5 ${themeMode === "dark" ? "text-neutral-400" : "text-neutral-500"}`} />
               <span>Web</span>
             </button>
           )}
@@ -941,10 +963,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onClick={() =>
               setDeviceFrameMode(deviceFrameMode === "frame" ? "full" : "frame")
             }
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer font-semibold text-[11px]"
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl transition cursor-pointer font-semibold text-[11px] ${
+              themeMode === "dark"
+                ? "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white"
+                : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border border-neutral-200/80"
+            }`}
             title="Переключить рамку смартфона"
           >
-            <Smartphone className="w-3.5 h-3.5 text-neutral-400" />
+            <Smartphone className={`w-3.5 h-3.5 ${themeMode === "dark" ? "text-neutral-400" : "text-neutral-500"}`} />
             <span>{deviceFrameMode === "frame" ? "Без рамки" : "В рамке"}</span>
           </button>
         </div>
@@ -954,15 +980,17 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       {/* Main Mobile Device Container (Matches 360-430px mobile specs) */}
       <div
         data-theme-variant={themeMode === "dark" ? darkVariant : "light"}
-        className={`w-full mx-auto relative flex flex-1 min-h-0 flex-col justify-between overflow-hidden shadow-2xl transition-all ${
+        className={`w-full mx-auto relative flex flex-1 min-h-0 flex-col justify-between overflow-hidden transition-all ${
           isWeb ? "max-w-[820px]" : "max-w-[430px]"
         } ${
           themeMode === "dark"
-            ? "bg-[#0d131d] text-white"
-            : "bg-[#F4F5F8] text-[#0F172A]"
+            ? "bg-[#0d131d] text-white shadow-2xl"
+            : "bg-[#F4F5F8] text-[#0F172A] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)]"
         } ${
           !isWeb && deviceFrameMode === "frame"
-            ? "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-neutral-800 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-neutral-700"
+            ? themeMode === "dark"
+              ? "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-neutral-800 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-neutral-700"
+              : "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-slate-300/90 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-slate-300/70"
             : ""
         }`}
       >
