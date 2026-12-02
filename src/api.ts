@@ -702,13 +702,42 @@ export async function requestDocumentOcr(imageBase64: string, mimeType = "image/
   return data as { text: string; sources?: { vision: string | null; local: string; confidence: number }; preprocessing?: { variants: string[]; mimeType: string }; warning?: string | null };
 }
 
+export interface OemScheduleAiItem {
+  title: string;
+  category?: string;
+  intervalKm: number;
+  intervalMonths: number;
+  description?: string;
+  notes?: string;
+  oemPartHint?: string;
+}
+
+export interface OemScheduleAiResponse {
+  recommendationSummary?: string;
+  oilSpec?: string;
+  oilVolumeLiters?: number;
+  items: OemScheduleAiItem[];
+  criticalWeakPoints?: string[];
+  confidence?: "manual_grounded" | "ai_fallback";
+  knowledgeSources?: Array<{
+    evidenceType: "vehicle_document_excerpt" | "make_guidance" | "model_series_guidance" | "general_guidance";
+    title: string;
+    documentName?: string;
+    locator?: string;
+    sourceUrl?: string;
+    applicability: string;
+  }>;
+}
+
 export async function requestOemScheduleAi(payload: {
   make: string;
   model: string;
+  generation?: string;
   year: number;
   engine?: string;
   fuelType?: string;
-}): Promise<any> {
+  transmission?: string;
+}): Promise<OemScheduleAiResponse> {
   const res = await authenticatedFetch("/api/ai/oem-schedule", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -722,7 +751,7 @@ export async function requestOemScheduleAi(payload: {
   if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray((data as Record<string, unknown>).items)) {
     throw new Error("Сервис OEM-регламента вернул некорректный ответ");
   }
-  return data;
+  return data as OemScheduleAiResponse;
 }
 
 export interface ManualRecommendationsResponse {

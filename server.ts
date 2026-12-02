@@ -766,7 +766,24 @@ function normalizePartLookupResponse(value: unknown): {
   };
 }
 
+function mapManualChunksToKnowledgeSources(
+  chunks: Array<{ manualTitle: string; sectionTitle?: string | null; pageNumber: number }>,
+  applicability: string,
+) {
+  return chunks.map((chunk) => ({
+    evidenceType: "vehicle_document_excerpt" as const,
+    title: chunk.sectionTitle || chunk.manualTitle,
+    documentName: chunk.manualTitle,
+    locator: `Стр. ${chunk.pageNumber}`,
+    sourceUrl: undefined as string | undefined,
+    applicability,
+  }));
+}
+
 function normalizeOemScheduleResponse(value: unknown): {
+  recommendationSummary?: string;
+  oilSpec?: string;
+  oilVolumeLiters?: number;
   items: Array<{ title: string; category: string; intervalKm: number; intervalMonths: number; description: string; oemPartHint: string }>;
   criticalWeakPoints: string[];
 } | null {
@@ -797,7 +814,19 @@ function normalizeOemScheduleResponse(value: unknown): {
     .slice(0, 10)
     .map((item) => normalizePartLookupText(item, 300))
     .filter(Boolean);
-  return { items, criticalWeakPoints };
+  const recommendationSummary = normalizePartLookupText(source.recommendationSummary, 400) || undefined;
+  const oilSpec = normalizePartLookupText(source.oilSpec, 160) || undefined;
+  const rawVolume = Number(source.oilVolumeLiters);
+  const oilVolumeLiters = Number.isFinite(rawVolume) && rawVolume >= 0.5 && rawVolume <= 30
+    ? Math.round(rawVolume * 10) / 10
+    : undefined;
+  return {
+    ...(recommendationSummary ? { recommendationSummary } : {}),
+    ...(oilSpec ? { oilSpec } : {}),
+    ...(oilVolumeLiters !== undefined ? { oilVolumeLiters } : {}),
+    items,
+    criticalWeakPoints,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -3332,14 +3361,7 @@ app.post("/api/ai/diagnose", requireTextAiAccess, async (req, res) => {
       : [];
     const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
     const knowledgeSources = [
-      ...uploadedManualChunks.map((chunk) => ({
-        evidenceType: "vehicle_document_excerpt" as const,
-        title: chunk.sectionTitle || chunk.manualTitle,
-        documentName: chunk.manualTitle,
-        locator: `Стр. ${chunk.pageNumber}`,
-        sourceUrl: undefined,
-        applicability: `${vehicleMake} ${vehicleModel}`,
-      })),
+      ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
       ...recommendationContext.map((item) => ({
         evidenceType: item.evidenceType || "general_guidance",
         title: item.title,
@@ -3772,15 +3794,17 @@ app.post("/api/ai/scan-document", requireOcrAccess, async (req, res) => {
 // 3. OEM Factory Schedule Generator
 app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
   try {
-    const { make, model, year, engine, fuelType } = req.body;
+    const { make, model, generation, year, engine, fuelType, transmission } = req.body;
     const safeMake = normalizePartLookupText(make, 80);
     const safeModel = normalizePartLookupText(model, 120);
+    const safeGeneration = normalizePartLookupText(generation, 80);
     const numericYear = Number(year);
     if (!safeMake || !safeModel || !Number.isInteger(numericYear) || numericYear < 1900 || numericYear > 2100) {
       return res.status(400).json({ error: "Для OEM-регламента укажите марку, модель и корректный год выпуска." });
     }
     const safeEngine = normalizePartLookupText(engine, 120);
     const safeFuelType = normalizePartLookupText(fuelType, 40);
+    const safeTransmission = normalizePartLookupText(transmission, 80);
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const manualChunks = await searchScopedManualChunks({
       userId: currentUserId,
@@ -3788,7 +3812,8 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
       model: safeModel,
       year: numericYear,
       engine: safeEngine || undefined,
-      query: "регламент ТО интервал замена масло фильтр свечи жидкость",
+      transmission: safeTransmission || undefined,
+      query: safeGeneration ? `${safeGeneration} регламент ТО интервал замена масло фильтр свечи жидкость` : "регламент ТО интервал замена масло фильтр свечи жидкость",
       limit: 5,
     });
     const manualExcerptsText = manualChunks.length > 0
@@ -3797,10 +3822,10 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
 - Марка: ${safeMake}
-- Модель: ${safeModel}
+- Модель: ${safeModel}${safeGeneration ? `\n- Поколение: ${safeGeneration}` : ""}
 - Год выпуска: ${numericYear}
 - Двигатель / модификация: ${safeEngine || "Стандартный двигатель"}
-- Тип топлива: ${safeFuelType || "Бензин"}
+- Тип топлива: ${safeFuelType || "Бензин"}${safeTransmission ? `\n- КПП: ${safeTransmission}` : ""}
 ${manualExcerptsText}
 Опирайся на загруженную инструкцию владельца (если приведена выше) и официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) с адаптацией для умеренных условий эксплуатации.
 Сформируй JSON со следующими полями:
@@ -3830,7 +3855,11 @@ ${manualExcerptsText}
     if (!normalized) {
       return res.status(502).json({ error: "Сервис OEM-регламента вернул некорректный ответ." });
     }
-    res.json(normalized);
+    res.json({
+      ...normalized,
+      confidence: manualChunks.length > 0 ? "manual_grounded" : "ai_fallback",
+      knowledgeSources: mapManualChunksToKnowledgeSources(manualChunks, `${safeMake} ${safeModel}`),
+    });
   } catch (error: any) {
     console.error("OEM schedule error:", error);
     res.status(500).json({
