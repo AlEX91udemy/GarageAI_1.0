@@ -42,14 +42,14 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
   onAddProject,
 }) => {
   return (
-    <div className="flex flex-col w-full pb-8 text-white select-none">
+    <div className="flex flex-col w-full pb-8 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 flex items-center justify-between border-b border-neutral-800/80">
+      <div className="px-4 pt-4 pb-3 flex items-center justify-between bg-white/95 dark:bg-[#17202e]/95 border-b border-neutral-200/90 dark:border-[#243044] sticky top-0 z-20 shadow-xs">
         <div>
-          <h2 className="text-xl font-black text-white tracking-tight">
+          <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight">
             Тюнинг-проекты
           </h2>
-          <p className="text-xs text-neutral-400">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Доработки, этапы Stage и кастом {vehicle.make} {vehicle.model}
           </p>
         </div>
@@ -71,14 +71,14 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
             <div
               key={proj.id}
               onClick={() => onSelectProject?.(proj)}
-              className="p-4 rounded-3xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 transition active:scale-[0.99] cursor-pointer shadow-lg space-y-3"
+              className="p-4 rounded-3xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] hover:border-brand-border dark:hover:border-slate-600 transition active:scale-[0.99] cursor-pointer shadow-sm hover:shadow-md space-y-3"
             >
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-mono text-brand-on-dark font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand/10 border border-brand/20 inline-block mb-1">
+                  <span className="text-[10px] font-mono text-brand-strong dark:text-brand-on-dark font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft dark:bg-brand/10 border border-brand-border dark:border-brand/20 inline-block mb-1">
                     {proj.category}
                   </span>
-                  <h3 className="text-base font-black text-white tracking-tight">
+                  <h3 className="text-base font-black text-neutral-900 dark:text-white tracking-tight">
                     {proj.title}
                   </h3>
                 </div>
@@ -86,8 +86,8 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
                 <span
                   className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
                     isDone
-                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                      : "bg-blue-500/15 text-blue-400 border border-blue-500/30"
+                      ? "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30"
+                      : "bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30"
                   }`}
                 >
                   {isDone ? "ЗАВЕРШЕН" : proj.status === "planning" ? "ЗАПЛАНИРОВАН" : "В РАБОТЕ"}
@@ -96,13 +96,13 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
 
               {/* Progress bar */}
               <div className="space-y-1">
-                <div className="flex justify-between text-xs text-neutral-400">
+                <div className="flex justify-between text-xs text-neutral-500 dark:text-neutral-400">
                   <span>Прогресс</span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-bold text-neutral-900 dark:text-white">
                     {proj.progressPct}%
                   </span>
                 </div>
-                <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-neutral-200 dark:bg-[#0d131d] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-brand-strong to-emerald-500 rounded-full transition-all duration-500"
                     style={{ width: `${proj.progressPct}%` }}
@@ -111,15 +111,15 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
               </div>
 
               {/* Budget & Stages */}
-              <div className="flex items-center justify-between pt-2 border-t border-neutral-800/80 text-xs">
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-[#243044] text-xs">
                 <div>
-                  <div className="text-[10px] text-neutral-400">Бюджет проекта:</div>
-                  <div className="font-mono font-bold text-white mt-0.5">
+                  <div className="text-[10px] text-neutral-500 dark:text-neutral-400">Бюджет проекта:</div>
+                  <div className="font-mono font-bold text-neutral-900 dark:text-white mt-0.5">
                     {proj.spent.toLocaleString("ru-RU")} / {proj.budget.toLocaleString("ru-RU")} {CURRENCY_SYMBOLS[getGarageCurrency()]}
                   </div>
                 </div>
 
-                <div className="text-right flex items-center gap-1 text-brand-on-dark font-semibold">
+                <div className="text-right flex items-center gap-1 text-brand-strong dark:text-brand-on-dark font-semibold">
                   <span>{proj.completedStages}/{proj.stagesCount} этапов</span>
                   <ChevronRight className="w-4 h-4" />
                 </div>

@@ -200,7 +200,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           className="relative text-left p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#17202e] hover:bg-neutral-50 dark:hover:bg-[#1E293B] border border-neutral-200/80 dark:border-[#243044] text-neutral-900 dark:text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[150px] sm:min-h-[165px] group"
         >
           <div className="flex items-start justify-between w-full">
-            <div className="w-11 h-11 rounded-2xl bg-brand-soft dark:bg-brand/15 text-brand-strong dark:text-brand-on-dark border border-brand-border/50 dark:border-brand/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center group-hover:scale-110 transition-transform">
               <History className="w-5 h-5" />
             </div>
             <div className="flex items-center gap-1 text-xs font-semibold text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition">
@@ -218,7 +218,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <div className="mt-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
               <span>Всего в журнале:</span>
-              <span className="font-bold text-brand-strong dark:text-brand-on-dark bg-brand-soft dark:bg-brand/10 px-2 py-0.5 rounded-md">
+              <span className="font-bold text-neutral-800 dark:text-slate-200 bg-neutral-100 dark:bg-[#0d131d] border border-neutral-200/70 dark:border-[#243044] px-2 py-0.5 rounded-md">
                 {currentVehicleRecords.length} {currentVehicleRecords.length === 1 ? "запись" : "записей"}
               </span>
             </div>
@@ -231,10 +231,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           className="relative text-left p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#17202e] hover:bg-neutral-50 dark:hover:bg-[#1E293B] border border-neutral-200/80 dark:border-[#243044] text-neutral-900 dark:text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[150px] sm:min-h-[165px] group"
         >
           <div className="flex items-start justify-between w-full">
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center group-hover:scale-110 transition-transform">
               <Sparkles className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-500/20 border border-amber-300/50 dark:border-amber-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+            <span className="text-[10px] font-bold text-neutral-600 dark:text-slate-300 bg-neutral-100 dark:bg-[#0d131d] border border-neutral-200/80 dark:border-[#243044] px-2.5 py-0.5 rounded-full flex items-center gap-1">
               <span>Умный помощник</span>
             </span>
           </div>
@@ -248,7 +248,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <div className="mt-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
               <span>Учитывает историю авто:</span>
-              <span className="font-bold text-amber-600 dark:text-amber-400">
+              <span className="font-bold text-neutral-800 dark:text-slate-200">
                 По истории ТО
               </span>
             </div>
@@ -261,7 +261,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           className="relative text-left p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#17202e] hover:bg-neutral-50 dark:hover:bg-[#1E293B] border border-neutral-200/80 dark:border-[#243044] text-neutral-900 dark:text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between min-h-[150px] sm:min-h-[165px] group"
         >
           <div className="flex items-start justify-between w-full">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-11 h-11 rounded-2xl bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center group-hover:scale-110 transition-transform">
               <Wallet className="w-5 h-5" />
             </div>
             <div className="flex items-center gap-1 text-xs font-semibold text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition">
@@ -279,7 +279,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <div className="mt-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-[11px] font-mono">
               <span className="text-neutral-500 dark:text-neutral-400">{costPerKm} ₽ за 1 км</span>
-              <span className="font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md">
+              <span className="font-bold text-neutral-900 dark:text-white bg-neutral-100 dark:bg-[#0d131d] border border-neutral-200/70 dark:border-[#243044] px-2 py-0.5 rounded-md">
                 {totalExpenses.toLocaleString("ru-RU")} ₽ всего
               </span>
             </div>
@@ -290,19 +290,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={currentVehicleRecords} onUpdateDrivingConditions={onUpdateDrivingConditions} allowServerManuals={allowServerManuals} />
 
       {/* AI Quick Receipt Scanner Banner (OCR) */}
-      <div className="bg-gradient-to-r from-neutral-900 via-neutral-850 to-neutral-900 text-white p-4 sm:p-5 rounded-3xl border border-neutral-800 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#17202e] text-neutral-900 dark:text-white p-4 sm:p-5 rounded-3xl border border-neutral-200/90 dark:border-[#243044] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-brand-strong/20 text-brand-on-dark border border-brand/30 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-brand-soft dark:bg-brand/15 text-brand-strong dark:text-brand-on-dark border border-brand-border/80 dark:border-brand/30 flex items-center justify-center shrink-0">
             <Camera className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-sm sm:text-base font-bold flex items-center gap-2">
+            <div className="text-sm sm:text-base font-bold flex flex-wrap items-center gap-2">
               <span>Умный сканер чеков и заказ-нарядов</span>
-              <span className="text-[10px] bg-brand-strong text-white font-bold px-2 py-0.5 rounded-full">
+              <span className="text-[10px] bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] font-bold px-2 py-0.5 rounded-full">
                 OCR + AI
               </span>
             </div>
-            <p className="text-xs text-neutral-300 mt-0.5">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
               Сфотографируйте чек из сервиса или АЗС — нейросеть извлечёт сумму, список работ и запчастей с артикулами.
             </p>
           </div>
@@ -310,7 +310,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <button
           onClick={onOpenScanReceipt}
-          className="w-full sm:w-auto px-4 py-2.5 bg-brand-strong hover:bg-brand text-white text-xs font-bold rounded-2xl transition cursor-pointer shadow-lg shadow-brand-strong/30 whitespace-nowrap active:scale-95"
+          className="w-full sm:w-auto px-4 py-2.5 bg-brand-strong hover:bg-brand text-white text-xs font-bold rounded-2xl transition cursor-pointer shadow-md shadow-brand-strong/25 whitespace-nowrap active:scale-95"
         >
           Сканировать чек
         </button>
@@ -323,7 +323,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <button
               type="button"
               onClick={() => setIsKilvoCollapsed((prev) => !prev)}
-              className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 flex items-center justify-center transition shrink-0 cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+              className="w-8 h-8 rounded-xl bg-neutral-100 dark:bg-[#0d131d] hover:bg-neutral-200 dark:hover:bg-[#243044] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center transition shrink-0 cursor-pointer shadow-xs hover:scale-105 active:scale-95"
               title={isKilvoCollapsed ? "Развернуть статистику" : "Скрыть список (оставить оглавление)"}
             >
               <TrendingUp className="w-4 h-4" />
@@ -379,29 +379,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 className={`rounded-2xl p-3.5 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-95 ${
                   selectedKilvoMetric === "cost_per_km"
-                    ? "bg-neutral-900 text-white border-neutral-900 ring-2 ring-neutral-700 shadow-md scale-[1.01]"
-                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-sm hover:border-neutral-300"
+                    ? "bg-brand-soft/90 border-brand-border ring-2 ring-brand-border/70 shadow-sm scale-[1.01]"
+                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-xs hover:border-neutral-300"
                 }`}
                 title="Нажмите, чтобы выделить полную стоимость 1 км"
               >
                 <div className="flex items-center justify-between gap-1 w-full">
-                  <span className={`text-[11px] font-semibold truncate ${selectedKilvoMetric === "cost_per_km" ? "text-neutral-300" : "text-neutral-600"}`}>
+                  <span className={`text-[11px] font-semibold truncate ${selectedKilvoMetric === "cost_per_km" ? "text-brand-strong" : "text-neutral-600"}`}>
                     Полная стоимость 1 км
                   </span>
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase transition shrink-0 ${
                       selectedKilvoMetric === "cost_per_km"
-                        ? "bg-neutral-700 text-white"
+                        ? "bg-brand-strong text-white"
                         : "bg-neutral-200/80 text-neutral-600"
                     }`}
                   >
                     {selectedKilvoMetric === "cost_per_km" ? "Активен ✓" : "Фильтр"}
                   </span>
                 </div>
-                <div className={`text-lg sm:text-xl font-extrabold font-mono mt-1.5 ${selectedKilvoMetric === "cost_per_km" ? "text-white" : "text-neutral-900"}`}>
+                <div className="text-lg sm:text-xl font-extrabold font-mono mt-1.5 text-neutral-900">
                   {costPerKm} ₽
                 </div>
-                <div className={`text-[10px] mt-0.5 truncate ${selectedKilvoMetric === "cost_per_km" ? "text-neutral-400" : "text-neutral-400"}`}>
+                <div className="text-[10px] mt-0.5 truncate text-neutral-400">
                   за {mileageTracked.toLocaleString("ru-RU")} км пробега
                 </div>
               </button>
@@ -415,26 +415,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 className={`rounded-2xl p-3.5 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-95 ${
                   selectedKilvoMetric === "fuel_cost_km"
-                    ? "bg-emerald-50/90 border-emerald-400 ring-2 ring-emerald-500 shadow-md scale-[1.01]"
-                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-sm hover:border-emerald-200"
+                    ? "bg-brand-soft/90 border-brand-border ring-2 ring-brand-border/70 shadow-sm scale-[1.01]"
+                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-xs hover:border-neutral-300"
                 }`}
                 title="Нажмите, чтобы выделить стоимость топлива на 1 км"
               >
                 <div className="flex items-center justify-between gap-1 w-full">
-                  <span className="text-[11px] font-semibold text-neutral-600 truncate">
+                  <span className={`text-[11px] font-semibold truncate ${selectedKilvoMetric === "fuel_cost_km" ? "text-brand-strong" : "text-neutral-600"}`}>
                     Стоимость топлива на 1 км
                   </span>
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase transition shrink-0 ${
                       selectedKilvoMetric === "fuel_cost_km"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-emerald-100 text-emerald-800"
+                        ? "bg-brand-strong text-white"
+                        : "bg-neutral-200/80 text-neutral-600"
                     }`}
                   >
                     {selectedKilvoMetric === "fuel_cost_km" ? "Активен ✓" : "Топливо"}
                   </span>
                 </div>
-                <div className="text-lg sm:text-xl font-extrabold text-emerald-600 font-mono mt-1.5">
+                <div className="text-lg sm:text-xl font-extrabold text-neutral-900 font-mono mt-1.5">
                   {fuelCostPerKm} ₽
                 </div>
                 <div className="text-[10px] text-neutral-400 mt-0.5 truncate">
@@ -451,26 +451,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 className={`rounded-2xl p-3.5 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-95 ${
                   selectedKilvoMetric === "service_total"
-                    ? "bg-brand-soft/90 border-brand-light ring-2 ring-brand-border shadow-md scale-[1.01]"
-                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-sm hover:border-brand-border"
+                    ? "bg-brand-soft/90 border-brand-border ring-2 ring-brand-border/70 shadow-sm scale-[1.01]"
+                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-xs hover:border-neutral-300"
                 }`}
                 title="Нажмите, чтобы выделить сумму ремонтов и ТО"
               >
                 <div className="flex items-center justify-between gap-1 w-full">
-                  <span className="text-[11px] font-semibold text-neutral-600 truncate">
+                  <span className={`text-[11px] font-semibold truncate ${selectedKilvoMetric === "service_total" ? "text-brand-strong" : "text-neutral-600"}`}>
                     Сумма ремонтов и ТО
                   </span>
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase transition shrink-0 ${
                       selectedKilvoMetric === "service_total"
                         ? "bg-brand-strong text-white"
-                        : "bg-brand-soft-strong text-brand-hover"
+                        : "bg-neutral-200/80 text-neutral-600"
                     }`}
                   >
                     {selectedKilvoMetric === "service_total" ? "Активен ✓" : "Ремонты"}
                   </span>
                 </div>
-                <div className="text-lg sm:text-xl font-extrabold text-brand-strong font-mono mt-1.5">
+                <div className="text-lg sm:text-xl font-extrabold text-neutral-900 font-mono mt-1.5">
                   {totalServiceCost.toLocaleString("ru-RU")} ₽
                 </div>
                 <div className="text-[10px] text-neutral-400 mt-0.5 truncate">
@@ -487,29 +487,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 }}
                 className={`rounded-2xl p-3.5 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-95 ${
                   selectedKilvoMetric === "fuel_total"
-                    ? "bg-emerald-50/90 border-emerald-400 ring-2 ring-emerald-500 shadow-md scale-[1.01]"
-                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-sm hover:border-emerald-200"
+                    ? "bg-brand-soft/90 border-brand-border ring-2 ring-brand-border/70 shadow-sm scale-[1.01]"
+                    : "bg-neutral-50 hover:bg-neutral-100/80 border-neutral-200/80 shadow-xs hover:border-neutral-300"
                 }`}
                 title="Нажмите, чтобы выделить данные по заправкам"
               >
                 <div className="flex items-center justify-between gap-1 w-full">
-                  <span className="text-[11px] font-semibold text-neutral-600 truncate">
+                  <span className={`text-[11px] font-semibold truncate ${selectedKilvoMetric === "fuel_total" ? "text-brand-strong" : "text-neutral-600"}`}>
                     Всего заправлено
                   </span>
                   <span
                     className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase transition shrink-0 ${
                       selectedKilvoMetric === "fuel_total"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-emerald-100 text-emerald-800"
+                        ? "bg-brand-strong text-white"
+                        : "bg-neutral-200/80 text-neutral-600"
                     }`}
                   >
                     {selectedKilvoMetric === "fuel_total" ? "Активен ✓" : "Топливо"}
                   </span>
                 </div>
-                <div className="text-lg sm:text-xl font-extrabold text-emerald-600 font-mono mt-1.5">
+                <div className="text-lg sm:text-xl font-extrabold text-neutral-900 font-mono mt-1.5">
                   {totalFuelLiters.toLocaleString("ru-RU")} л
                 </div>
-                <div className="text-[10px] text-emerald-700 font-medium mt-0.5 truncate">
+                <div className="text-[10px] text-neutral-500 font-medium mt-0.5 truncate">
                   {totalFuelCost.toLocaleString("ru-RU")} ₽ на {currentFuelRecords.length} заправках
                 </div>
               </button>

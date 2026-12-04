@@ -208,18 +208,18 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
   };
 
   return (
-    <section className="rounded-3xl border border-neutral-200/80 bg-white p-5 shadow-sm dark:border-[#243044] dark:bg-[#17202e]" aria-labelledby="knowledge-recommendations-title">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
+    <section className="rounded-3xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-sm overflow-hidden dark:border-[#243044] dark:bg-[#17202e]" aria-labelledby="knowledge-recommendations-title">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex items-start gap-3 min-w-0 flex-1">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong dark:bg-brand/15 dark:text-brand-on-dark">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 id="knowledge-recommendations-title" className="text-base font-bold text-neutral-900 dark:text-white">Советы по вашей машине</h3>
             <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Выдержки руководства показываются с точной страницей и применимостью; остальные советы отмечены как общие</p>
           </div>
         </div>
-          <button type="button" onClick={handleRefreshSources} disabled={refreshState.loading} className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand-strong disabled:cursor-wait disabled:opacity-60" title="Проверить доступность источников">
+          <button type="button" onClick={handleRefreshSources} disabled={refreshState.loading} className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand-strong disabled:cursor-wait disabled:opacity-60" title="Проверить доступность источников">
             <RefreshCw className={refreshState.loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} aria-hidden="true" />
             Источники
           </button>

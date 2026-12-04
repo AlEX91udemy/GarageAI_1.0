@@ -358,7 +358,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             }`}
           >
             <div className="mobile-stat-label">
-              <div className="w-5 h-5 rounded-md bg-amber-500/15 text-amber-500 flex items-center justify-center">
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                isDark ? "bg-slate-800 text-slate-300" : "bg-neutral-100 text-neutral-700"
+              }`}>
                 <Fuel className="w-3.5 h-3.5" />
               </div>
               <span className={`text-[10px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
@@ -385,7 +387,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             }`}
           >
             <div className="mobile-stat-label">
-              <div className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                statusNeedsAttention
+                  ? "bg-brand/15 text-brand-strong"
+                  : statusLabel === "В норме"
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : isDark
+                  ? "bg-slate-800 text-slate-300"
+                  : "bg-neutral-100 text-neutral-700"
+              }`}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
               <span className={`text-[10px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
@@ -517,11 +527,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             onClick={() => onOpenAiMechanic?.()}
             className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
               isDark
-                ? "bg-[#17202e] border-[#243044] hover:border-amber-500/50"
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
                 : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              isDark
+                ? "bg-slate-800 text-slate-200 border border-[#243044]"
+                : "bg-neutral-100 text-neutral-800 border border-neutral-200/80"
+            }`}>
               <Sparkles className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -618,7 +632,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       ? `${fmtLiters(lastVehicleFuel.liters)} л • ${lastVehicleFuel.station || "—"}`
                       : "Нет данных о заправках"}
                   </div>
-                  <div className="text-[10px] text-blue-500 font-bold mt-0.5">
+                  <div className={`text-[10px] font-semibold mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                     {lastVehicleFuel?.fuelType || ""}
                   </div>
                 </div>
@@ -643,7 +657,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
 
                 <div className="mt-2">
-                  <div className="text-xs font-medium text-brand-strong truncate">
+                  <div className={`text-xs font-medium truncate ${isDark ? "text-slate-200" : "text-neutral-900"}`}>
                     {lastVehicleService ? lastVehicleService.title : "Нет записей"}
                   </div>
                   <div className={`text-[10px] mt-0.5 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
@@ -665,7 +679,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     Общие расходы
                   </div>
-                  <div className="text-base font-medium font-mono tracking-tight mt-0.5 text-emerald-500">
+                  <div className={`text-base font-medium font-mono tracking-tight mt-0.5 ${isDark ? "text-white" : "text-neutral-900"}`}>
                     {fmtRub(totalExpenses)}
                   </div>
                 </div>

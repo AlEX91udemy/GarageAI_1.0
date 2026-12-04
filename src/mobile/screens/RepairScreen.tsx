@@ -71,7 +71,7 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
   });
 
   return (
-    <div className="flex flex-col w-full pb-10 bg-neutral-100 text-neutral-900 select-none">
+    <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
       {/* Header */}
       <div className="px-4 pt-4 pb-3 border-b border-neutral-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-xs">
         <div className="flex items-center justify-between">
