@@ -237,7 +237,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       placeholder="Электронная почта"
                       autoComplete="email"
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                     {resetRequested && <>
                       <input
@@ -248,7 +248,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         placeholder="Код из письма"
                         autoComplete="one-time-code"
                         required
-                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                       />
                       <input
                         type="password"
@@ -258,7 +258,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         autoComplete="new-password"
                         minLength={8}
                         required
-                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                       />
                     </>}
                   </>
@@ -271,7 +271,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       placeholder="Электронная почта"
                       autoComplete="email"
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                     {emailCodeRequested && (
                       <input
@@ -282,7 +282,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         placeholder="Код из письма"
                         autoComplete="one-time-code"
                         required
-                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                        className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                       />
                     )}
                   </>
@@ -295,7 +295,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       placeholder="Электронная почта"
                       autoComplete="email"
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                     <input
                       type="password"
@@ -305,7 +305,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       autoComplete="new-password"
                       minLength={8}
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                   </>
                 ) : (
@@ -317,7 +317,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       placeholder="Электронная почта"
                       autoComplete="email"
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                     <input
                       type="password"
@@ -327,11 +327,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       autoComplete="current-password"
                       minLength={8}
                       required
-                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-2xl border border-[#d9e2ec] bg-[#f8fafc] px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition focus:border-brand-strong focus:ring-2 focus:ring-brand/15"
                     />
                   </>
                 )}
-                {authError && <p role="alert" className="rounded-xl border border-red-100 bg-red-50/80 px-3 py-2 text-[12px] font-semibold leading-[1.25] text-red-700">{authError}</p>}
+                {authError && <p role="alert" className="rounded-xl border border-brand-border bg-brand-soft px-3 py-2 text-[12px] font-semibold leading-[1.25] text-brand-strong">{authError}</p>}
                 {authNotice && <p role="status" className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-[12px] font-semibold leading-[1.25] text-emerald-800">{authNotice}</p>}
                 <button type="submit" disabled={authBusy} className="w-full rounded-xl bg-brand-strong px-3 py-2.5 text-[12px] font-bold text-white transition hover:bg-brand-hover disabled:opacity-60">
                   {authBusy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : resetMode ? (resetRequested ? "Изменить пароль" : "Отправить код") : emailMode ? (emailCodeRequested ? "Войти" : "Отправить код") : authMode === "login" ? "Войти" : "Создать аккаунт"}

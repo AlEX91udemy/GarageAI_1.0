@@ -453,7 +453,7 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
 
       <div className="p-4 space-y-4">
         {saveError && (
-          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-700">
+          <div role="alert" className="rounded-2xl border border-brand-border bg-brand-soft px-3 py-2.5 text-xs font-semibold text-brand-strong">
             {saveError}
           </div>
         )}

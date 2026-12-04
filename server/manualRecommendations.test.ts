@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildManualRecommendationFallback,
   buildManualRecommendationPrompt,
   fetchInternetArchiveManualPages,
   normalizeManualRecommendationsResponse,
@@ -150,5 +151,45 @@ describe("manualRecommendations", () => {
     expect(result.pages[0].text).toContain("0W-20");
 
     await expect(fetchInternetArchiveManualPages("../etc/passwd")).rejects.toThrow("Некорректный идентификатор");
+  });
+
+  it("builds a manual-grounded catalog_only fallback response when AI fails", () => {
+    const fallback = buildManualRecommendationFallback({
+      drivingConditions: "severe",
+      question: "Какое масло заливать?",
+      manuals: [],
+      uploadedChunks: [
+        {
+          manualId: "man_1",
+          manualTitle: "xtrail-manual",
+          documentHash: "hash1",
+          pageNumber: 1,
+          sectionTitle: "Заправочные объёмы",
+          content: "Engine oil viscosity SAE 5W-30 API SN ILSAC GF-5, capacity 4.4 L.",
+          score: 8,
+          structuredSpecs: {
+            engineOil: "SAE 5W-30 API SN",
+            oilVolumeLiters: 4.4,
+            transmissionFluid: "Nissan NS-3",
+            coolant: null,
+            brakeFluid: null,
+            sparkPlugs: null,
+            tirePressure: null,
+            intervals: [],
+          },
+        },
+      ],
+      catalogContext: [],
+      catalogMatchesCount: 1,
+      reason: "provider_error",
+    });
+
+    expect(fallback.mode).toBe("catalog_only");
+    expect(fallback.drivingConditions).toBe("severe");
+    expect(fallback.oilAndFluids.engineOil).toBe("SAE 5W-30 API SN");
+    expect(fallback.oilAndFluids.oilVolumeLiters).toBe(4.4);
+    expect(fallback.recommendations).toHaveLength(1);
+    expect(fallback.recommendations[0].citation).toContain("xtrail-manual · Стр. 1");
+    expect(fallback.manualAnswer).toContain("SAE 5W-30 API SN");
   });
 });

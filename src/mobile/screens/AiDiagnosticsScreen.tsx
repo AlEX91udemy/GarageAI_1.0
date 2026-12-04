@@ -109,8 +109,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
           <span>Назад</span>
         </button>
 
-        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-900 dark:text-white">
+          <Sparkles className="w-3.5 h-3.5 text-brand-strong dark:text-brand-on-dark" />
           <span>Garage AI Core</span>
         </div>
 
@@ -195,8 +195,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         {activeTab === "ai_manual" && (
           <div className="space-y-4">
             <form onSubmit={handleRunSymptomDiagnosis} className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
-                <Sparkles className="w-4 h-4 shrink-0" />
+              <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-white">
+                <Sparkles className="w-4 h-4 shrink-0 text-brand-strong dark:text-brand-on-dark" />
                 <span>AI-разбор симптомов и кодов OBD-II</span>
               </div>
               <textarea
@@ -233,7 +233,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                       onClick={() => toggleConditionTag(tag)}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
                         active
-                          ? "bg-brand-soft text-brand-strong border-brand-border dark:bg-amber-500 dark:text-neutral-950 dark:border-amber-400"
+                          ? "bg-brand-soft text-brand-strong border-brand-border dark:bg-brand-strong dark:text-white dark:border-brand"
                           : "bg-[#F8FAFC] dark:bg-[#0d131d] text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-[#243044] hover:border-neutral-300 hover:text-neutral-900 dark:hover:text-white"
                       }`}
                     >
@@ -251,16 +251,12 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 <span>{diagState.loading ? "Анализируем симптомы…" : "Проверить через AI-механика"}</span>
               </button>
               {diagState.error && (
-                <p className="text-xs text-red-600 dark:text-red-400" role="alert">{diagState.error}</p>
+                <p className="text-xs text-brand-strong dark:text-brand-on-dark" role="alert">{diagState.error}</p>
               )}
               {diagState.data && (
                 <div className="pt-2.5 border-t border-neutral-200/80 dark:border-[#243044] space-y-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                      diagState.data.analysisMode === "knowledge_fallback"
-                        ? "bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30"
-                        : "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30"
-                    }`}>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044]">
                       {diagState.data.analysisMode === "knowledge_fallback" ? "Справочник OBD-II + Мануал" : "AI-анализ"}
                     </span>
                     {(diagState.data.detectedObdCodes?.length ?? 0) > 0 && diagState.data.detectedObdCodes!.map((code) => (
@@ -323,7 +319,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                         createdDate: new Date().toISOString().slice(0, 10),
                       })
                     }
-                    className="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-[#243044] dark:hover:bg-slate-700 border border-amber-200 dark:border-[#243044] text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] dark:hover:bg-slate-700 border border-neutral-200 dark:border-[#243044] text-neutral-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Добавить в список ремонта</span>
@@ -363,8 +359,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
             ))}
 
             <div className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2">
-              <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 text-xs font-bold">
-                <Activity className="w-4 h-4 shrink-0" />
+              <div className="flex items-center gap-2 text-neutral-900 dark:text-white text-xs font-bold">
+                <Activity className="w-4 h-4 shrink-0 text-brand-strong dark:text-brand-on-dark" />
                 <span>Аналитика парка</span>
               </div>
               <ul className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed list-disc pl-4">

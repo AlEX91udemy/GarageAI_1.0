@@ -413,7 +413,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           maxLength={8000}
           rows={4}
           placeholder="Например: проверь готовность проекта к production и перечисли блокирующие дефекты"
-          className={`mt-2 w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-red-500 ${isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"}`}
+          className={`mt-2 w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-brand ${isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"}`}
         />
         <div className="mt-2 flex justify-between text-xs text-slate-500">
           <span>Не вставляйте API-ключи, пароли или пользовательские персональные данные.</span>
@@ -427,7 +427,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             id="agent-model-select"
             value={agentModel}
             onChange={(event) => setAgentModel(event.target.value as GarageAiModelName)}
-            className={`w-full sm:w-80 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500 ${
+            className={`w-full sm:w-80 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand ${
               isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"
             }`}
           >
@@ -511,7 +511,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           {agentBusy ? "Агенты работают…" : "Запустить выбранных агентов"}
         </button>
         {agentError && (
-          <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
+          <p role="alert" className="mt-3 rounded-lg border border-brand/30 bg-brand/10 p-3 text-sm text-brand-strong">
             {agentError}
           </p>
         )}

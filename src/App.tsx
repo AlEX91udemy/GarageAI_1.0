@@ -1414,7 +1414,7 @@ export default function App() {
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   syncStatus === "error"
-                    ? "bg-red-500"
+                    ? "bg-brand"
                     : isOnline
                     ? "bg-emerald-500 shadow-sm shadow-emerald-500/80 animate-pulse"
                     : "bg-amber-500"

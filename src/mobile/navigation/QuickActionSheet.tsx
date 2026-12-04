@@ -48,17 +48,17 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
       id: "fuel",
       label: "Заправка",
       sublabel: "Литры, стоимость, АЗС, расчет расхода",
-      icon: <Fuel className="w-5 h-5 text-emerald-600" />,
-      bg: "bg-emerald-50",
-      border: "border-emerald-100",
+      icon: <Fuel className="w-5 h-5 text-neutral-700" />,
+      bg: "bg-neutral-100",
+      border: "border-neutral-200",
     },
     {
       id: "service",
       label: "Обслуживание и ремонт",
       sublabel: "Плановое ТО, ремонт и замена узлов",
-      icon: <Wrench className="w-5 h-5 text-blue-600" />,
-      bg: "bg-blue-50",
-      border: "border-blue-100",
+      icon: <Wrench className="w-5 h-5 text-neutral-700" />,
+      bg: "bg-neutral-100",
+      border: "border-neutral-200",
     },
   ];
 
@@ -66,9 +66,9 @@ export const QuickActionSheet: React.FC<QuickActionSheetProps> = ({
     id: "ai_diagnostics" as QuickActionType | "scanner",
     label: "AI-диагностика и разбор",
     sublabel: "Проверка симптомов, кодов OBD-II и рекомендаций по авто",
-    icon: <Sparkles className="w-5 h-5 text-amber-600" />,
-    bg: "bg-amber-50",
-    border: "border-amber-200",
+    icon: <Sparkles className="w-5 h-5 text-neutral-700" />,
+    bg: "bg-neutral-100",
+    border: "border-neutral-200",
   };
 
   return (

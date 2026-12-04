@@ -9,7 +9,7 @@ interface AiEstimateAuditResultProps {
 export const AiEstimateAuditResult: React.FC<AiEstimateAuditResultProps> = ({ data, error }) => {
   if (error) {
     return (
-      <p className="text-[11px] text-red-600 font-medium" role="alert">
+      <p className="text-[11px] text-brand-strong font-medium" role="alert">
         {error}
       </p>
     );

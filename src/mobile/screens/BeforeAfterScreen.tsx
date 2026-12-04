@@ -61,7 +61,7 @@ export const BeforeAfterScreen: React.FC<BeforeAfterScreenProps> = ({ vehicle, o
             <input aria-label="Фото после" type="file" accept="image/jpeg,image/png,image/webp" className="block w-full" onChange={(event) => selectPhoto(event.target.files?.[0], setAfterFile)} />
           </label>
         </div>
-        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-brand-strong dark:text-brand-on-dark">{error}</p>}
         {beforePhoto && afterPhoto ? (
           <>
             <label className="flex items-center gap-2 text-xs">

@@ -187,8 +187,8 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
         };
       case "Тормозная система":
         return {
-          bg: "bg-blue-600/15",
-          text: "text-blue-400",
+          bg: isDark ? "bg-slate-700/40" : "bg-neutral-200",
+          text: isDark ? "text-slate-300" : "text-neutral-700",
           icon: <ShieldCheck className="w-5 h-5" />,
         };
       case "Климатическая система":
@@ -586,7 +586,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                 isDark ? "bg-[#17202e] border-[#243044] hover:border-brand/50" : "bg-white border-[#E2E8F0] shadow-xs"
               }`}
             >
-              <ShieldCheck className="w-5 h-5 text-amber-500 mb-2" />
+              <ShieldCheck className="w-5 h-5 text-slate-600 dark:text-slate-300 mb-2" />
               <div className="text-xs font-bold">Напоминания</div>
               <div className="text-[10px] text-slate-400 mt-0.5">ОСАГО, ТО, налог</div>
             </button>
@@ -617,7 +617,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
             </div>
 
             {recallsError && (
-              <div role="alert" className="text-[11px] text-red-500 font-medium">
+              <div role="alert" className="text-[11px] text-brand-strong dark:text-brand-on-dark font-medium">
                 {recallsError}
               </div>
             )}
@@ -666,7 +666,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
         <div className="px-4 pt-3 flex flex-col gap-3">
           <div className={`p-4 rounded-2xl border ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
             <div className="text-xs text-slate-400">Всего расходов на автомобиль</div>
-            <div className="text-2xl font-black font-mono text-emerald-500 mt-1">
+            <div className="text-2xl font-black font-mono text-neutral-900 dark:text-white mt-1">
               {fmtRub(totalExpenses)}
             </div>
             <div className="text-xs text-slate-400 mt-1">
@@ -685,7 +685,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                 <div className="text-lg font-medium mt-1">
                   {fmtFuelDate(lastFuel.date)} • {fmtLiters(lastFuel.liters)} л
                 </div>
-                <div className="text-xs text-blue-500 font-bold mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                   {lastFuel.station}
                 </div>
               </>
@@ -718,7 +718,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
               id="vehicle-btn-scan-sts"
               type="button"
               onClick={() => (onOpenScanSts ? onOpenScanSts() : onEditVehicle(vehicle))}
-              className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <ScanLine className="w-3.5 h-3.5" />
               <span>Сканировать СТС / ПТС / VIN / Госномер</span>

@@ -295,9 +295,9 @@ const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
       {!result && <>
         <div className="text-center"><h2 className="text-lg font-black">Сфотографируйте документ автомобиля</h2><p className="text-xs text-neutral-500 mt-1">Подойдут СТС, ПТС, ТТС или документ с VIN. Данные будут проверены перед переносом.</p></div>
         <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-brand/70 bg-neutral-200 max-w-xl mx-auto">{image ? <img src={image} alt="Предпросмотр СТС" className="w-full h-full object-contain" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-500"><Camera className="w-10 h-10" /><span className="text-xs">Фото ещё не выбрано</span></div>}<div className="absolute inset-4 border-2 border-dashed border-white/80 rounded-xl pointer-events-none" /></div>
-        {error && <p className="text-xs text-red-600 text-center">{error}</p>}
+        {error && <p className="text-xs text-brand-strong text-center">{error}</p>}
         <div className="flex justify-center gap-2"><button type="button" onClick={() => cameraRef.current?.click()} className="px-4 py-2 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center gap-2"><Camera className="w-4 h-4" />Камера</button><button type="button" onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4" />Файл</button><input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={chooseFile} className="hidden" /><input ref={fileRef} type="file" accept="image/*" onChange={chooseFile} className="hidden" /></div>
-        <button type="button" disabled={!image || busy} onClick={scan} className="w-full max-w-xl mx-auto py-3 rounded-xl bg-neutral-900 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2">{busy ? <><Loader2 className="w-4 h-4 animate-spin" />Распознаём документ...</> : <><ScanLine className="w-4 h-4" />Распознать и заполнить данные</>}</button>
+        <button type="button" disabled={!image || busy} onClick={scan} className="w-full max-w-xl mx-auto py-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2 transition">{busy ? <><Loader2 className="w-4 h-4 animate-spin" />Распознаём документ...</> : <><ScanLine className="w-4 h-4" />Распознать и заполнить данные</>}</button>
         <div className="max-w-xl mx-auto border-t border-neutral-200 pt-3">
           <label className="block text-xs font-semibold text-neutral-700">Или введите VIN вручную
             <div className="mt-1 flex gap-2"><input aria-label="VIN вручную" value={manualVin} maxLength={24} onChange={(event) => setManualVin(event.target.value.toUpperCase())} placeholder="17 символов" className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 font-mono"/><button type="button" onClick={applyManualVin} className="rounded-xl bg-neutral-200 px-3 py-2">Проверить</button></div>
@@ -662,7 +662,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             <button
               type="button"
               onClick={() => setShowStsScanner(true)}
-              className="px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer bg-neutral-900 text-white hover:bg-neutral-800"
+              className="px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer bg-neutral-100 text-neutral-800 hover:bg-neutral-200 border border-neutral-200"
             >
               <ScanLine className="w-3.5 h-3.5" />
               <span>Сканировать СТС</span>
@@ -848,7 +848,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 </div>
               )}
               {nhtsaError && (
-                <div role="alert" className="text-[10px] text-red-600 mt-1 font-medium">
+                <div role="alert" className="text-[10px] text-brand-strong mt-1 font-medium">
                   {nhtsaError}
                 </div>
               )}

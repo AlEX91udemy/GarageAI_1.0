@@ -151,7 +151,7 @@ export const WebSidebar: React.FC<WebSidebarProps> = ({
         {onLogout && (
           <button
             onClick={onLogout}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isDark ? "text-slate-400 hover:bg-red-950/40 hover:text-red-300" : "text-slate-600 hover:bg-red-50 hover:text-red-700"}`}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${isDark ? "text-slate-400 hover:bg-brand-deep/40 hover:text-brand-light" : "text-slate-600 hover:bg-brand-soft hover:text-brand-strong"}`}
             title="Выйти"
             aria-label="Выйти"
           >

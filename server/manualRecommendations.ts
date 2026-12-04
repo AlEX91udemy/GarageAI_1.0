@@ -367,3 +367,81 @@ export function normalizeManualRecommendationsResponse(
     mode: extras.mode,
   };
 }
+
+/**
+ * Builds a grounded catalog + uploaded-manual fallback response when AI generation
+ * is unconfigured, temporarily unavailable, or returns an invalid payload.
+ */
+export function buildManualRecommendationFallback(input: {
+  drivingConditions: "normal" | "severe";
+  question?: string;
+  manuals: InternetArchiveManual[];
+  uploadedChunks: ManualChunkSearchHit[];
+  catalogContext: ReturnType<typeof getVehicleRecommendations>;
+  catalogMatchesCount: number;
+  reason: "missing_config" | "provider_error";
+}): ManualRecommendationsResult {
+  const firstSpecs = input.uploadedChunks.find(
+    (c) =>
+      c.structuredSpecs &&
+      (c.structuredSpecs.engineOil ||
+        c.structuredSpecs.oilVolumeLiters ||
+        c.structuredSpecs.transmissionFluid ||
+        c.structuredSpecs.coolant),
+  )?.structuredSpecs;
+
+  const recommendations: ManualRecommendationItem[] = [
+    ...input.uploadedChunks.slice(0, 3).map((chunk) => ({
+      title: chunk.sectionTitle || `${chunk.manualTitle} (стр. ${chunk.pageNumber})`,
+      action: chunk.content.slice(0, 320),
+      dueKm: null,
+      priority: "routine" as const,
+      sourceBasis: "manual_excerpt" as const,
+      citation: `${chunk.manualTitle} · Стр. ${chunk.pageNumber}`,
+    })),
+    ...input.catalogContext.slice(0, 4).map((item) => ({
+      title: item.title,
+      action: item.text,
+      dueKm: null,
+      priority: (item.risk === "safety" ? "safety" : item.risk === "urgent" ? "urgent" : "routine") as
+        | "safety"
+        | "urgent"
+        | "routine",
+      sourceBasis: (item.evidenceType === "vehicle_document_excerpt" ? "manual_excerpt" : "oem_schedule_estimate") as
+        | "manual_excerpt"
+        | "oem_schedule_estimate",
+      citation: item.citation ? `${item.citation.documentName || "Документ"} · ${item.citation.locator}` : null,
+    })),
+  ];
+
+  const cleanQuestion = sanitizeText(input.question, 400);
+  const topChunk = input.uploadedChunks[0];
+  const manualAnswer =
+    cleanQuestion && topChunk
+      ? `Выдержка из загруженной инструкции (${topChunk.manualTitle}, стр. ${topChunk.pageNumber}): ${topChunk.content.slice(0, 420)}`
+      : null;
+
+  const conditionNote = input.drivingConditions === "severe" ? " (учтены тяжёлые условия эксплуатации)" : "";
+  const summary =
+    input.reason === "missing_config"
+      ? `Найдено выдержек и правил: ${input.catalogMatchesCount}${conditionNote}. AI-анализ недоступен без настройки Gemini или OpenRouter API.`
+      : `Показаны выдержки из загруженного мануала и базы знаний: ${input.catalogMatchesCount}${conditionNote}. Облачный AI временно недоступен, применён локальный справочный разбор.`;
+
+  return {
+    summary,
+    drivingConditions: input.drivingConditions,
+    oilAndFluids: firstSpecs
+      ? {
+          engineOil: firstSpecs.engineOil ?? null,
+          oilVolumeLiters: firstSpecs.oilVolumeLiters ?? null,
+          transmissionFluid: firstSpecs.transmissionFluid ?? null,
+          coolant: firstSpecs.coolant ?? null,
+        }
+      : { engineOil: null, oilVolumeLiters: null, transmissionFluid: null, coolant: null },
+    recommendations,
+    manualAnswer,
+    manuals: input.manuals,
+    catalogMatchesCount: input.catalogMatchesCount,
+    mode: "catalog_only",
+  };
+}

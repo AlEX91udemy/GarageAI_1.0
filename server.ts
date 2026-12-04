@@ -68,6 +68,7 @@ import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./serv
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
+  buildManualRecommendationFallback,
   buildManualRecommendationPrompt,
   fetchInternetArchiveManualPages,
   normalizeManualRecommendationsResponse,
@@ -4014,55 +4015,50 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
     });
 
     if (!hasTextAiConfiguration(process.env)) {
-      const mergedRecs = [
-        ...uploadedChunks.slice(0, 3).map((chunk) => ({
-          title: chunk.sectionTitle || `${chunk.manualTitle} (стр. ${chunk.pageNumber})`,
-          action: chunk.content.slice(0, 320),
-          dueKm: null,
-          priority: "routine" as const,
-          sourceBasis: "manual_excerpt" as const,
-          citation: `${chunk.manualTitle} · Стр. ${chunk.pageNumber}`,
-        })),
-        ...catalogContext.slice(0, 4).map((item) => ({
-          title: item.title,
-          action: item.text,
-          dueKm: null,
-          priority: (item.risk === "safety" ? "safety" : item.risk === "urgent" ? "urgent" : "routine") as "safety" | "urgent" | "routine",
-          sourceBasis: (item.evidenceType === "vehicle_document_excerpt" ? "manual_excerpt" : "oem_schedule_estimate") as "manual_excerpt" | "oem_schedule_estimate",
-          citation: item.citation ? `${item.citation.documentName || "Документ"} · ${item.citation.locator}` : null,
-        })),
-      ];
-      return res.json({
-        summary: `Найдено выдержек и правил: ${catalogMatchesCount}. AI-анализ недоступен без настройки Gemini или OpenRouter API.`,
+      return res.json(buildManualRecommendationFallback({
         drivingConditions,
-        oilAndFluids: uploadedChunks[0]?.structuredSpecs
-          ? {
-              engineOil: uploadedChunks[0].structuredSpecs.engineOil,
-              oilVolumeLiters: uploadedChunks[0].structuredSpecs.oilVolumeLiters,
-              transmissionFluid: uploadedChunks[0].structuredSpecs.transmissionFluid,
-              coolant: uploadedChunks[0].structuredSpecs.coolant,
-            }
-          : { engineOil: null, oilVolumeLiters: null, transmissionFluid: null, coolant: null },
-        recommendations: mergedRecs,
-        manualAnswer: null,
+        question,
         manuals,
+        uploadedChunks,
+        catalogContext,
         catalogMatchesCount,
-        mode: "catalog_only",
-      });
+        reason: "missing_config",
+      }));
     }
 
-    const responseText = await generateAiJsonText(prompt, "GarageAI Manual Recommendations");
-    const parsed = parseJsonSafely(responseText, null);
-    const normalized = normalizeManualRecommendationsResponse(parsed, {
-      drivingConditions,
-      manuals,
-      catalogMatchesCount,
-      mode: "ai_grounded",
-    });
-    if (!normalized) {
-      return res.status(502).json({ error: "Сервис рекомендаций вернул некорректный ответ." });
+    try {
+      const responseText = await generateAiJsonText(prompt, "GarageAI Manual Recommendations");
+      const parsed = parseJsonSafely(responseText, null);
+      const normalized = normalizeManualRecommendationsResponse(parsed, {
+        drivingConditions,
+        manuals,
+        catalogMatchesCount,
+        mode: "ai_grounded",
+      });
+      if (!normalized) {
+        return res.json(buildManualRecommendationFallback({
+          drivingConditions,
+          question,
+          manuals,
+          uploadedChunks,
+          catalogContext,
+          catalogMatchesCount,
+          reason: "provider_error",
+        }));
+      }
+      return res.json(normalized);
+    } catch (aiError) {
+      console.error("Manual recommendations AI fallback:", aiError instanceof Error ? aiError.message : "unknown");
+      return res.json(buildManualRecommendationFallback({
+        drivingConditions,
+        question,
+        manuals,
+        uploadedChunks,
+        catalogContext,
+        catalogMatchesCount,
+        reason: "provider_error",
+      }));
     }
-    return res.json(normalized);
   } catch (error) {
     console.error("Manual recommendations error:", error instanceof Error ? error.message : "unknown");
     return res.status(500).json({ error: "Не удалось сформировать рекомендации по инструкции." });

@@ -32,10 +32,10 @@ const riskLabel: Record<VehicleRecommendationResponse["recommendations"][number]
 };
 
 const riskClass: Record<VehicleRecommendationResponse["recommendations"][number]["risk"], string> = {
-  safety: "border-red-200 bg-red-50/70 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100",
+  safety: "border-brand-border bg-brand-soft/70 text-brand-deep dark:border-brand/30 dark:bg-brand/10 dark:text-brand-soft-strong",
   urgent: "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100",
   routine: "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100",
-  informational: "border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100",
+  informational: "border-neutral-200 bg-neutral-50/70 text-neutral-800 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-200",
 };
 
 const confidenceLabel: Record<VehicleRecommendationResponse["recommendations"][number]["confidence"], string> = {
@@ -299,7 +299,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
               <p className="text-[11px] text-emerald-700 dark:text-emerald-300" role="status">{uploadState.message}</p>
             )}
             {uploadState.error && (
-              <p className="text-[11px] text-red-600 dark:text-red-400" role="alert">{uploadState.error}</p>
+              <p className="text-[11px] text-brand-strong dark:text-brand-on-dark" role="alert">{uploadState.error}</p>
             )}
             {uploadedManuals.length > 0 && (
               <div className="space-y-2">
@@ -329,7 +329,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                           type="button"
                           onClick={() => void handleDeleteManual(m.id)}
                           aria-label={`Удалить ${m.title}`}
-                          className="text-neutral-400 hover:text-red-500 cursor-pointer"
+                          className="text-neutral-400 hover:text-brand cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -369,7 +369,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                       </div>
                     )}
                     {chunksState.error && (
-                      <p className="text-[11px] text-red-600 dark:text-red-400">{chunksState.error}</p>
+                      <p className="text-[11px] text-brand-strong dark:text-brand-on-dark">{chunksState.error}</p>
                     )}
                     {!chunksState.loading && !chunksState.error && chunksState.items.length === 0 && (
                       <p className="text-[11px] text-neutral-500">Совпадающих фрагментов не найдено.</p>
@@ -403,7 +403,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
               </div>
             )}
             {aiManualState.error && (
-              <p className="text-xs text-red-600 dark:text-red-400" role="alert">{aiManualState.error}</p>
+              <p className="text-xs text-brand-strong dark:text-brand-on-dark" role="alert">{aiManualState.error}</p>
             )}
             {aiManualState.data && (
               <div className="space-y-2 pt-1 border-t border-neutral-200/70 dark:border-[#243044]">
