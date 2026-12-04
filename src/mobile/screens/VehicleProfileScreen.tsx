@@ -22,6 +22,9 @@ import {
   Phone,
   MapPin,
   Trash2,
+  AlertTriangle,
+  Loader2,
+  ScanLine,
 } from "lucide-react";
 import {
   Vehicle,
@@ -32,11 +35,13 @@ import {
   GaragePart,
 } from "../../types";
 import { LicensePlateBadge } from "../../components/LicensePlateBadge";
+import { KnowledgeRecommendationsPanel } from "../../components/KnowledgeRecommendationsPanel";
 import { VehicleStage } from "../../components/VehicleStage";
 import { MobileScreenId } from "../types";
 import { ThemeMode } from "../theme";
 import { VehicleModelRenderer } from "../../components/VehicleModelRenderer";
 import { formatGarageCurrency } from "../currency";
+import { decodeVinViaNhtsa, fetchNhtsaRecalls, type NhtsaRecallItem } from "../../api";
 
 interface VehicleProfileScreenProps {
   vehicle: Vehicle;
@@ -48,15 +53,19 @@ interface VehicleProfileScreenProps {
   garageParts: GaragePart[];
   onNavigate: (screen: MobileScreenId) => void;
   onOpenAddEvent: () => void;
+  onOpenScanReceipt?: () => void;
+  onOpenScanSts?: () => void;
   onEditVehicle: (v: Vehicle) => void;
   onOpenServiceBook?: () => void;
   onOpenReminders?: () => void;
-  onOpenAiMechanic?: () => void;
+  onOpenAiMechanic?: (record?: ServiceRecord) => void;
   onUpdateColor?: (color: string) => void;
   themeMode?: ThemeMode;
   initialTab?: "overview" | "works" | "expenses" | "fuel" | "documents";
   onSelectRecord?: (record: ServiceRecord) => void;
   onAddServiceRecord?: () => void;
+  onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
 }
 
 export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
@@ -69,6 +78,8 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   garageParts,
   onNavigate,
   onOpenAddEvent,
+  onOpenScanReceipt,
+  onOpenScanSts,
   onEditVehicle,
   onOpenServiceBook,
   onOpenReminders,
@@ -78,12 +89,46 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   initialTab = "works",
   onSelectRecord,
   onAddServiceRecord,
+  onUpdateDrivingConditions,
+  allowServerManuals = true,
 }) => {
   const isDark = themeMode === "dark";
   const [activeTab, setActiveTab] = useState<"overview" | "works" | "expenses" | "fuel" | "documents">(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [showMoreRecords, setShowMoreRecords] = useState(false);
   const [showActionMenuRecordId, setShowActionMenuRecordId] = useState<string | null>(null);
+  const [recallsLoading, setRecallsLoading] = useState(false);
+  const [recallsError, setRecallsError] = useState<string | null>(null);
+  const [recallsState, setRecallsState] = useState<{ count: number; items: NhtsaRecallItem[]; checked: boolean }>({
+    count: 0,
+    items: [],
+    checked: false,
+  });
+
+  const handleCheckNhtsaRecalls = async () => {
+    setRecallsLoading(true);
+    setRecallsError(null);
+    try {
+      const cleanVin = (vehicle.vin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (cleanVin.length === 17 && !/[IOQ]/.test(cleanVin)) {
+        const res = await decodeVinViaNhtsa(cleanVin);
+        setRecallsState({ count: res.recallsCount, items: res.recalls, checked: true });
+      } else if (vehicle.make && vehicle.model && vehicle.year) {
+        const res = await fetchNhtsaRecalls({
+          make: vehicle.make,
+          model: vehicle.model,
+          year: vehicle.year,
+        });
+        setRecallsState({ count: res.count, items: res.recalls, checked: true });
+      } else {
+        setRecallsError("Укажите марку, модель, год или VIN для проверки отзывных кампаний.");
+      }
+    } catch (error) {
+      setRecallsError(error instanceof Error ? error.message : "Не удалось проверить отзывные кампании NHTSA.");
+    } finally {
+      setRecallsLoading(false);
+    }
+  };
 
   // Filter service records for this car
   const carServices = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
@@ -142,8 +187,8 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
         };
       case "Тормозная система":
         return {
-          bg: "bg-blue-600/15",
-          text: "text-blue-400",
+          bg: isDark ? "bg-slate-700/40" : "bg-neutral-200",
+          text: isDark ? "text-slate-300" : "text-neutral-700",
           icon: <ShieldCheck className="w-5 h-5" />,
         };
       case "Климатическая система":
@@ -495,6 +540,31 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                 <span className="text-slate-400 block text-[10px]">Кузов</span>
                 <span className="font-bold">{vehicle.bodyType || "Не указан"}</span>
               </div>
+              <div className={`col-span-2 p-2.5 rounded-xl flex items-center justify-between gap-2 ${isDark ? "bg-[#0d131d]" : "bg-neutral-50"}`}>
+                <div>
+                  <span className="text-slate-400 block text-[10px]">Условия эксплуатации</span>
+                  <span className="font-bold">
+                    {vehicle.drivingConditions === "severe" ? "Тяжёлые (пробки, зима)" : "Обычные"}
+                  </span>
+                </div>
+                {onUpdateDrivingConditions && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateDrivingConditions(vehicle.drivingConditions === "severe" ? "normal" : "severe")
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                      vehicle.drivingConditions === "severe"
+                        ? "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300"
+                        : isDark
+                          ? "bg-[#17202e] border-[#243044] text-slate-300 hover:border-brand/50"
+                          : "bg-white border-neutral-200 text-neutral-700 hover:border-neutral-300"
+                    }`}
+                  >
+                    {vehicle.drivingConditions === "severe" ? "Сменить на обычные" : "Отметить тяжёлые"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -516,11 +586,79 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                 isDark ? "bg-[#17202e] border-[#243044] hover:border-brand/50" : "bg-white border-[#E2E8F0] shadow-xs"
               }`}
             >
-              <ShieldCheck className="w-5 h-5 text-amber-500 mb-2" />
+              <ShieldCheck className="w-5 h-5 text-slate-600 dark:text-slate-300 mb-2" />
               <div className="text-xs font-bold">Напоминания</div>
               <div className="text-[10px] text-slate-400 mt-0.5">ОСАГО, ТО, налог</div>
             </button>
           </div>
+
+          {/* NHTSA Recalls & Safety Advisories */}
+          <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-brand-strong" />
+                  <span>Отзывные кампании (NHTSA)</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  Проверка заводских отзывов и бюллетеней безопасности
+                </div>
+              </div>
+              <button
+                id="vehicle-btn-check-recalls"
+                type="button"
+                disabled={recallsLoading}
+                onClick={() => void handleCheckNhtsaRecalls()}
+                className="px-3 py-1.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-[11px] font-bold disabled:opacity-50 flex items-center gap-1 transition cursor-pointer shrink-0"
+              >
+                {recallsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                <span>{recallsState.checked ? "Обновить" : "Проверить"}</span>
+              </button>
+            </div>
+
+            {recallsError && (
+              <div role="alert" className="text-[11px] text-brand-strong dark:text-brand-on-dark font-medium">
+                {recallsError}
+              </div>
+            )}
+
+            {recallsState.checked && recallsState.items.length === 0 && !recallsError && (
+              <div className={`p-2.5 rounded-xl text-[11px] flex items-center gap-2 ${isDark ? "bg-emerald-500/10 text-emerald-300" : "bg-emerald-50 text-emerald-800"}`}>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Открытых отзывных кампаний NHTSA для {vehicle.make} {vehicle.model} ({vehicle.year}) не найдено.</span>
+              </div>
+            )}
+
+            {recallsState.items.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-amber-500 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Найдено кампаний: {recallsState.count}</span>
+                </div>
+                {recallsState.items.slice(0, 4).map((recall) => (
+                  <div
+                    key={recall.campaignNumber}
+                    className={`p-2.5 rounded-xl border text-[11px] space-y-1 ${
+                      isDark ? "bg-[#0d131d] border-[#243044]" : "bg-amber-50/70 border-amber-200"
+                    }`}
+                  >
+                    <div className="font-bold flex items-center justify-between gap-2">
+                      <span>{recall.component}</span>
+                      <span className="font-mono text-[10px] text-brand-strong shrink-0">{recall.campaignNumber}</span>
+                    </div>
+                    {recall.summary && <p className={isDark ? "text-slate-300" : "text-neutral-700"}>{recall.summary}</p>}
+                    {recall.remedy && (
+                      <p className={`text-[10px] ${isDark ? "text-slate-400" : "text-neutral-500"}`}>
+                        <strong>Решение:</strong> {recall.remedy}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <KnowledgeRecommendationsPanel vehicle={vehicle} serviceRecords={carServices} onUpdateDrivingConditions={onUpdateDrivingConditions} allowServerManuals={allowServerManuals} />
         </div>
       )}
 
@@ -528,7 +666,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
         <div className="px-4 pt-3 flex flex-col gap-3">
           <div className={`p-4 rounded-2xl border ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
             <div className="text-xs text-slate-400">Всего расходов на автомобиль</div>
-            <div className="text-2xl font-black font-mono text-emerald-500 mt-1">
+            <div className="text-2xl font-black font-mono text-neutral-900 dark:text-white mt-1">
               {fmtRub(totalExpenses)}
             </div>
             <div className="text-xs text-slate-400 mt-1">
@@ -544,15 +682,15 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
             <div className="text-xs text-slate-400">Последняя заправка</div>
             {lastFuel ? (
               <>
-                <div className="text-lg font-black mt-1">
+                <div className="text-lg font-medium mt-1">
                   {fmtFuelDate(lastFuel.date)} • {fmtLiters(lastFuel.liters)} л
                 </div>
-                <div className="text-xs text-blue-500 font-bold mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
                   {lastFuel.station}
                 </div>
               </>
             ) : (
-              <div className="text-lg font-black mt-1">Нет данных о заправках</div>
+              <div className="text-lg font-medium mt-1">Нет данных о заправках</div>
             )}
           </div>
         </div>
@@ -560,20 +698,39 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
 
       {activeTab === "documents" && (
         <div className="px-4 pt-3 flex flex-col gap-3">
-          <div className={`p-4 rounded-2xl border flex items-center justify-between ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
-            <div>
-              <div className="text-xs font-bold">СТС (Свидетельство о регистрации)</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Данные документа не добавлены</div>
+          <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-medium">СТС (Свидетельство о регистрации)</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {vehicle.registrationData?.stsNumber
+                    ? `Серия и № ${vehicle.registrationData.stsNumber}${vehicle.registrationData.stsIssueDate || vehicle.registrationData.registrationDate ? ` от ${formatDate(vehicle.registrationData.stsIssueDate || vehicle.registrationData.registrationDate || "")}` : ""}`
+                    : vehicle.vin || vehicle.licensePlate
+                    ? `VIN: ${vehicle.vin || "не указан"} • Госномер: ${vehicle.licensePlate || "не указан"}`
+                    : "Данные документа не добавлены"}
+                </div>
+              </div>
+              <span className={`text-xs font-medium ${vehicle.registrationData?.stsNumber || vehicle.vin ? "text-emerald-600" : "text-slate-400"}`}>
+                {vehicle.registrationData?.stsNumber ? "Добавлен" : vehicle.vin ? "VIN заполнен" : "Не указан"}
+              </span>
             </div>
-            <span className="text-xs text-slate-400 font-bold">Не указан</span>
+            <button
+              id="vehicle-btn-scan-sts"
+              type="button"
+              onClick={() => (onOpenScanSts ? onOpenScanSts() : onEditVehicle(vehicle))}
+              className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              <span>Сканировать СТС / ПТС / VIN / Госномер</span>
+            </button>
           </div>
 
           <div className={`p-4 rounded-2xl border flex items-center justify-between ${isDark ? "bg-[#17202e] border-[#243044]" : "bg-white border-[#E2E8F0] shadow-xs"}`}>
             <div>
-              <div className="text-xs font-bold">ОСАГО (Полис страхования)</div>
+              <div className="text-xs font-medium">ОСАГО (Полис страхования)</div>
               <div className="text-[11px] text-slate-400 mt-0.5">Срок действия не указан</div>
             </div>
-            <span className="text-xs text-slate-400 font-bold">Не указан</span>
+            <span className="text-xs text-slate-400 font-medium">Не указан</span>
           </div>
         </div>
       )}
@@ -588,16 +745,20 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
       >
         <button
           onClick={() => {
-            if (typeof onAddServiceRecord === "function") {
+            if (activeTab === "documents" && typeof onOpenScanSts === "function") {
+              onOpenScanSts();
+            } else if (activeTab === "documents" && typeof onOpenScanReceipt === "function") {
+              onOpenScanReceipt();
+            } else if (typeof onAddServiceRecord === "function") {
               onAddServiceRecord();
             } else if (typeof onOpenAddEvent === "function") {
               onOpenAddEvent();
             }
           }}
-          className="w-full py-3.5 px-4 rounded-2xl bg-brand-strong hover:bg-brand active:scale-98 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-xl shadow-brand-strong/35 transition-all cursor-pointer border border-brand/40"
+          className="w-full py-3.5 px-4 rounded-2xl bg-brand-strong hover:bg-brand active:scale-98 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xl shadow-brand-strong/35 transition-all cursor-pointer border border-brand/40"
         >
           <Plus className="w-5 h-5 stroke-[2.5]" />
-          <span>Добавить работу</span>
+          <span>{activeTab === "documents" ? "Сканировать СТС / автодокумент" : "Добавить работу"}</span>
         </button>
       </div>
     </div>

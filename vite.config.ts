@@ -26,10 +26,11 @@ export default defineConfig(() => {
         output: {
           // Библиотеки рантайма и иконок редко меняются и кэшируются отдельно
           // и кэшируются браузером отдельно от бизнес-кода.
-          manualChunks: {
-            three: ['three'],
-            react_vendor: ['react', 'react-dom'],
-            icons_vendor: ['lucide-react'],
+          manualChunks(id) {
+            if (id.includes('node_modules/three')) return 'three';
+            if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) return 'react_vendor';
+            if (id.includes('node_modules/lucide-react')) return 'icons_vendor';
+            if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs_vendor';
           },
         },
       },

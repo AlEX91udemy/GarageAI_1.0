@@ -86,14 +86,14 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             onClick={onOpenScanReceipt}
-            className="w-9 h-9 rounded-xl bg-neutral-50 border border-neutral-200 hover:bg-neutral-100 text-neutral-700 flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white hover:bg-neutral-100 border border-neutral-300/90 text-neutral-800 flex items-center justify-center transition shadow-xs cursor-pointer active:scale-95"
             title="Сканировать чек"
           >
             <ScanLine className="w-4 h-4" />
           </button>
           <button
             onClick={onOpenAddService}
-            className="px-3 py-1.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center gap-1 shadow-md shadow-brand-strong/30 transition cursor-pointer active:scale-95"
+            className="px-3.5 py-1.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center gap-1 shadow-md shadow-brand-strong/30 transition cursor-pointer active:scale-95"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Запись</span>
@@ -103,13 +103,13 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
 
       {/* Segmented Tab Controller (UPCOMING / HISTORY) */}
       <div className="px-4 py-3">
-        <div className="flex p-1 bg-neutral-200/70 dark:bg-[#1c2637] rounded-2xl border border-neutral-200 dark:border-[#243044]">
+        <div className="flex p-1 bg-neutral-200/85 dark:bg-[#1c2637] rounded-2xl border border-neutral-300/70 dark:border-[#243044] shadow-inner">
           <button
             onClick={() => setActiveTab("upcoming")}
             className={`flex-1 py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "upcoming"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <span>Ближайшие ТО</span>
@@ -122,8 +122,8 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
             onClick={() => setActiveTab("history")}
             className={`flex-1 py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "history"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <span>История ({carRecords.length})</span>
@@ -135,7 +135,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
       {activeTab === "upcoming" && (
         <div className="px-4 space-y-3">
           {/* Quick status summary chip */}
-          <div className="p-3 rounded-2xl bg-white border border-neutral-200/90 shadow-xs flex items-center justify-between text-xs">
+          <div className="p-3 rounded-2xl bg-white border border-neutral-200/90 shadow-sm hover:border-blue-300/80 hover:bg-blue-50/30 hover:shadow-md transition-all duration-150 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-600" />
               <span className="font-semibold text-neutral-700">
@@ -156,12 +156,12 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
             return (
               <div
                 key={schedule.id}
-                className={`p-4 rounded-3xl border transition-all shadow-xs ${
+                className={`p-4 rounded-3xl border transition-all duration-150 shadow-sm hover:shadow-md hover:-translate-y-0.5 ${
                   isCritical
-                    ? "bg-white border-brand-border"
+                    ? "bg-white border-brand-border hover:border-brand hover:bg-brand-soft/30"
                     : isDueSoon
-                    ? "bg-white border-amber-200"
-                    : "bg-white border-neutral-200/90"
+                    ? "bg-white border-amber-300/80 hover:border-amber-400 hover:bg-amber-50/40"
+                    : "bg-white border-neutral-200/90 hover:border-emerald-400/80 hover:bg-emerald-50/25"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
@@ -169,10 +169,10 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
                     <span
                       className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block mb-1 ${
                         isCritical
-                          ? "bg-brand-soft-strong text-brand-hover"
+                          ? "bg-brand-soft-strong text-brand-hover border border-brand-border/70"
                           : isDueSoon
-                          ? "bg-amber-100 text-amber-800"
-                          : "bg-neutral-100 text-neutral-600"
+                          ? "bg-amber-100 text-amber-800 border border-amber-300/70"
+                          : "bg-neutral-100 text-neutral-700 border border-neutral-200/80"
                       }`}
                     >
                       {isCritical ? "CRITICAL • СРОЧНО" : isDueSoon ? "DUE SOON • СКОРО" : "SCHEDULED"}
@@ -200,12 +200,16 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
                   </p>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100">
+                <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-neutral-100">
                   <button
                     onClick={() => onMarkOemDone?.(schedule)}
-                    className="px-3 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 border ${
+                      isCritical || isDueSoon
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm shadow-emerald-600/25"
+                        : "bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border-emerald-300/80 hover:border-emerald-600 shadow-xs"
+                    }`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Отметить выполнено</span>
                   </button>
                 </div>
@@ -219,7 +223,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
       {activeTab === "history" && (
         <div className="px-4 space-y-3">
           {/* Official Service Book & PDF Export Card */}
-          <div className="p-3.5 rounded-3xl bg-white border border-neutral-200/90 shadow-xs flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-3xl bg-white border border-neutral-200/90 shadow-sm hover:border-brand-border hover:shadow-md transition-all duration-150 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[10px] font-bold text-brand-strong uppercase tracking-wider">
                 Сервисная книжка авто
@@ -246,7 +250,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
               <div
                 key={record.id}
                 onClick={() => onSelectRecord?.(record)}
-                className="relative bg-white border border-neutral-200/90 hover:border-neutral-300 rounded-3xl p-4 transition shadow-xs active:scale-[0.99] cursor-pointer"
+                className="relative bg-white border border-neutral-200/90 hover:border-brand-border hover:bg-brand-soft/20 rounded-3xl p-4 transition-all duration-150 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
               >
                 {/* Timeline node */}
                 <div className="absolute -left-6 top-5 w-3.5 h-3.5 rounded-full bg-brand-strong border-2 border-white shadow-xs" />

@@ -21,7 +21,7 @@ try {
   await db`SELECT 1`;
   const migrations = await db`SELECT version FROM garageai_schema_migrations ORDER BY version`;
   const versions = migrations.map((row) => Number(row.version));
-  if (versions.length === 0 || versions[versions.length - 1] !== 3) {
+  if (versions.length === 0 || versions[versions.length - 1] < 3) {
     throw new Error("PostgreSQL schema version 3 is not applied");
   }
   const [users, garages, sessions] = await Promise.all([
@@ -32,6 +32,7 @@ try {
   console.log(JSON.stringify({
     status: "database-ready-for-review",
     schemaVersion: versions[versions.length - 1],
+    manualRagMigrationApplied: versions.includes(4),
     users: Number(users[0]?.count ?? 0),
     garages: Number(garages[0]?.count ?? 0),
     activeSessions: Number(sessions[0]?.count ?? 0),

@@ -17,6 +17,8 @@ import {
   ArrowRight,
   Check,
   Edit2,
+  Sparkles,
+  ScanLine,
 } from "lucide-react";
 import { formatGarageCurrency } from "../currency";
 import { formatDistance } from "../units";
@@ -271,6 +273,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               }`}
             >
               {currentVehicle.year} • {currentVehicle.engine || "Двигатель не указан"} • {formatFuelType(currentVehicle.fuelType)} • {currentVehicle.driveType || "Привод не указан"}
+              {currentVehicle.drivingConditions === "severe" ? " • Тяжёлые условия" : ""}
             </div>
           </div>
 
@@ -321,13 +324,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               setNewMileageInput(String(currentVehicle.currentMileage));
               setShowQuickMileageModal(true);
             }}
-            className={`p-3 rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
+            className={`mobile-stat-card rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
               isDark
                 ? "bg-[#17202e] border-[#243044] hover:border-[#243044]"
                 : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
             }`}
           >
-            <div className="flex items-center gap-1.5 mb-1">
+            <div className="mobile-stat-label">
               <div className="w-5 h-5 rounded-md bg-brand/15 text-brand-strong flex items-center justify-center">
                 <Gauge className="w-3.5 h-3.5" />
               </div>
@@ -335,10 +338,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 Пробег
               </span>
             </div>
-            <div className="text-sm font-black font-mono tracking-tight leading-none">
+            <div className="mobile-stat-value">
               {formatDistance(currentVehicle.currentMileage)}
             </div>
-            <div className={`text-[9px] mt-1 truncate ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+            <div className={`text-xs mt-1 leading-tight text-pretty [overflow-wrap:anywhere] ${isDark ? "text-slate-500" : "text-slate-400"}`}>
               {currentVehicle.lastMileageUpdate ? `Обновлён ${formatDateRu(currentVehicle.lastMileageUpdate)}` : "Дата обновления не указана"}
             </div>
           </button>
@@ -348,24 +351,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             type="button"
             aria-label="Открыть дневник заправок"
             onClick={() => onNavigate("fuel")}
-            className={`p-3 rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
+            className={`mobile-stat-card rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
               isDark
                 ? "bg-[#17202e] border-[#243044] hover:border-[#243044]"
                 : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
             }`}
           >
-            <div className="flex items-center gap-1.5 mb-1">
-              <div className="w-5 h-5 rounded-md bg-amber-500/15 text-amber-500 flex items-center justify-center">
+            <div className="mobile-stat-label">
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                isDark ? "bg-slate-800 text-slate-300" : "bg-neutral-100 text-neutral-700"
+              }`}>
                 <Fuel className="w-3.5 h-3.5" />
               </div>
               <span className={`text-[10px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                 Топливо
               </span>
             </div>
-            <div className="text-sm font-black tracking-tight leading-none">
+            <div className="mobile-stat-value">
               {formatFuelType(currentVehicle.fuelType || lastVehicleFuel?.fuelType)}
             </div>
-            <div className={`text-[9px] mt-1 truncate ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+            <div className={`text-xs mt-1 leading-tight text-pretty [overflow-wrap:anywhere] ${isDark ? "text-slate-500" : "text-slate-400"}`}>
               {lastVehicleFuel?.fuelType || "Нет записи о заправках"}
             </div>
           </button>
@@ -375,25 +380,33 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             type="button"
             aria-label="Открыть список работ по автомобилю"
             onClick={() => onNavigate("repair")}
-            className={`p-3 rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
+            className={`mobile-stat-card rounded-2xl border transition-all cursor-pointer active:scale-[0.98] ${
               isDark
                 ? "bg-[#17202e] border-[#243044] hover:border-[#243044]"
                 : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
             }`}
           >
-            <div className="flex items-center gap-1.5 mb-1">
-              <div className="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <div className="mobile-stat-label">
+              <div className={`w-5 h-5 rounded-md flex items-center justify-center ${
+                statusNeedsAttention
+                  ? "bg-brand/15 text-brand-strong"
+                  : statusLabel === "В норме"
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : isDark
+                  ? "bg-slate-800 text-slate-300"
+                  : "bg-neutral-100 text-neutral-700"
+              }`}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
               <span className={`text-[10px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                 Состояние
               </span>
             </div>
-            <div className={`text-sm font-black tracking-tight ${statusColor} leading-none flex items-center gap-1`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${statusNeedsAttention ? "bg-brand-strong" : statusLabel === "В норме" ? "bg-emerald-500" : "bg-slate-400"}`} />
+            <div className={`mobile-stat-value flex items-baseline justify-center gap-1 ${statusColor}`}>
+              <span className={`w-1.5 h-1.5 shrink-0 rounded-full ${statusNeedsAttention ? "bg-brand-strong" : statusLabel === "В норме" ? "bg-emerald-500" : "bg-slate-400"}`} />
               <span>{statusLabel}</span>
             </div>
-            <div className={`text-[9px] mt-1 truncate ${isDark ? "text-slate-500" : "text-slate-400"}`}>
+            <div className={`text-xs mt-1 leading-tight text-pretty [overflow-wrap:anywhere] ${isDark ? "text-slate-500" : "text-slate-400"}`}>
               {statusDescription}
             </div>
           </button>
@@ -485,6 +498,55 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
         )}
 
+        {/* 7.5. AI QUICK ACCESS BAR (AI-помощник и сканер на 1-м уровне) */}
+        <div className="grid grid-cols-2 gap-2.5 pt-0.5">
+          <button
+            id="home-btn-scan-receipt"
+            type="button"
+            onClick={() => onOpenScanReceipt?.()}
+            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <ScanLine className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight truncate">Сканер СТО / АЗС</div>
+              <div className={`text-[10px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Разбор чека и работ
+              </div>
+            </div>
+          </button>
+
+          <button
+            id="home-btn-ai-diagnostics"
+            type="button"
+            onClick={() => onOpenAiMechanic?.()}
+            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              isDark
+                ? "bg-slate-800 text-slate-200 border border-[#243044]"
+                : "bg-neutral-100 text-neutral-800 border border-neutral-200/80"
+            }`}>
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight truncate">AI-диагностика</div>
+              <div className={`text-[10px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Симптомы и OBD-II
+              </div>
+            </div>
+          </button>
+        </div>
+
         {/* 8. KEY INFORMATION (Ключевая информация) */}
         <div className="pt-1">
           <div className="flex items-center justify-between mb-2">
@@ -518,7 +580,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     Следующее ТО
                   </div>
-                  <div className="text-base font-black tracking-tight mt-0.5">
+                  <div className="text-base font-normal tracking-tight mt-0.5">
                     {!nextSchedule
                       ? "Регламент не задан"
                       : nextSchedule.remainingKm < 0
@@ -559,7 +621,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     Последняя заправка
                   </div>
-                  <div className="text-base font-black tracking-tight mt-0.5">
+                  <div className="text-base font-medium tracking-tight mt-0.5">
                     {lastVehicleFuel ? fmtDate(lastVehicleFuel.date) : "—"}
                   </div>
                 </div>
@@ -570,7 +632,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       ? `${fmtLiters(lastVehicleFuel.liters)} л • ${lastVehicleFuel.station || "—"}`
                       : "Нет данных о заправках"}
                   </div>
-                  <div className="text-[10px] text-blue-500 font-bold mt-0.5">
+                  <div className={`text-[10px] font-semibold mt-0.5 ${isDark ? "text-slate-400" : "text-slate-600"}`}>
                     {lastVehicleFuel?.fuelType || ""}
                   </div>
                 </div>
@@ -589,13 +651,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     Последняя работа
                   </div>
-                  <div className="text-base font-black tracking-tight mt-0.5">
+                  <div className="text-base font-medium tracking-tight mt-0.5">
                     {lastVehicleService ? fmtDate(lastVehicleService.date) : "—"}
                   </div>
                 </div>
 
                 <div className="mt-2">
-                  <div className="text-xs font-bold text-brand-strong truncate">
+                  <div className={`text-xs font-medium truncate ${isDark ? "text-slate-200" : "text-neutral-900"}`}>
                     {lastVehicleService ? lastVehicleService.title : "Нет записей"}
                   </div>
                   <div className={`text-[10px] mt-0.5 ${isDark ? "text-slate-500" : "text-slate-400"}`}>
@@ -617,7 +679,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-slate-500"}`}>
                     Общие расходы
                   </div>
-                  <div className="text-base font-black font-mono tracking-tight mt-0.5 text-emerald-500">
+                  <div className={`text-base font-medium font-mono tracking-tight mt-0.5 ${isDark ? "text-white" : "text-neutral-900"}`}>
                     {fmtRub(totalExpenses)}
                   </div>
                 </div>
@@ -634,6 +696,31 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           )}
         </div>
+
+        {/* 9. MANUAL & AI RECOMMENDATIONS SHORTCUT */}
+        <button
+          id="home-btn-manual-ai"
+          type="button"
+          onClick={() => onOpenAiMechanic?.()}
+          className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer active:scale-[0.99] ${
+            isDark
+              ? "bg-[#17202e] border-[#243044] hover:border-brand/50"
+              : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold leading-tight">Инструкция авто и AI-советы</div>
+              <div className={`text-[11px] mt-0.5 truncate ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+                Загрузить PDF-мануал или задать вопрос по {currentVehicle.make} {currentVehicle.model}
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </button>
       </div>
 
       {/* QUICK MILEAGE MODAL */}

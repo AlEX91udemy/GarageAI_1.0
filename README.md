@@ -1,23 +1,148 @@
-# GarageAI — цифровой гараж и помощник по обслуживанию автомобиля
+# GarageAI — цифровой гараж и AI-помощник по обслуживанию автомобиля
 
-GarageAI — production-ready веб-приложение для ведения цифрового гаража: автомобили, пробег, обслуживание, заправки, склад запчастей, напоминания и проекты тюнинга. Приложение работает в веб- и мобильном режиме, поддерживает гостевое локальное использование и авторизацию с отдельным гаражом для каждого аккаунта.
+![Version](https://img.shields.io/badge/version-1.0.0-dc2626?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-22_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8_Strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/Cloud_SQL-PostgreSQL_16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Edge-Cloudflare_Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)
+![Release Gate](https://img.shields.io/badge/Release_Gate-LVL_5_%2863%25_NO--GO%29-f59e0b?style=flat-square)
+
+**GarageAI** — production веб- и мобильное приложение для ведения цифрового гаража: автомобили, пробег, обслуживание, заправки, склад запчастей, напоминания, AI-диагностика, OCR-разбор заказ-нарядов СТО и проекты тюнинга. Приложение поддерживает мгновенный гостевой/демо-режим без обязательной регистрации и изолированные персональные гаражи при входе в аккаунт.
+
+> [!IMPORTANT]
+> Сервис развёрнут и проходит автоматические проверки, однако **публичная production-приёмка остаётся `NO-GO`** до независимого подтверждения внешних release gates в [чек-листе релиза](tasks/project-checklist-2026-11-20.md).
+
+---
+
+## Оглавление
+
+1. [Ссылки и контуры окружения](#ссылки)
+2. [Игровой Роудмап (RPG Quest Log & Skill Tree)](#игровой-роудмап-rpg-quest-log--skill-tree)
+3. [Архитектура системы](#архитектура-системы)
+4. [Ключевые возможности](#ключевые-возможности)
+5. [Анализ сканирования и гибридный OCR](#краткий-анализ-сканирования-и-ocr)
+6. [Инфраструктура: Cloudflare Worker + Cloud Run + Cloud SQL](#публикация-frontend-через-cloudflare)
+7. [Каталог автомобилей и база знаний](#каталог-автомобилей)
+8. [Быстрый старт и проверка кода](#запуск-проекта)
+9. [Навигатор по документации (Гид проекта)](docs/README.md)
+
+---
 
 ## Ссылки
 
-* **Приложение:** https://garageai.site/
-* **Резервный адрес Worker:** https://garageai-1-0.sambur91.workers.dev/
-* **Репозиторий:** https://github.com/AlEX91udemy/GarageAI_1.0
+| Контур | Адрес | Назначение |
+| :--- | :--- | :--- |
+| **Production App** | https://garageai.site/ | Основной домен (Cloudflare Worker Edge + Assets) |
+| **Worker Mirror** | https://garageai-1-0.sambur91.workers.dev/ | Резервный адрес Cloudflare Worker |
+| **GitHub Repo** | https://github.com/AlEX91udemy/GarageAI_1.0 | Исходный код, CI/CD и документация |
 
-Проверка production от 17.11.2026: `https://garageai.site/api/health` и Worker health endpoint отвечают HTTP 200, защищённый `/api/data` без сессии отвечает HTTP 401. Основная ветка `main` содержит последний успешно проверенный release commit.
+Проверка production от 18.11.2026: `https://garageai.site/api/health` и Worker health endpoint отвечают HTTP 200, защищённый `/api/data` без сессии отвечает HTTP 401. Workflow GitHub Actions `44164586629` успешно завершился для `main` (`b2664b3`).
 
-## Production статус
+---
+
+## Игровой Роудмап (RPG Quest Log & Skill Tree)
+
+### HUD персонажа проекта (`Production Readiness`)
+
+```text
+╔══════════════════════════════════════════════════════════════════════════╗
+║  КЛАСС: AI Auto-Mechanic & Digital Garage    РАНГ: Инженер-Механик (V)   ║
+║  УРОВЕНЬ: LVL 5 / 10                         СТАТУС РЕЛИЗА: [ NO-GO ]    ║
+║  ОПЫТ (XP): [████████████░░░░░░░░] 15 / 24 XP (63%)                      ║
+║  БАФФЫ: [Щит CSRF/HttpOnly] [Оптимистичная Блокировка PG] [Гибрид OCR]   ║
+╚══════════════════════════════════════════════════════════════════════════╝
+```
+
+Каждая закрытая задача из [чек-листа релиза](tasks/project-checklist-2026-11-20.md) приносит **+1 XP**. Достижение **24/24 XP (LVL 10)** разблокирует финальный статус **PUBLIC GO**.
+
+### Дерево прокачки продукта (`Skill Tree`)
+
+```mermaid
+flowchart TD
+    Core["🏁 АКТ I: Базовый Двигатель (LVL 1–3)<br/>React 19 + Express + JSON/PG + Каталог 200 авто"]
+    Sec["🛡️ АКТ II: Броня и Облако (LVL 4–5)<br/>HttpOnly Сессии + CSRF + Cloud Run + Cloudflare Edge"]
+    UX["⚡ Ветка А: Бесшовный UX (В работе)<br/>Чистый Mobile View + Демо-гараж в 1 тап + AI на главной"]
+    Viral["🔥 Ветка Б: Виральный AI-Механик<br/>Аудит сметы СТО + Карточка экономии для TikTok/Reels"]
+    RAG["📚 Ветка В: Энциклопедия и VIN<br/>NHTSA Recalls API + Мануалы Топ-50 + pgvector RAG"]
+    Boss["👑 ФИНАЛЬНЫЙ БОСС: Public Launch (LVL 10)<br/>Mailbox Smoke + 30 OCR Ground-Truth + 48ч Мониторинг"]
+
+    Core --> Sec
+    Sec --> UX
+    Sec --> Viral
+    Sec --> RAG
+    UX --> Boss
+    Viral --> Boss
+    RAG --> Boss
+```
+
+### Журнал квестов (`Quest Log`)
+
+#### Сюжетная кампания (Main Quests — Инфраструктура и Безопасность)
+
+| Статус | Квест | Награда | Артефакт / Доказательство |
+| :---: | :--- | :---: | :--- |
+| `[x]` | **Кузница Данных:** Миграция на Cloud SQL PostgreSQL (Schema v3) и Unix-сокеты | `+3 XP` | [`server/postgresPersistence.ts`](server/postgresPersistence.ts) |
+| `[x]` | **Неприступный Гараж:** Изоляция тенантов, `HttpOnly` сессии, CSRF и лимиты регистраций | `+4 XP` | [`server/tenant-isolation.integration.test.ts`](server/tenant-isolation.integration.test.ts) |
+| `[x]` | **Приватный Орден Агентов:** Python-сервис `agents_service` на Vertex AI (`eu`) | `+3 XP` | [`agents_service/app.py`](agents_service/app.py) (`revision 00061-jus`) |
+| `[x]` | **Щит Периметра:** Cloudflare Worker прокси с защитой от спуфинга `X-Forwarded-For` | `+3 XP` | [`cloudflare-entry.ts`](cloudflare-entry.ts) |
+| `[x]` | **Чистая Летопись:** Очистка истории Git от старых сессий и проверка Gitleaks | `+2 XP` | [`docs/git-history-secret-remediation.md`](docs/git-history-secret-remediation.md) |
+
+#### Побочные квесты (Side Quests — Продуктовый рост и UX из аудита)
+
+| Статус | Квест | Сложность | Описание и ценность для игрока (водителя) |
+| :---: | :--- | :---: | :--- |
+| `[x]` | **Пробуждение Холодного Старта** | `★☆☆` | Полноэкранный мобильный режим без фейковой рамки `9:41`, кнопка «Посмотреть демо-авто» и 1-тап доступ к AI и сканеру СТО |
+| `[x]` | **Аудитор СТО (Виральный Хит)** | `★★☆` | Проверка сметы/заказ-наряда через AI: поиск навязанных работ, расхождений сумм, вопросы мастеру и копирование карточки разбора ([`src/utils/serviceEstimateAudit.ts`](src/utils/serviceEstimateAudit.ts)) |
+| `[x]` | **Оракул NHTSA и VIN-декодер** | `★★☆` | Бесплатная интеграция с NHTSA API: расшифровка VIN и проверка отзывных кампаний Recalls ([`server/nhtsa.ts`](server/nhtsa.ts)) |
+| `[x]` | **Сколько реально жрёт авто** | `★☆☆` | Виральная карточка стоимости 1 км и итогов владения с копированием в 1 тап для TikTok/Telegram ([`src/utils/ownershipSummaryCard.ts`](src/utils/ownershipSummaryCard.ts)) |
+| `[ ]` | **Библиотека Топ-50 Мануалов** | `★★★` | Наполнение [`src/catalog/ingestedKnowledge.ts`](src/catalog/ingestedKnowledge.ts) проверенными выдержками и регламентами ТО для топ-50 моделей |
+| `[ ]` | **Публичная Сервисная Книжка** | `★★☆` | Короткая read-only ссылка на историю обслуживания авто для объявлений о продаже (Авито / Auto.ru / Дром) |
+
+#### Рейд-боссы перед релизом (Boss Fights — Внешние гейты `9 XP`)
+
+* `[ ]` **Босс 1: Почтовый Гонец** — независимый live-smoke доставки email-кодов в реальный почтовый ящик (`+2 XP`).
+* `[ ]` **Босс 2: Экзаменатор Документов** — прогон 30+ обезличенных реальных документов с эталонной разметкой (ground truth) и smoke на физических iOS/Android устройствах (`+3 XP`).
+* `[ ]` **Босс 3: Хранитель Архивов** — письменное подтверждение происхождения legacy-данных, OEM-источников и ответа GitHub Support по старым PR (`+2 XP`).
+* `[ ]` **Босс 4: Дозор 48 Часов** — 48-часовое окно наблюдения в production (`5xx < 1%`, `p95 <= 2s`, бюджет `<= 50 SGD`) и финальный вердикт `GO` (`+2 XP`).
+
+---
+
+## Архитектура системы
+
+```mermaid
+flowchart LR
+    subgraph Client["Клиент (Web & Mobile PWA)"]
+        UI["React 19 + Tailwind 4<br/>WebApp / MobileApp / 3D Viewer"]
+        Local["LocalStorage Cache &<br/>Tesseract.js Fallback"]
+    end
+
+    subgraph Edge["Cloudflare Edge"]
+        CW["Cloudflare Worker<br/>(garageai-1-0 + Static Assets)"]
+    end
+
+    subgraph GCP["Google Cloud Platform (europe-west1 / eu)"]
+        API["Cloud Run: Express API<br/>(server.ts)"]
+        DB[("Cloud SQL:<br/>PostgreSQL 16")]
+        AG["Cloud Run: Private Agents<br/>(FastAPI + GenAI SDK)"]
+        AI["Vertex AI Gemini /<br/>Document AI / OpenRouter"]
+    end
+
+    UI <-->|"HTTPS Same-Origin"| CW
+    UI <--> Local
+    CW <-->|"Proxy /api/* + CF-Connecting-IP"| API
+    API <-->|"Unix Socket + Optimistic Lock"| DB
+    API <-->|"OIDC + Shared Token"| AG
+    API <--> AI
+    AG <--> AI
+```
 
 * **Web/API:** Cloudflare Worker + Cloud Run + PostgreSQL/Cloud SQL.
-* **Private agents:** Cloud Run revision `garageai-agents-00053-v8c`, 100% production traffic, Python image собирается из `agents_service/Dockerfile`.
-* **CI:** TypeScript, production build, 170 unit-тестов, PostgreSQL integration/smoke, Python audit и secret scanning проходят на `main`.
-* **Безопасность:** HttpOnly-сессии, CSRF-защита, rate limits, tenant isolation, fail-closed production storage guard и секреты вне frontend.
+* **Private agents:** Cloud Run revision `garageai-agents-00061-jus`, 100% production traffic, Python image собирается из [`agents_service/Dockerfile`](agents_service/Dockerfile); Vertex smoke подтверждён через `eu`, paid-agent allowlist пуст.
+* **CI:** TypeScript, production build, PostgreSQL integration/smoke, Python audit и secret scanning проходят на `main`; текущая ветка проходит 35 тестовых файлов.
+* **Безопасность:** `HttpOnly`-сессии, CSRF-защита, rate limits, tenant isolation, fail-closed production storage guard и секреты вне frontend.
 
-Открытые операционные задачи владельца инфраструктуры перечислены в [issue #52](https://github.com/AlEX91udemy/GarageAI_1.0/issues/52). Они относятся к независимому mailbox smoke, длительному production observation, OCR acceptance corpus, Cloudflare Builds integration и исторической ротации секретов; код и обязательные CI-проверки уже завершены.
+Открытые задачи приёмки перечислены в [issue #52](https://github.com/AlEX91udemy/GarageAI_1.0/issues/52) и [release evidence](docs/release-evidence-2026-11-14.md). Сверка workspace/deployed состояния и готовые формы приёмки находятся в [release reconciliation](docs/release-reconciliation-2026-11-20.md). См. также [план готовности](tasks/project-readiness-plan-2026-11-14.md).
 
 ## Ключевые возможности
 
@@ -54,7 +179,7 @@ GarageAI — production-ready веб-приложение для ведения 
 * Исправлено обновление service worker-кэша; при открытии локального файла file-протокола выполняется переход на серверный адрес localhost:3000.
 * Исправлены дублирующиеся обработчики в настройках и контракт рендера моделей каталога.
 
-Проверки последнего цикла: `npm run lint` — успешно; `npm test` — 23 файла и 132 теста успешно; `npm run build` — успешно. Тестовое окружение выводит сообщения об отказе API-запросов к localhost:3000, но все тесты завершаются успешно.
+Проверки последнего цикла: `npm run lint` — успешно; `npm test` — 35 файлов и 197 тестов успешно; `npm run build` — успешно. Тестовое окружение выводит сообщения об отказе API-запросов к localhost:3000, но все тесты завершаются успешно.
 
 ### Краткий анализ сканирования и OCR
 

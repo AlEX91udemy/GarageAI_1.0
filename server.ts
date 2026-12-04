@@ -44,7 +44,9 @@ import {
   top100 as catalogTop100,
   catalogSearch,
 } from "./src/catalog/database";
-import { searchKnowledge } from "./src/catalog/knowledge";
+import { ingestedKnowledgeChunks, searchKnowledge } from "./src/catalog/knowledge";
+import { acceptKnowledgeChunkImport, loadReviewedKnowledgeChunks } from "./src/catalog/ingestion";
+import type { IngestedKnowledgeChunk } from "./src/catalog/types";
 import { publicKnowledgeSources } from "./src/catalog/publicSources";
 import { getVehicleRecommendations } from "./src/catalog/recommendations";
 import { verifyModification } from "./src/catalog/verification";
@@ -52,18 +54,43 @@ import {
   prepareDocumentImage,
   prepareVisionDocumentTiles,
   recognizeDocumentImage,
-  normalizeExtractedVin,
-  normalizeRussianPlate,
 } from "./server/documentOcr";
 import { GarageStore, UserAlreadyExistsError, emptyGarage, type GarageData, type EmailAuthChallengeRecord } from "./server/store";
 import { ConcurrentGarageUpdateError, PostgresPersistence } from "./server/postgresPersistence";
-import { hasAiConfiguration, hasGeminiConfiguration } from "./server/aiConfig";
+import { hasAiConfiguration, hasGeminiConfiguration, hasOcrConfiguration, hasTextAiConfiguration } from "./server/aiConfig";
 import { AgentServiceClientError, runAgentService } from "./server/agentServiceClient";
 import { assertProductionStorageSafe } from "./server/storageSafety";
 import { validateGarageBackup } from "./server/backup";
 import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/emailCodeAuth";
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
-import { classifyReceiptText } from "./server/receiptClassification";
+import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
+import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
+import { decodeFiscalReceiptQr } from "./server/receiptQr";
+import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
+import {
+  buildManualRecommendationFallback,
+  buildManualRecommendationPrompt,
+  fetchInternetArchiveManualPages,
+  normalizeManualRecommendationsResponse,
+  searchInternetArchiveManuals,
+} from "./server/manualRecommendations";
+import {
+  buildManualSpecsExtractionPrompt,
+  chunkManualPages,
+  emptyManualSpecs,
+  ManualLibraryStore,
+  normalizeExtractedManualSpecs,
+} from "./server/manualLibrary";
+import {
+  buildEstimateAuditPrompt,
+  normalizeEstimateAuditAiResponse,
+} from "./server/estimateAuditAi";
+import {
+  buildDiagnosticFallbackResponse,
+  extractObdCodes,
+  lookupObdCodes,
+} from "./server/diagnosticSupport";
+import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
   SESSION_TTL_MS,
@@ -83,6 +110,7 @@ import {
   isValidYear,
   validateCredentials,
   validateDiagnosticResult,
+  sanitizeDiagnosticResult,
 } from "./server/validation";
 
 // Production logs must stay focused on request and startup failures.
@@ -115,6 +143,41 @@ for (const method of ["get", "post", "put", "patch", "delete"] as const) {
 }
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const manualLibrary = new ManualLibraryStore();
+
+async function usePostgresManualLibrary(): Promise<boolean> {
+  return store instanceof PostgresPersistence && await store.hasVehicleManualTables();
+}
+
+async function listScopedManuals(filter: { userId: string | null; make?: string; model?: string }) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).listVehicleManuals(filter)
+    : manualLibrary.listManuals(filter);
+}
+
+async function ingestScopedManual(input: Parameters<ManualLibraryStore["ingestManual"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).ingestVehicleManual(input)
+    : manualLibrary.ingestManual(input);
+}
+
+async function deleteScopedManual(userId: string, manualId: string) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).deleteVehicleManual(userId, manualId)
+    : manualLibrary.deleteManual(userId, manualId);
+}
+
+async function searchScopedManualChunks(params: Parameters<ManualLibraryStore["searchRelevantChunks"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).searchVehicleManualChunks(params)
+    : manualLibrary.searchRelevantChunks(params);
+}
+
+async function getScopedManualChunks(params: Parameters<ManualLibraryStore["getManualChunks"]>[0]) {
+  return (await usePostgresManualLibrary())
+    ? (store as PostgresPersistence).getVehicleManualChunks(params)
+    : manualLibrary.getManualChunks(params);
+}
 const PAID_VISION_MODEL = "google/gemini-2.5-flash";
 function resolveVisionModel(value: string | undefined): string {
   const model = value?.trim();
@@ -157,7 +220,7 @@ app.set("trust proxy", Number.isInteger(trustedProxyHops) && trustedProxyHops >=
 app.use(express.json({ limit: "10mb" }));
 
 const ALLOWED_ORIGIN_HOSTS = new Set(
-  (process.env.ALLOWED_ORIGINS || "https://garageai.site,https://www.garageai.site,https://garageai-1-0.sambur91.workers.dev,http://localhost:3000,http://localhost:8080")
+  (process.env.ALLOWED_ORIGINS || "https://garageai.site,https://garageai-1-0.sambur91.workers.dev,http://localhost:3000,http://localhost:8080")
     .split(",")
     .map((item) => {
       try {
@@ -348,11 +411,13 @@ function getAi(): GoogleGenAI {
   if (!aiClient) {
     const key = process.env.GEMINI_API_KEY || "";
     const useVertex = process.env.GOOGLE_GENAI_USE_VERTEXAI === "true";
+    const location = process.env.GOOGLE_CLOUD_LOCATION || "eu";
     aiClient = useVertex
       ? new GoogleGenAI({
           vertexai: true,
           project: process.env.GOOGLE_CLOUD_PROJECT,
-          location: process.env.GOOGLE_CLOUD_LOCATION || "us-central1",
+          location,
+          ...(location === "eu" ? { httpOptions: { baseUrl: "https://aiplatform.eu.rep.googleapis.com" } } : {}),
         })
       : new GoogleGenAI({
           apiKey: key,
@@ -377,14 +442,15 @@ function getOpenRouterConfig(purpose: OpenRouterPurpose = "receipt") {
 }
 
 async function requestOpenRouter(body: Record<string, unknown>, title: string, key: string) {
-  const maxAttempts = 3;
+  // OCR must fail over to local Tesseract quickly during provider outages.
+  const maxAttempts = 1;
   let currentBody: Record<string, unknown> = { ...body };
   let lastError: Error | null = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const response = await fetch(OPENROUTER_URL, {
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(15_000),
         method: "POST",
         headers: {
           Authorization: "Bearer " + key,
@@ -402,7 +468,7 @@ async function requestOpenRouter(body: Record<string, unknown>, title: string, k
         const { response_format: _ignored, ...fallbackBody } = currentBody;
         currentBody = fallbackBody;
         const retryResponse = await fetch(OPENROUTER_URL, {
-          signal: AbortSignal.timeout(45_000),
+          signal: AbortSignal.timeout(15_000),
           method: "POST",
           headers: {
             Authorization: "Bearer " + key,
@@ -532,7 +598,7 @@ async function requestOpenRouterReceiptFields(ocrText: string): Promise<Record<s
       messages: [
         {
           role: "user",
-          content: `Извлеки поля чека только из приведенного OCR-текста. Не угадывай отсутствующие значения. Для даты используй формат YYYY-MM-DD; сумма должна быть итогом к оплате, не наличными или сдачей. Верни JSON: {"merchantName": string|null, "date": string|null, "totalAmount": number|null, "currency": string|null, "category": "repair"|"fuel"|"parts"|"wash"|"tires"|"tuning"|"other", "description": string, "notes": string|null}. OCR-текст:\n${safeOcrText}`,
+          content: `Извлеки поля только если OCR-текст содержит чек или подтверждение покупки; иначе верни {"notReceipt": true}. Не классифицируй продукты и бытовые покупки как автозапчасти. Автокатегорию ставь только при явных признаках, иначе укажи other. Не угадывай отсутствующие значения. Для даты используй YYYY-MM-DD; сумма должна быть итогом к оплате. Верни JSON: {"notReceipt": boolean, "merchantName": string|null, "date": string|null, "totalAmount": number|null, "currency": string|null, "category": "repair"|"fuel"|"parts"|"wash"|"tires"|"tuning"|"other", "description": string, "notes": string|null}. OCR-текст:\n${safeOcrText}`,
         },
       ],
       temperature: 0,
@@ -712,7 +778,24 @@ function normalizePartLookupResponse(value: unknown): {
   };
 }
 
+function mapManualChunksToKnowledgeSources(
+  chunks: Array<{ manualTitle: string; sectionTitle?: string | null; pageNumber: number }>,
+  applicability: string,
+) {
+  return chunks.map((chunk) => ({
+    evidenceType: "vehicle_document_excerpt" as const,
+    title: chunk.sectionTitle || chunk.manualTitle,
+    documentName: chunk.manualTitle,
+    locator: `Стр. ${chunk.pageNumber}`,
+    sourceUrl: undefined as string | undefined,
+    applicability,
+  }));
+}
+
 function normalizeOemScheduleResponse(value: unknown): {
+  recommendationSummary?: string;
+  oilSpec?: string;
+  oilVolumeLiters?: number;
   items: Array<{ title: string; category: string; intervalKm: number; intervalMonths: number; description: string; oemPartHint: string }>;
   criticalWeakPoints: string[];
 } | null {
@@ -743,7 +826,19 @@ function normalizeOemScheduleResponse(value: unknown): {
     .slice(0, 10)
     .map((item) => normalizePartLookupText(item, 300))
     .filter(Boolean);
-  return { items, criticalWeakPoints };
+  const recommendationSummary = normalizePartLookupText(source.recommendationSummary, 400) || undefined;
+  const oilSpec = normalizePartLookupText(source.oilSpec, 160) || undefined;
+  const rawVolume = Number(source.oilVolumeLiters);
+  const oilVolumeLiters = Number.isFinite(rawVolume) && rawVolume >= 0.5 && rawVolume <= 30
+    ? Math.round(rawVolume * 10) / 10
+    : undefined;
+  return {
+    ...(recommendationSummary ? { recommendationSummary } : {}),
+    ...(oilSpec ? { oilSpec } : {}),
+    ...(oilVolumeLiters !== undefined ? { oilVolumeLiters } : {}),
+    items,
+    criticalWeakPoints,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -768,6 +863,11 @@ app.use("/api", (req, res, next) => {
     req.path === "/knowledge/search" ||
     req.path === "/knowledge/sources" ||
     req.path === "/knowledge/recommendations" ||
+    req.path.startsWith("/nhtsa/decode/") ||
+    req.path === "/nhtsa/recalls" ||
+    req.path === "/ai/scan-receipt" ||
+    req.path === "/ai/scan-vehicle-document" ||
+    req.path === "/ai/scan-document" ||
     req.path === "/auth/register" ||
     req.path === "/auth/login" ||
     req.path === "/auth/logout" ||
@@ -775,6 +875,8 @@ app.use("/api", (req, res, next) => {
     req.path === "/auth/email/request-code" ||
     req.path === "/auth/email/verify" ||
     req.path === "/auth/email/verify-code" ||
+    req.path === "/auth/password/reset/request" ||
+    req.path === "/auth/password/reset/confirm" ||
     req.path.startsWith("/auth/session");
   if (isPublic) return next();
   if (req.path === "/health" || !fullPath) return next();
@@ -936,7 +1038,7 @@ const KNOWLEDGE_VEHICLE_MAX_LENGTH = 4_000;
 const KNOWLEDGE_REFRESH_LIMIT = 3;
 const KNOWLEDGE_REFRESH_WINDOW_MS = 15 * 60 * 1000;
 const knowledgeRefreshAttempts = new Map<string, { count: number; startedAt: number }>();
-const KNOWLEDGE_VEHICLE_KEYS = new Set(["make", "model", "generation", "year", "engine", "transmission", "driveType", "fuelType", "currentMileage"]);
+const KNOWLEDGE_VEHICLE_KEYS = new Set(["make", "model", "generation", "market", "year", "engine", "transmission", "driveType", "fuelType", "currentMileage"]);
 const KNOWLEDGE_QUERY_KEYS = new Set(["vehicle", "q", ...KNOWLEDGE_VEHICLE_KEYS]);
 
 function parseKnowledgeVehicle(value: unknown): { vehicle?: Record<string, unknown>; error?: string } {
@@ -1018,7 +1120,9 @@ async function rateLimitKnowledgeRefresh(req: express.Request, res: express.Resp
 }
 
 app.get("/api/knowledge/sources", (_req, res) => {
-  res.json({ sources: publicKnowledgeSources, statuses: Array.from(publicKnowledgeSourceStatuses.values()), generatedAt: "2026-11-14", statusScope: "instance-local", note: "Реестр содержит публичные точки входа. Статусы проверки относятся к текущему экземпляру сервера и не являются доказательством содержимого документа. Для точного совета нужен документ производителя для конкретного рынка, года, двигателя и VIN." });
+  const sourceIdsWithChunks = new Set(ingestedKnowledgeChunks.map((chunk) => chunk.metadata.sourceId));
+  const inventory = publicKnowledgeSources.map((source) => ({ ...source, documentStatus: source.documentStatus || "entry_page_only", excerptCount: ingestedKnowledgeChunks.filter((chunk) => chunk.metadata.sourceId === source.id).length, availableForRecommendations: sourceIdsWithChunks.has(source.id) }));
+  res.json({ sources: inventory, statuses: Array.from(publicKnowledgeSourceStatuses.values()), generatedAt: "2026-11-18", statusScope: "instance-local", note: "Ссылка на страницу производителя не равна загруженному руководству. Рекомендации по выдержкам появляются только при наличии проверенного цитируемого фрагмента с совпадающими маркой, моделью, поколением, рынком, годом, двигателем и КПП." });
 });
 const publicKnowledgeSourceStatuses = new Map<string, { sourceId: string; checkedAt: string; status: "reachable" | "http_error" | "network_error" | "not_checked"; httpStatus?: number; responseUrl?: string; error?: string }>();
 async function refreshPublicKnowledgeSources() {
@@ -1050,6 +1154,91 @@ app.get("/api/knowledge/recommendations", (req, res) => {
   if (rawQuery.length > KNOWLEDGE_QUERY_MAX_LENGTH) return res.status(400).json({ error: "Запрос слишком длинный" });
   const query = rawQuery;
   res.json({ recommendations: getVehicleRecommendations(parsedVehicle.vehicle || {}, query), sources: publicKnowledgeSources });
+});
+
+app.post("/api/knowledge/chunks/validate", requireAuth, (req, res) => {
+  const value = req.body?.chunk;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return res.status(400).json({ valid: false, errors: ["Фрагмент должен быть объектом"] });
+  const result = (() => { try { acceptKnowledgeChunkImport(value, [...catalogSources, ...publicKnowledgeSources]); return { valid: true, errors: [] }; } catch (error) { return { valid: false, errors: [error instanceof Error ? error.message : "Фрагмент отклонён"] }; } })();
+  res.status(result.valid ? 200 : 400).json(result);
+});
+
+const NHTSA_RATE_LIMIT = 20;
+const NHTSA_RATE_WINDOW_MS = 15 * 60 * 1000;
+const nhtsaRateAttempts = new Map<string, { count: number; startedAt: number }>();
+
+async function rateLimitNhtsa(req: express.Request, res: express.Response): Promise<boolean> {
+  const key = hashToken(req.ip || "unknown");
+  if (store instanceof PostgresPersistence) {
+    try {
+      const result = await store.consumeRateLimit("nhtsa-lookup", key, NHTSA_RATE_LIMIT, NHTSA_RATE_WINDOW_MS);
+      if (!result.allowed) {
+        res.setHeader("Retry-After", Math.max(1, Math.ceil(result.retryAfterMs / 1000)));
+        res.status(429).json({ error: "Слишком много запросов к базе NHTSA. Повторите позже." });
+        return true;
+      }
+      return false;
+    } catch {
+      res.status(503).json({ error: "Проверка через NHTSA временно недоступна." });
+      return true;
+    }
+  }
+  const now = Date.now();
+  const current = nhtsaRateAttempts.get(key);
+  if (current && now - current.startedAt < NHTSA_RATE_WINDOW_MS && current.count >= NHTSA_RATE_LIMIT) {
+    res.setHeader("Retry-After", Math.max(1, Math.ceil((current.startedAt + NHTSA_RATE_WINDOW_MS - now) / 1000)));
+    res.status(429).json({ error: "Слишком много запросов к базе NHTSA. Повторите позже." });
+    return true;
+  }
+  const window = !current || now - current.startedAt >= NHTSA_RATE_WINDOW_MS ? { count: 0, startedAt: now } : current;
+  window.count += 1;
+  nhtsaRateAttempts.set(key, window);
+  return false;
+}
+
+app.get("/api/nhtsa/decode/:vin", async (req, res) => {
+  const vin = normalizeVin(req.params.vin);
+  if (!isValidVin(vin)) {
+    return res.status(400).json({ error: "Некорректный VIN: требуется 17 символов (без букв I, O, Q)." });
+  }
+  if (await rateLimitNhtsa(req, res)) return;
+  try {
+    const decoded = await decodeNhtsaVin(vin);
+    let recalls = [] as Awaited<ReturnType<typeof fetchNhtsaRecalls>>["recalls"];
+    let recallsCount = 0;
+    if (decoded.make && decoded.model && decoded.year) {
+      try {
+        const recallData = await fetchNhtsaRecalls({
+          make: decoded.make,
+          model: decoded.model,
+          year: decoded.year,
+        });
+        recalls = recallData.recalls;
+        recallsCount = recallData.count;
+      } catch {
+        // Recalls lookup is supplementary; VIN decode still succeeds if recalls fail.
+      }
+    }
+    return res.json({ decoded, recallsCount, recalls, source: "NHTSA" });
+  } catch {
+    return res.status(502).json({ error: "Сервис NHTSA временно недоступен. Попробуйте позже." });
+  }
+});
+
+app.get("/api/nhtsa/recalls", async (req, res) => {
+  const make = typeof req.query.make === "string" ? req.query.make.trim() : "";
+  const model = typeof req.query.model === "string" ? req.query.model.trim() : "";
+  const year = typeof req.query.year === "string" ? Number(req.query.year) : Number.NaN;
+  if (!make || !model || make.length > 80 || model.length > 80 || !Number.isInteger(year) || year < 1950 || year > 2035) {
+    return res.status(400).json({ error: "Укажите корректные параметры make, model и year (1950–2035)." });
+  }
+  if (await rateLimitNhtsa(req, res)) return;
+  try {
+    const data = await fetchNhtsaRecalls({ make, model, year });
+    return res.json(data);
+  } catch {
+    return res.status(502).json({ error: "База отзывных кампаний NHTSA временно недоступна." });
+  }
 });
 
 app.get("/api/vehicles/:id", (req, res) => {
@@ -1085,6 +1274,9 @@ app.post("/api/vehicles", async (req, res) => {
   if (body.model3dUrl !== undefined && body.model3dUrl !== "" && !isSafeAssetUrl(body.model3dUrl)) {
     return res.status(400).json({ error: "Некорректный URL 3D-модели" });
   }
+  if (body.drivingConditions !== undefined && body.drivingConditions !== "normal" && body.drivingConditions !== "severe") {
+    return res.status(400).json({ error: "Некорректные условия эксплуатации" });
+  }
 
   const newVehicle: Vehicle = {
     id: uniqueId(body.id, "car", dbMemory.vehicles),
@@ -1098,6 +1290,7 @@ app.post("/api/vehicles", async (req, res) => {
     fuelType: asTrimmedString(body.fuelType, 60) || "Бензин (АИ-95)",
     transmission: asTrimmedString(body.transmission, 60) || "Автомат",
     driveType: asTrimmedString(body.driveType, 60) || "Передний",
+    ...(body.drivingConditions ? { drivingConditions: body.drivingConditions } : {}),
     currentMileage: Number(body.currentMileage) || 0,
     lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
     colorHex,
@@ -1145,6 +1338,9 @@ app.put("/api/vehicles/:id", async (req, res) => {
   if (updates.model3dUrl !== undefined && updates.model3dUrl !== "" && !isSafeAssetUrl(updates.model3dUrl)) {
     return res.status(400).json({ error: "Некорректный URL 3D-модели" });
   }
+  if (updates.drivingConditions !== undefined && updates.drivingConditions !== "normal" && updates.drivingConditions !== "severe") {
+    return res.status(400).json({ error: "Некорректные условия эксплуатации" });
+  }
 
   const current = dbMemory.vehicles[index];
   dbMemory.vehicles[index] = {
@@ -1159,6 +1355,7 @@ app.put("/api/vehicles/:id", async (req, res) => {
     fuelType: updates.fuelType !== undefined ? asTrimmedString(updates.fuelType, 60) : current.fuelType,
     transmission: updates.transmission !== undefined ? asTrimmedString(updates.transmission, 60) : current.transmission,
     driveType: updates.driveType !== undefined ? asTrimmedString(updates.driveType, 60) : current.driveType,
+    drivingConditions: updates.drivingConditions !== undefined ? updates.drivingConditions : current.drivingConditions,
     currentMileage: updates.currentMileage !== undefined ? Number(updates.currentMileage) : current.currentMileage,
     colorHex: updates.colorHex !== undefined ? updates.colorHex : current.colorHex,
     bodyType: updates.bodyType !== undefined ? updates.bodyType : current.bodyType,
@@ -2450,11 +2647,57 @@ function requireAiAccess(req: express.Request, res: express.Response, next: expr
   return enforceAiRateLimit(req, res, next);
 }
 
+function requireOcrAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!hasOcrConfiguration(process.env)) {
+    return res.status(503).json({ error: "OCR временно отключён на сервере." });
+  }
+  return enforceAiRateLimit(req, res, next);
+}
+
 function requireGeminiAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
   if (!hasGeminiConfiguration(process.env)) {
     return res.status(503).json({ error: "Для этой AI-функции требуется GEMINI_API_KEY или настройка Vertex AI." });
   }
   return enforceAiRateLimit(req, res, next);
+}
+
+function requireTextAiAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (!hasTextAiConfiguration(process.env)) {
+    return res.status(503).json({ error: "Для этой AI-функции требуется GEMINI_API_KEY, Vertex AI или OPENROUTER_API_KEY." });
+  }
+  return enforceAiRateLimit(req, res, next);
+}
+
+async function generateAiJsonText(prompt: string, title: string): Promise<string> {
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() || "";
+  if (hasGeminiConfiguration(process.env)) {
+    try {
+      const response = await getAi().models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: { responseMimeType: "application/json" },
+      });
+      if (response.text) return response.text;
+    } catch (error) {
+      if (!openRouterKey) throw error;
+      console.warn("Gemini text AI failed, falling back to OpenRouter:", error instanceof Error ? error.message : "unknown");
+    }
+  }
+  if (openRouterKey) {
+    const model = process.env.OPENROUTER_TEXT_MODEL?.trim() || OPENROUTER_MODEL;
+    const payload = await requestOpenRouter(
+      {
+        model,
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      },
+      title,
+      openRouterKey,
+    );
+    const content = payload?.choices?.[0]?.message?.content;
+    return typeof content === "string" ? content : "";
+  }
+  throw new Error("No text AI provider configured");
 }
 
 // -------------------------------------------------------------------------
@@ -2550,16 +2793,16 @@ async function establishSession(req: express.Request, res: express.Response, use
   return { username, email, csrfToken: record.csrfSecret };
 }
 
-async function issueEmailChallenge(userId: string, email: string): Promise<void> {
+async function issueEmailChallenge(userId: string, email: string, purpose: "login" | "password_reset" = "login"): Promise<void> {
   const secret = process.env.EMAIL_CODE_SECRET?.trim();
   if (!secret) throw new Error("Email code secret is not configured");
-  const id = newId("email-challenge");
+  const id = newId(purpose === "login" ? "email-challenge" : "email-reset");
   const code = generateEmailCode();
   const createdAtMs = Date.now();
-  const record: EmailAuthChallengeRecord = { id, userId, codeHash: hashEmailCode(id, code, secret), expiresAtMs: createdAtMs + EMAIL_CODE_TTL_MS, attempts: 0, createdAtMs };
+  const record: EmailAuthChallengeRecord = { id, userId, codeHash: hashEmailCode(id, code, secret), expiresAtMs: createdAtMs + EMAIL_CODE_TTL_MS, attempts: 0, createdAtMs, purpose };
   await store.createEmailChallenge(record);
   try {
-    await sendEmailCode(email, code);
+    await sendEmailCode(email, code, purpose);
   } catch (error) {
     await store.consumeEmailChallenge(userId, id, Date.now());
     throw error;
@@ -2572,14 +2815,6 @@ app.post("/api/auth/register", async (req, res) => {
   if (credentials.error) return res.status(400).json({ error: credentials.error });
   const email = normalizeEmail(req.body?.email);
   if (!email) return res.status(400).json({ error: "Для регистрации нужен корректный email" });
-  try {
-    if (await store.getUserByName(credentials.username!)) {
-      return res.status(409).json({ error: "Пользователь с таким логином уже существует" });
-    }
-  } catch (error) {
-    console.error("Registration lookup failed:", error instanceof Error ? error.message : "unknown error");
-    return res.status(503).json({ error: "Сервис регистрации временно недоступен." });
-  }
   let createdUserId: string | undefined;
   try {
     // Local development should remain usable without a configured mail provider.
@@ -2588,13 +2823,14 @@ app.post("/api/auth/register", async (req, res) => {
       && !process.env.EMAIL_CODE_CAPTURE_FILE?.trim()
       && !emailDeliveryConfigured();
     const userId = newId("user");
+    const internalUsername = `garage-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     createdUserId = userId;
     if (store instanceof PostgresPersistence ? await store.getUserByEmail(email) : store.getUserByEmail(email)) {
       res.status(409).json({ error: "Пользователь с таким email уже существует" }); return;
     }
     const created = store instanceof PostgresPersistence
-      ? await store.createUserWithEmailState(credentials.username!, hashPassword(credentials.password!), userId, email, localEmailVerificationBypass ? new Date().toISOString() : null)
-      : await store.createUserWithEmailState(credentials.username!, hashPassword(credentials.password!), userId, email, localEmailVerificationBypass ? new Date().toISOString() : null);
+      ? await store.createUserWithEmailState(internalUsername, hashPassword(credentials.password!), userId, email, localEmailVerificationBypass ? new Date().toISOString() : null)
+      : await store.createUserWithEmailState(internalUsername, hashPassword(credentials.password!), userId, email, localEmailVerificationBypass ? new Date().toISOString() : null);
     if (localEmailVerificationBypass) {
       return res.status(201).json({ success: true, session: await establishSession(req, res, created.id, created.username, created.email) });
     }
@@ -2607,7 +2843,7 @@ app.post("/api/auth/register", async (req, res) => {
     if (error instanceof UserAlreadyExistsError) {
       return res.status(409).json({ error: error.message });
     }
-    console.error("Registration error:", error);
+    console.error("Registration failed");
     return res.status(503).json({ error: "Не удалось создать аккаунт или отправить код подтверждения" });
   }
 });
@@ -2615,20 +2851,21 @@ app.post("/api/auth/register", async (req, res) => {
 app.post("/api/auth/login", async (req, res) => {
   if (await rateLimitedLogin(req, res)) return;
   const body = (req.body || {}) as Record<string, unknown>;
-  const username = asTrimmedString(body.username, 32).toLowerCase();
+  const email = normalizeEmail(body.email ?? body.username);
+  const legacyUsername = body.email === undefined && typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!username || !password) {
-    return res.status(400).json({ error: "Введите логин и пароль" });
+  if ((!email && !/^[a-z0-9_.-]{3,32}$/.test(legacyUsername)) || !password) {
+    return res.status(400).json({ error: "Введите email и пароль" });
   }
   let user;
   try {
-    user = await store.getUserByName(username);
+    user = email ? await store.getUserByEmail(email) : await store.getUserByName(legacyUsername);
   } catch (error) {
     console.error("Login lookup failed:", error instanceof Error ? error.message : "unknown error");
     return res.status(503).json({ error: "Сервис входа временно недоступен." });
   }
   if (!user || !verifyPassword(password, user.passwordHash)) {
-    return res.status(401).json({ error: "Неверный логин или пароль" });
+    return res.status(401).json({ error: "Неверный email или пароль" });
   }
   if (user.email && user.emailVerifiedAt === null) {
     return res.status(403).json({ error: "Подтвердите email кодом из письма перед входом", code: "EMAIL_NOT_VERIFIED" });
@@ -2692,7 +2929,7 @@ async function consumeEmailVerifyLimit(req: express.Request, email: string): Pro
   return true;
 }
 
-async function sendEmailCode(email: string, code: string): Promise<void> {
+async function sendEmailCode(email: string, code: string, purpose: "login" | "password_reset" = "login"): Promise<void> {
   const captureFile = process.env.EMAIL_CODE_CAPTURE_FILE?.trim();
   if (process.env.NODE_ENV === "test" && captureFile) {
     fs.mkdirSync(path.dirname(captureFile), { recursive: true });
@@ -2704,7 +2941,7 @@ async function sendEmailCode(email: string, code: string): Promise<void> {
   if (!apiKey || !from) throw new Error("Email provider is not configured");
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [email], subject: "Ваш код входа в GarageAI", text: `Код входа: ${code}. Он действует ${Math.floor(EMAIL_CODE_TTL_MS / 60000)} минут.` }),
+    body: JSON.stringify({ from, to: [email], subject: purpose === "login" ? "Ваш код входа в GarageAI" : "Восстановление пароля GarageAI", text: "Код для " + (purpose === "login" ? "входа" : "сброса пароля") + ": " + code + ". Он действует " + Math.floor(EMAIL_CODE_TTL_MS / 60000) + " минут." }),
   });
   if (!response.ok) throw new Error("Email provider rejected the request");
 }
@@ -2756,6 +2993,60 @@ app.post(["/api/auth/email/verify", "/api/auth/email/verify-code"], async (req, 
     return res.json({ success: true, session: await establishSession(req, res, user.id, user.username, user.email) });
   } catch {
     return res.status(503).json({ error: "Сервис входа временно недоступен." });
+  }
+});
+
+app.post("/api/auth/password/reset/request", async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!email) return res.status(400).json({ error: "Введите корректный email" });
+  if (!(await consumeEmailCodeLimit(req, email))) {
+    res.setHeader("Retry-After", "900");
+    return res.status(429).json({ error: "Слишком много запросов. Повторите позже." });
+  }
+  if (!emailDeliveryConfigured() || !process.env.EMAIL_CODE_SECRET?.trim()) {
+    return res.status(503).json({ error: "Восстановление пароля временно недоступно." });
+  }
+  try {
+    const user = store instanceof PostgresPersistence ? await store.getUserByEmail(email) : store.getUserByEmail(email);
+    if (user) await issueEmailChallenge(user.id, email, "password_reset");
+    return res.json({ success: true, message: "Если аккаунт с таким email существует, код восстановления отправлен." });
+  } catch {
+    console.error("Password reset request failed");
+    return res.status(503).json({ error: "Восстановление пароля временно недоступно." });
+  }
+});
+
+app.post("/api/auth/password/reset/confirm", async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!email || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Введите email и шестизначный код" });
+  if (password.length < 8 || password.length > 200) return res.status(400).json({ error: "Пароль должен содержать от 8 до 200 символов" });
+  if (!(await consumeEmailVerifyLimit(req, email))) {
+    res.setHeader("Retry-After", "900");
+    return res.status(429).json({ error: "Слишком много попыток. Повторите позже." });
+  }
+  try {
+    const user = store instanceof PostgresPersistence ? await store.getUserByEmail(email) : store.getUserByEmail(email);
+    if (!user || user.emailVerifiedAt === null) return res.status(400).json({ error: "Неверный или просроченный код" });
+    const secret = process.env.EMAIL_CODE_SECRET?.trim();
+    if (!secret) return res.status(503).json({ error: "Восстановление пароля временно недоступно." });
+    const accepted = store instanceof PostgresPersistence
+      ? await store.resetPasswordWithEmailChallenge(user.id, code, secret, hashPassword(password))
+      : await store.resetPasswordWithEmailChallenge(user.id, code, secret, hashPassword(password));
+    if (!accepted) return res.status(400).json({ error: "Неверный или просроченный код" });
+    if (store instanceof PostgresPersistence) {
+      // Password, one-time code and active sessions are updated atomically by the repository.
+    } else {
+      const now = Date.now();
+      for (const session of sessions.values()) {
+        if (session.userId === user.id && !session.revokedAt) session.revokedAt = now;
+      }
+      await persistSessions();
+    }
+    return res.json({ success: true, message: "Пароль изменён. Войдите с новым паролем." });
+  } catch {
+    return res.status(503).json({ error: "Восстановление пароля временно недоступно." });
   }
 });
 
@@ -2889,7 +3180,54 @@ app.post("/api/backup/reset", requireAuth, async (_req, res) => {
 // Private ADK multi-agent orchestration proxy. Global /api auth and CSRF
 // middleware protect this endpoint; Cloud Run IAM plus X-Agents-Token protect
 // the upstream service.
-const ALLOWED_AGENT_NAMES = new Set(["architect", "developer", "qa", "ops", "argon_reviewer"]);
+const ALLOWED_AGENT_NAMES = new Set([
+  "architect",
+  "developer",
+  "qa",
+  "ops",
+  "argon_reviewer",
+  "carbon_reviewer",
+  "neon_reviewer",
+  "hydrogen_reviewer",
+  "orchestrator",
+]);
+const ALLOWED_AGENT_MODELS = new Set([
+  "gemini-pro-orchestrator",
+  "gemini-4-carbon",
+  "gemini-4-carbon-high",
+  "gemini-4-carbon-medium",
+  "gemini-4-carbon-low",
+  "gemini-4-argon",
+  "gemini-4-argon-high",
+  "gemini-4-argon-medium",
+  "gemini-4-argon-low",
+  "gemini-4-neon",
+  "gemini-4-neon-xhigh",
+  "gemini-4-neon-high",
+  "gemini-4-neon-medium",
+  "gemini-4-neon-low",
+  "gemini-4-hydrogen",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+  "gemini-3.8-flash",
+  "gemini-3.8-flash-high",
+  "gemini-3.8-flash-medium",
+  "gemini-3.8-flash-low",
+  "gemini-3.7-flash",
+  "gemini-3.7-flash-high",
+  "gemini-3.7-flash-medium",
+  "gemini-3.7-flash-low",
+  "gemini-3.6-flash",
+  "gemini-3.6-flash-high",
+  "gemini-3.6-flash-medium",
+  "gemini-3.6-flash-low",
+  "gemini-3.1-pro",
+  "gemini-3.1-pro-high",
+  "gemini-3.1-pro-low",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+]);
 const MAX_AGENTS_PER_RUN = 3;
 
 async function requireAgentServiceAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -2909,7 +3247,9 @@ async function requireAgentServiceAccess(req: express.Request, res: express.Resp
     if (process.env.NODE_ENV === "production" && allowlist.length === 0) {
       return res.status(503).json({ error: "Для AI-агентов не настроен allowlist администраторов." });
     }
-    if (allowlist.length > 0 && !allowlist.includes(user.username.trim().toLowerCase())) {
+    const allowedByUsername = allowlist.includes(user.username.trim().toLowerCase());
+    const allowedByEmail = Boolean(user.emailVerifiedAt && user.email && allowlist.includes(user.email.trim().toLowerCase()));
+    if (allowlist.length > 0 && !allowedByUsername && !allowedByEmail) {
       return res.status(403).json({ error: "Запуск AI-агентов разрешён только администратору проекта." });
     }
 
@@ -2943,8 +3283,16 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
     agents = body.agents as string[];
   }
 
+  let model: string | undefined;
+  if (body.model !== undefined && body.model !== null && body.model !== "") {
+    if (typeof body.model !== "string" || !ALLOWED_AGENT_MODELS.has(body.model.trim())) {
+      return res.status(400).json({ error: "Выбрана неподдерживаемая модель ИИ для агентов." });
+    }
+    model = body.model.trim();
+  }
+
   try {
-    const result = await runAgentService(process.env, { task, agents }, fetch, requestContext.getStore()?.userId);
+    const result = await runAgentService(process.env, { task, agents, ...(model ? { model } : {}) }, fetch, requestContext.getStore()?.userId);
     return res.json(result);
   } catch (error) {
     if (error instanceof AgentServiceClientError) {
@@ -2965,12 +3313,20 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
 });
 
 // 1. Diagnostic Assistant
-app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
   try {
-    const problemDescription = asTrimmedString(
+    const rawProblem = asTrimmedString(
       req.body.problemDescription || req.body.symptoms,
       4_000,
     );
+    const detectedObdCodes = extractObdCodes(rawProblem, req.body.obdCodes);
+    const conditionTags: string[] = Array.isArray(req.body.conditionTags)
+      ? req.body.conditionTags
+          .slice(0, 6)
+          .map((item: unknown) => asTrimmedString(item, 60))
+          .filter(Boolean)
+      : [];
+    const problemDescription = rawProblem || (detectedObdCodes.length > 0 ? `Коды ошибок OBD-II: ${detectedObdCodes.join(", ")}` : "");
     const rawVehicle: Record<string, unknown> =
       req.body.vehicle && typeof req.body.vehicle === "object" && !Array.isArray(req.body.vehicle)
         ? req.body.vehicle
@@ -2978,10 +3334,12 @@ app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
             make: req.body.make,
             model: req.body.model,
             generation: req.body.generation,
+            market: req.body.market,
             year: req.body.year,
             engine: req.body.engine,
             currentMileage: req.body.currentMileage,
             transmission: req.body.transmission,
+            fuelType: req.body.fuelType,
             driveType: req.body.driveType,
           };
     const vehicle = rawVehicle;
@@ -2993,6 +3351,7 @@ app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
     const vehicleMake = asTrimmedString(vehicle.make, 80);
     const vehicleModel = asTrimmedString(vehicle.model, 120);
     const vehicleGeneration = asTrimmedString(vehicle.generation, 120);
+    const vehicleMarket = asTrimmedString(vehicle.market, 24);
     const vehicleEngine = asTrimmedString(vehicle.engine, 120);
     const vehicleTransmission = asTrimmedString(vehicle.transmission, 80);
     const vehicleDriveType = asTrimmedString(vehicle.driveType, 80);
@@ -3001,31 +3360,78 @@ app.post("/api/ai/diagnose", requireGeminiAccess, async (req, res) => {
     if (!problemDescription || typeof problemDescription !== "string") {
       return res
         .status(400)
-        .json({ error: "Необходимо описать проблему или симптом." });
+        .json({ error: "Необходимо описать проблему, симптом или указать код ошибки OBD-II." });
     }
 
-    const knowledgeContext = searchKnowledge(problemDescription, {
+    const obdEntries = lookupObdCodes(detectedObdCodes);
+    const enrichedQuery = [
+      problemDescription,
+      ...conditionTags,
+      ...obdEntries.map((entry) => `${entry.code} ${entry.searchKeywords}`),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const knowledgeContext = searchKnowledge(enrichedQuery, {
       brand: vehicleMake || undefined,
       model: vehicleModel || undefined,
       generation: vehicleGeneration || undefined,
+      market: vehicleMarket || undefined,
+      yearStart: vehicleYear ? Number(vehicleYear) : undefined,
+      yearEnd: vehicleYear ? Number(vehicleYear) : undefined,
+      engine: vehicleEngine || undefined,
+      transmission: vehicleTransmission || undefined,
     }).slice(0, 5);
-    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, problemDescription).slice(0, 5);
+    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, enrichedQuery).slice(0, 5);
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const uploadedManualChunks = vehicleMake && vehicleModel
+      ? await searchScopedManualChunks({
+          userId: currentUserId,
+          make: vehicleMake,
+          model: vehicleModel,
+          year: vehicleYear ? Number(vehicleYear) : null,
+          engine: vehicleEngine || undefined,
+          transmission: vehicleTransmission || undefined,
+          query: enrichedQuery,
+          limit: 4,
+        })
+      : [];
+    const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    const knowledgeSources = [
+      ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
+      ...recommendationContext.map((item) => ({
+        evidenceType: item.evidenceType || "general_guidance",
+        title: item.title,
+        documentName: item.citation?.documentName,
+        locator: item.citation?.locator,
+        sourceUrl: item.citation?.sourceUrl || item.sources[0]?.url,
+        applicability: item.applicability,
+      })),
+    ];
     const retrievedRecommendations = recommendationContext.length
-      ? recommendationContext.map((item) => "[" + item.risk + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + ")").join("\n")
+      ? recommendationContext.map((item) => "[" + item.risk + "; " + item.evidenceType + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + (item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : "") + ")").join("\n")
       : "Подходящих правил для запроса нет.";
+    const exactLines = [
+      ...uploadedManualChunks.map((chunk) => `${chunk.content} (Документ: ${chunk.manualTitle}; Стр. ${chunk.pageNumber}.)`),
+      ...exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)"),
+    ];
+    const exactManualContext = exactLines.length
+      ? exactLines.join("\n")
+      : "Точной выдержки руководства для всей конфигурации автомобиля в базе нет. Не выдавай общие правила за заводские данные.";
     const retrievedContext = knowledgeContext.length
-      ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source})`).join("\n")
+      ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source}${item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : ""})`).join("\n")
       : "Подходящих подтверждённых фрагментов локальной базы нет. Не выдавай предположения за факт.";
 
-    const ai = getAi();
     const prompt = `Ты — ведущий профессиональный автомеханик и диагност в сервисной системе "Garage AI Rev".
-Твоя задача: на основе точного профиля автомобиля, его пробега, истории недавних ремонтов и описанных симптомов дать структурированную, практически полезную и объективную диагностику.
+Твоя задача: по профилю автомобиля, пробегу, истории обслуживания и симптомам предложить гипотезы и безопасную последовательность проверок. Это предварительная оценка, не подтверждённый диагноз и не замена осмотру специалиста. Не выдумывай статистическую точность, цены, артикулы или доказательства.
 
 ДАННЫЕ АВТОМОБИЛЯ:
 - Марка и модель: ${vehicleMake || "Не указана"} ${vehicleModel} (${vehicleGeneration})
+- Рынок спецификации: ${vehicleMarket || "Не указан"}
 - Год выпуска: ${vehicleYear || "Не указан"}
 - Текущий пробег: ${currentMileage !== null ? currentMileage.toLocaleString("ru-RU") + " км" : "Не указан"}
 - Двигатель / КПП: ${vehicleEngine || "Стандарт"} / ${vehicleTransmission || "Стандарт"}
+- Тип топлива: ${asTrimmedString(vehicle.fuelType, 80) || "Не указан"}
 - Тип привода: ${vehicleDriveType || "Стандарт"}
 
 ИСТОРИЯ ПРЕДЫДУЩИХ ОБСЛУЖИВАНИЙ:
@@ -3033,70 +3439,95 @@ ${recentHistory || "Ранее зафиксированных записей н�
 
 ОПИСАНИЕ СИМПТОМОВ / ЖАЛОБА ВЛАДЕЛЬЦА:
 "${problemDescription}"
+${detectedObdCodes.length > 0 ? `КОДЫ ОШИБОК OBD-II (DTC): ${obdEntries.map((e) => `${e.code} (${e.meaning})`).join("; ")}` : ""}
+${conditionTags.length > 0 ? `УСЛОВИЯ ПРОЯВЛЕНИЯ: ${conditionTags.join(", ")}` : ""}
 ${userNotes ? `Дополнительные примечания: ${userNotes}` : ""}
 
 РЕЛЕВАНТНЫЙ КОНТЕКСТ KNOWLEDGE BASE (RAG):
 ${retrievedContext}
 
-ПРАКТИЧЕСКИЕ РЕКОМЕНДАЦИИ ИЗ РЕЕСТРА ПУБЛИЧНЫХ ИСТОЧНИКОВ:
+ПРАКТИЧЕСКИЕ РЕКОМЕНДАЦИИ ИЗ РЕЕСТРА ПУБЛИЧНЫХ ИСТОЧНИКОВ И ВЫДЕРЖЕК РУКОВОДСТВА:
 ${retrievedRecommendations}
+Если источник имеет тип make_guidance или model_series_guidance, используй его только как низкоуверенную справочную подсказку, не как подтверждённую частоту поломок.
 
-Правила: отделяй подтверждённые сведения от диагностических гипотез; для тормозов, рулевого управления, перегрева, топлива, двигателя и подушек безопасности явно указывай уровень риска. Если данных для точного вывода нет, скажи, что нужна проверка по официальному руководству или на СТО.
+ТОЧНЫЕ ВЫДЕРЖКИ РУКОВОДСТВА ДЛЯ ЭТОЙ КОНФИГУРАЦИИ:
+${exactManualContext}
+
+Правила: сведения с evidenceType=vehicle_document_excerpt считаются применимыми только к указанной конфигурации и должны пересказываться с сохранением ссылки на раздел/страницу. Сведения с evidenceType=general_guidance являются общими и не могут выдавать точные объёмы, интервалы, моменты затяжки или совместимость деталей. Отделяй подтверждённые сведения от диагностических гипотез; для тормозов, рулевого управления, перегрева, топлива, двигателя и подушек безопасности явно указывай уровень риска. Если точной выдержки руководства нет, скажи это прямо и направь к официальному руководству или на СТО.
 
 Сформируй ответ в формате JSON строго по следующей схеме:
 {
   "primaryDiagnosis": "Краткое название наиболее вероятной неисправности",
   "summary": "краткий профессиональный вывод (1-2 предложения)",
-  "confidence": 88,
   "urgency": "high" | "medium" | "low",
   "safetyAssessment": "оценка риска для безопасности движения",
   "likelyCauses": [
-    {
-      "cause": "название причины",
-      "probability": 80
-    },
-    {
-      "cause": "вторая возможная причина",
-      "probability": 15
-    }
+    { "cause": "проверяемая диагностическая гипотеза" }
   ],
   "possibleCauses": [
     {
       "cause": "название причины",
-      "probability": "Высокая" | "Средняя" | "Низкая",
       "explanation": "подробное объяснение механизма неисправности",
       "checkMethod": "как проверить в гараже или на СТО"
     }
   ],
   "diagnosticSteps": ["шаг 1 проверки", "шаг 2", "шаг 3"],
-  "estimatedCostRange": "диапазон стоимости (например '5 000 — 12 000 ₽')",
-  "estimatedCost": "5 000 — 12 000 ₽",
-  "recommendedParts": [
-    {
-      "name": "Наименование детали",
-      "partNumber": "каталожный номер OEM / кросс",
-      "brand": "рекомендуемые бренды (например Mann, Brembo, SKF)"
-    }
-  ],
   "mechanicTip": "совет мастера для владельца именно этого кузова/модели/мотора",
-  "proTip": "совет мастера"
+  "proTip": "совет мастера",
+  "knowledgeSources": []
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, {});
-    if (!validateDiagnosticResult(parsed)) {
-      return res.status(502).json({ error: "AI вернул ответ в неподдерживаемом формате" });
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json(buildDiagnosticFallbackResponse({
+        vehicleMake,
+        vehicleModel,
+        vehicleYear,
+        problemDescription,
+        obdCodes: detectedObdCodes,
+        conditionTags,
+        uploadedManualChunks,
+        knowledgeSources,
+        fallbackReason: "missing_config",
+      }));
     }
-    res.json(parsed);
+
+    try {
+      const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
+      const parsed = parseJsonSafely(responseText, {});
+      if (!validateDiagnosticResult(parsed)) {
+        return res.json(buildDiagnosticFallbackResponse({
+          vehicleMake,
+          vehicleModel,
+          vehicleYear,
+          problemDescription,
+          obdCodes: detectedObdCodes,
+          conditionTags,
+          uploadedManualChunks,
+          knowledgeSources,
+          fallbackReason: "provider_error",
+        }));
+      }
+      return res.json({
+        ...sanitizeDiagnosticResult(parsed),
+        knowledgeSources,
+        detectedObdCodes,
+        analysisMode: "ai_llm",
+      });
+    } catch {
+      return res.json(buildDiagnosticFallbackResponse({
+        vehicleMake,
+        vehicleModel,
+        vehicleYear,
+        problemDescription,
+        obdCodes: detectedObdCodes,
+        conditionTags,
+        uploadedManualChunks,
+        knowledgeSources,
+        fallbackReason: "provider_error",
+      }));
+    }
   } catch (error: any) {
-    console.error("Diagnostic AI error:", error);
+    console.error("Diagnostic AI request failed");
     res.status(500).json({
       error: "Не удалось провести AI-диагностику.",
     });
@@ -3104,9 +3535,21 @@ ${retrievedRecommendations}
 });
 
 // 2. Receipt OCR Scanner
-app.post("/api/ai/scan-receipt", requireAiAccess, async (req, res) => {
+app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
   try {
-    const { imageBase64, mimeType } = req.body;
+    const { imageBase64, mimeType, receiptText } = req.body;
+    if (typeof receiptText === "string" && receiptText.trim()) {
+      if (receiptText.length > 12_000) return res.status(413).json({ error: "Текст чека слишком большой" });
+      if (imageBase64 !== "" || mimeType !== "text/plain") return res.status(400).json({ error: "Некорректный текст PDF-чека" });
+      const parsed: Record<string, any> = getOpenRouterConfig("receipt").key
+        ? await requestOpenRouterReceiptFields(receiptText.slice(0, 12_000)).catch(() => ({}))
+        : {};
+      if (parsed.notReceipt === true) return res.status(422).json({ error: "Не удалось распознать чек или подтверждение покупки. Загрузите фото чека." });
+      const rejection = getReceiptContentRejection(receiptText, parsed);
+      if (rejection) return res.status(422).json({ error: rejection === "inappropriate" ? "Документ содержит недопустимое содержимое. Загрузите фото чека." : "Не удалось распознать чек или подтверждение покупки. Загрузите фото чека." });
+      const { rawText, ...result } = parseReceiptText(receiptText.slice(0, 12_000), parsed);
+      return res.json(result);
+    }
 
     if (typeof imageBase64 !== "string" || !imageBase64) {
       return res.status(400).json({ error: "Изображение чека не предоставлено." });
@@ -3143,11 +3586,39 @@ app.post("/api/ai/scan-receipt", requireAiAccess, async (req, res) => {
       return res.status(400).json({ error: "Пустое изображение чека" });
     }
 
-    const receiptPrompt = `Проанализируй фото автомобильного чека, заказ-наряда, квитанции СТО, чека АЗС или магазина автозапчастей.
-Извлеки точные данные и верни JSON со структурой:
+    const fiscal = await decodeFiscalReceiptQr(decodedImage).catch(() => null);
+    const sendReceipt = (fields: Record<string, unknown>, text = "") => {
+      const rejection = getReceiptContentRejection(text, fields);
+      if (rejection) {
+        return res.status(422).json({ error: rejection === "inappropriate" ? "Документ содержит недопустимое содержимое. Загрузите фото чека." : "Не удалось распознать чек или подтверждение покупки. Загрузите фото чека." });
+      }
+      const bank = fiscal ? null : parseBankReceiptText(text);
+      const result = bank ? { ...fields, ...bank } : fields;
+      const refund = fiscal ? fiscal.operation === "refund"
+        : result.operation === "refund" || isReceiptRefund(text) ||
+          (typeof result.description === "string" && isReceiptRefund(result.description));
+      return res.json({
+        ...result,
+        merchantName: normalizeReceiptMerchant(result.merchantName),
+        date: fiscal?.date ?? normalizeReceiptDate(result.date),
+        totalAmount: fiscal?.totalAmount ?? normalizeReceiptAmount(result.totalAmount),
+        operation: fiscal?.operation ?? (refund ? "refund" : "expense"),
+      });
+    };
+    const localReceipt = async () => {
+      const prepared = await prepareDocumentImage(decodedImage);
+      const local = await recognizeDocumentImage(prepared[0].image, "sparse");
+      const { rawText, ...fields } = parseLocalReceiptText(local.text);
+      return sendReceipt(fields, rawText);
+    };
+
+    const receiptPrompt = `Проанализируй фото чека, заказ-наряда или документа банка по операции.
+Игнорируй кнопки и подписи приложения вокруг документа (например, «Закрыть»). Для документа банка возьми продавца из описания операции и дату из строки операции. Если операция отменена или это возврат, укажи refund. Если изображение не является чеком, заказ-нарядом или подтверждением покупки, верни {"notReceipt": true}. Продукты и бытовые покупки не классифицируй как автозапчасти. Для отсутствующих полей верни null. Не возвращай реквизиты карты, ФИО и банковские реквизиты.
+Верни JSON со структурой:
 {
-  "merchantName": "название СТО, АЗС или магазина",
-  "date": "дата в формате YYYY-MM-DD, если есть, иначе сегодня",
+  "merchantName": "название СТО, АЗС или магазина" | null,
+  "date": "дата в формате YYYY-MM-DD" | null,
+  "operation": "expense" | "refund",
   "totalAmount": 12500,
   "category": "repair" | "fuel" | "parts" | "wash" | "tires" | "tuning" | "other",
   "description": "краткое общее описание чека",
@@ -3166,45 +3637,94 @@ app.post("/api/ai/scan-receipt", requireAiAccess, async (req, res) => {
         const totalAmount = totalEntity?.normalizedValue?.moneyValue?.units
           ? Number(totalEntity.normalizedValue.moneyValue.units) + Number(totalEntity.normalizedValue.moneyValue.nanos || 0) / 1e9
           : totalText ? Number(String(totalText).replace(/[^0-9.,-]/g, "").replace(",", ".")) : null;
-        const googleResult = { merchantName: documentEntityValue(entities, ["supplier_name", "merchant_name", "supplier"]), date: documentEntityValue(entities, ["receipt_date", "date"]), totalAmount, category: "other", description: doc?.text || "", notes: doc?.text || "", _source: "google-document-ai" };
-        const initialClassification = classifyReceiptText(doc?.text || "", googleResult.category);
+        const docText = doc?.text || "";
+        const localFields = parseLocalReceiptText(docText);
+        const googleResult = {
+          merchantName: normalizeReceiptMerchant(documentEntityValue(entities, ["supplier_name", "merchant_name", "supplier"])) ?? localFields.merchantName,
+          date: normalizeReceiptDate(documentEntityValue(entities, ["receipt_date", "date"])) ?? localFields.date,
+          totalAmount: normalizeReceiptAmount(totalAmount) ?? localFields.totalAmount,
+          category: "other",
+          description: localFields.description,
+          works: localFields.works,
+          parts: localFields.parts,
+          ...(localFields.vin ? { vin: localFields.vin } : {}),
+          ...(localFields.licensePlate ? { licensePlate: localFields.licensePlate } : {}),
+          _source: "google-document-ai",
+        };
+        const initialClassification = classifyReceiptText(docText, googleResult.category);
+        const mergedFuelDetails =
+          initialClassification.fuelDetails || localFields.fuelDetails
+            ? {
+                fuelType: initialClassification.fuelDetails?.fuelType ?? localFields.fuelDetails?.fuelType ?? null,
+                liters: initialClassification.fuelDetails?.liters ?? localFields.fuelDetails?.liters ?? null,
+                pricePerLiter: initialClassification.fuelDetails?.pricePerLiter ?? localFields.fuelDetails?.pricePerLiter ?? null,
+              }
+            : undefined;
+        if (isReceiptRefund(docText) || (!fiscal && parseBankReceiptText(docText))) {
+          return sendReceipt(googleResult, docText);
+        }
         if (doc?.text && getOpenRouterConfig("receipt").key) {
           try {
             const refined = await requestOpenRouterReceiptFields(doc.text);
-            return res.json({
+            const classification = classifyReceiptText(docText, refined.category || initialClassification.category);
+            return sendReceipt({
               ...googleResult,
-              merchantName: refined.merchantName || googleResult.merchantName,
-              date: refined.date || googleResult.date,
-              totalAmount: Number.isFinite(Number(refined.totalAmount)) ? Number(refined.totalAmount) : googleResult.totalAmount,
-              category: classifyReceiptText(`${doc.text}\n${JSON.stringify(refined)}`, refined.category || initialClassification.category).category,
-              fuelDetails: classifyReceiptText(`${doc.text}\n${JSON.stringify(refined)}`, refined.category || initialClassification.category).fuelDetails || refined.fuelDetails,
+              merchantName: normalizeReceiptMerchant(refined.merchantName) ?? googleResult.merchantName,
+              date: normalizeReceiptDate(refined.date) ?? googleResult.date,
+              totalAmount: normalizeReceiptAmount(refined.totalAmount) ?? googleResult.totalAmount,
+              ...classification,
+              fuelDetails: classification.fuelDetails ?? mergedFuelDetails ?? refined.fuelDetails,
               description: refined.description || googleResult.description,
-              notes: refined.notes || googleResult.notes,
+              notes: refined.notes,
               _source: "google-document-ai+openrouter-text",
-            });
+            }, docText);
           }
-          catch (error) { console.warn("OpenRouter receipt refinement failed; using Google result:", error); }
+          catch { console.warn("OpenRouter receipt refinement failed; using Google result"); }
         }
-        return res.json({ ...googleResult, ...initialClassification });
-      } catch (error) { console.warn("Document AI receipt failed, using vision fallback:", error); }
+        return sendReceipt({
+          ...googleResult,
+          ...initialClassification,
+          ...(mergedFuelDetails ? { fuelDetails: mergedFuelDetails } : {}),
+        }, docText);
+      } catch { console.warn("Document AI receipt failed, using vision fallback"); }
     }
     const hasReceiptOpenRouter = Boolean(process.env.OPENROUTER_RECEIPT_API_KEY || process.env.OPENROUTER_API_KEY);
-    const responseText = hasReceiptOpenRouter
-      ? await requestOpenRouterVision(cleanBase64, supportedMime, receiptPrompt, "receipt")
-      : (await getAi().models.generateContent({
-          model: GEMINI_MODEL,
-          contents: { parts: [{ inlineData: { data: cleanBase64, mimeType: supportedMime } }, { text: receiptPrompt }] },
-          config: { responseMimeType: "application/json" },
-        })).text;
+    if (!hasReceiptOpenRouter && !hasGeminiConfiguration(process.env) && !documentReceiptId) {
+      return await localReceipt();
+    }
+    let responseText = "";
+    try {
+      responseText = hasReceiptOpenRouter
+        ? await requestOpenRouterVision(cleanBase64, supportedMime, receiptPrompt, "receipt")
+        : await Promise.race([
+            getAi().models.generateContent({
+              model: GEMINI_MODEL,
+              contents: { parts: [{ inlineData: { data: cleanBase64, mimeType: supportedMime } }, { text: receiptPrompt }] },
+              config: { responseMimeType: "application/json" },
+            }).then((result) => result.text || ""),
+            new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Receipt vision timeout")), 15_000)),
+          ]);
+    } catch {
+      // A configured provider can still be unavailable for the selected model
+      // or region. Keep the basic scanner usable through local OCR and expose
+      // only the safe source marker to the client.
+      console.warn("Receipt vision provider unavailable; using local OCR fallback");
+      return await localReceipt();
+    }
+    if (!responseText.trim()) {
+      return await localReceipt();
+    }
     const parsed = parseJsonSafely(responseText, null);
-    const parsedRecord = parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
-      : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return await localReceipt();
+    const parsedRecord = parsed as Record<string, unknown>;
+    if (parsedRecord.notReceipt === true) {
+      return res.status(422).json({ error: "Не удалось распознать чек или подтверждение покупки. Загрузите фото чека." });
+    }
     const classification = classifyReceiptText(
       `${responseText}\n${JSON.stringify(parsed)}`,
       parsedRecord.category,
     );
-    res.json({
+    sendReceipt({
       ...parsedRecord,
       category: classification.category,
       ...(classification.fuelDetails && !("fuelDetails" in parsedRecord)
@@ -3212,15 +3732,15 @@ app.post("/api/ai/scan-receipt", requireAiAccess, async (req, res) => {
         : {}),
     });
   } catch (error: any) {
-    console.error("Receipt OCR error:", error);
+    console.error("Receipt OCR failed");
     res.status(500).json({
       error: "Не удалось распознать чек.",
     });
   }
 });
 
-// 2a. Structured OCR for a Russian vehicle registration certificate (STS)
-app.post("/api/ai/scan-vehicle-document", requireAiAccess, async (req, res) => {
+// 2a. Structured OCR for Russian vehicle registration and title documents
+app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => {
   try {
     const { imageBase64, mimeType } = req.body;
     if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ error: "Изображение СТС не предоставлено." });
@@ -3228,32 +3748,91 @@ app.post("/api/ai/scan-vehicle-document", requireAiAccess, async (req, res) => {
     const detectedMime = imageBase64.match(/^data:([^;]+);base64,/)?.[1] || mimeType || "image/jpeg";
     const cleanBase64 = imageBase64.replace(/^data:[^;]+;base64,/, "").trim();
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleanBase64) || cleanBase64.length % 4 === 1) return res.status(400).json({ error: "Некорректное изображение СТС." });
-    if (Buffer.from(cleanBase64, "base64").length === 0) return res.status(400).json({ error: "Пустое изображение СТС." });
+    const decodedImage = Buffer.from(cleanBase64, "base64");
+    if (decodedImage.length === 0) return res.status(400).json({ error: "Пустое изображение СТС." });
+
+    let docText = "";
+    const documentOcrId =
+      process.env.DOCUMENT_AI_OCR_PROCESSOR_ID || process.env.DOCUMENT_AI_DOCUMENT_PROCESSOR_ID;
+    if (documentOcrId && process.env.GOOGLE_CLOUD_PROJECT) {
+      try {
+        const doc = await processWithDocumentAi(decodedImage, detectedMime, documentOcrId);
+        if (doc?.text) docText = doc.text;
+      } catch {
+        console.warn("Document AI vehicle OCR failed, falling back to vision/local OCR");
+      }
+    }
+
+    const docParsed = docText ? parseVehicleDocumentText(docText) : null;
+    if (docParsed && (docParsed.vin || docParsed.licensePlate || docParsed.stsNumber)) {
+      return res.json(normalizeVehicleDocumentResult({ ...docParsed, _source: "google-document-ai" }, docText));
+    }
+
     const prompt = [
-      "Ты высокоточный OCR российского свидетельства о регистрации транспортного средства (СТС).",
-      "Распознай все видимые данные. Используй только то, что напечатано на фото, ничего не додумывай.",
+      "Ты высокоточный OCR автомобильных документов России и ЕАЭС.",
+      "Сначала определи тип документа: СТС (свидетельство о регистрации), ПТС/ЭПТС (паспорт транспортного средства), ТТС (таможенный документ о транспортном средстве) или VIN без документа. Верни documentType: sts, pts, tts, vin или unknown.",
+      "Распознай все видимые данные. Используй только то, что напечатано на фото, ничего не додумывай. Если изображение не относится к транспортному средству и не содержит ни VIN, ни госномера, верни documentType unknown и пустые поля.",
       "Верни только JSON. Для отсутствующих или нечитабельных полей используй null.",
-      JSON.stringify({ make: null, model: null, generation: null, year: null, licensePlate: null, vin: null, engine: null, engineDisplacementCc: null, enginePowerKw: null, enginePowerHp: null, fuelType: null, bodyType: null, maxMassKg: null, massKg: null, seats: null, registrationDate: null, stsNumber: null, stsIssueDate: null, confidence: { make: 0, model: 0, year: 0, licensePlate: 0, vin: 0 }, rawText: null }),
-      "Подсказка по полям СТС: A — госномер; B и I — даты; D.1 — марка; D.2/D.3 — модель; E — VIN; P.1 — объём двигателя в см³; P.2 — мощность в кВт; P.3 — топливо; F.1/F.2 — допустимая масса; G — масса без нагрузки; S.1 — количество мест.",
+      JSON.stringify({ documentType: "unknown", make: null, model: null, generation: null, year: null, licensePlate: null, vin: null, engine: null, engineDisplacementCc: null, enginePowerKw: null, enginePowerHp: null, fuelType: null, bodyType: null, maxMassKg: null, massKg: null, seats: null, registrationDate: null, stsNumber: null, stsIssueDate: null, confidence: { make: 0, model: 0, year: 0, licensePlate: 0, vin: 0 }, rawText: null }),
+      "Для СТС: A — госномер; B и I — даты; D.1 — марка; D.2/D.3 — модель; E — VIN; P.1 — объём двигателя в см³; P.2 — мощность в кВт; P.3 — топливо; F.1/F.2 — допустимая масса; G — масса без нагрузки; S.1 — количество мест. Для ПТС/ЭПТС/ТТС считывай те же значения только по явным подписям/полям документа.",
       "Дату верни в формате YYYY-MM-DD. Мощность в л.с. вычисляй из кВт только если P.2 прочитано уверенно. Не подменяй VIN номером свидетельства."
     ].join("\n");
-    const responseText = getOpenRouterConfig("document").key
-      ? await requestOpenRouterVision(imageBase64, detectedMime, prompt, "document")
-      : (await getAi().models.generateContent({
-          model: GEMINI_MODEL,
-          contents: { parts: [{ inlineData: { data: cleanBase64, mimeType: detectedMime } }, { text: prompt }] },
-          config: { responseMimeType: "application/json" },
-        })).text;
-    const parsed = parseJsonSafely(responseText, {});
-    return res.json(parsed && typeof parsed === "object" ? parsed : {});
-  } catch (error) {
-    console.error("STS OCR error:", error);
+
+    const hasDocOpenRouter = Boolean(getOpenRouterConfig("document").key);
+    if (hasDocOpenRouter || hasGeminiConfiguration(process.env)) {
+      try {
+        let responseText = "";
+        if (hasDocOpenRouter) {
+          responseText = await requestOpenRouterVision(imageBase64, detectedMime, prompt, "document");
+        } else {
+          const tiles = await prepareVisionDocumentTiles(decodedImage);
+          const imageParts = tiles.map((tile) => ({ inlineData: { data: tile.base64, mimeType: tile.mimeType } }));
+          responseText = await Promise.race([
+            getAi().models.generateContent({
+              model: GEMINI_MODEL,
+              contents: { parts: [...imageParts, { text: prompt }] },
+              config: { responseMimeType: "application/json" },
+            }).then((result) => result.text || ""),
+            new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Vehicle document vision timeout")), 15_000)),
+          ]);
+        }
+        const parsed = parseJsonSafely<Record<string, unknown> | null>(responseText, null);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return res.json(
+            normalizeVehicleDocumentResult(
+              { ...parsed, _source: hasDocOpenRouter ? "openrouter-vision" : "gemini-vision" },
+              docText
+            )
+          );
+        }
+      } catch {
+        console.warn("Vehicle document vision provider unavailable; falling back to local OCR");
+      }
+    }
+
+    if (docParsed && (docParsed.make || docParsed.model || docParsed.year || docParsed.engineDisplacementCc)) {
+      return res.json(normalizeVehicleDocumentResult({ ...docParsed, _source: "google-document-ai" }, docText));
+    }
+
+    // Local Tesseract OCR fallback (runs clean pass, and binary contrast pass if VIN/plate still missing)
+    const prepared = await prepareDocumentImage(decodedImage);
+    const localClean = await recognizeDocumentImage(prepared[0].image, "sparse");
+    let mergedLocalText = mergeOcrText(docText, localClean.text);
+    let localParsed = parseVehicleDocumentText(mergedLocalText);
+    if ((!localParsed.vin || !localParsed.licensePlate) && prepared[1]) {
+      const localBinary = await recognizeDocumentImage(prepared[1].image, "sparse");
+      mergedLocalText = mergeOcrText(mergedLocalText, localBinary.text);
+      localParsed = parseVehicleDocumentText(mergedLocalText);
+    }
+    return res.json(normalizeVehicleDocumentResult({ ...localParsed, _source: "local-tesseract" }, mergedLocalText));
+  } catch {
+    console.error("Vehicle document OCR failed");
     return res.status(500).json({ error: "Не удалось распознать СТС." });
   }
 });
 
 // 2b. Full document OCR with image preprocessing and local OCR fallback
-app.post("/api/ai/scan-document", requireAiAccess, async (req, res) => {
+app.post("/api/ai/scan-document", requireOcrAccess, async (req, res) => {
   try {
     const { imageBase64, mimeType } = req.body;
     if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ error: "Изображение документа не предоставлено." });
@@ -3295,27 +3874,42 @@ app.post("/api/ai/scan-document", requireAiAccess, async (req, res) => {
 });
 
 // 3. OEM Factory Schedule Generator
-app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
   try {
-    const { make, model, year, engine, fuelType } = req.body;
+    const { make, model, generation, year, engine, fuelType, transmission } = req.body;
     const safeMake = normalizePartLookupText(make, 80);
     const safeModel = normalizePartLookupText(model, 120);
+    const safeGeneration = normalizePartLookupText(generation, 80);
     const numericYear = Number(year);
     if (!safeMake || !safeModel || !Number.isInteger(numericYear) || numericYear < 1900 || numericYear > 2100) {
       return res.status(400).json({ error: "Для OEM-регламента укажите марку, модель и корректный год выпуска." });
     }
     const safeEngine = normalizePartLookupText(engine, 120);
     const safeFuelType = normalizePartLookupText(fuelType, 40);
-    const ai = getAi();
+    const safeTransmission = normalizePartLookupText(transmission, 80);
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const manualChunks = await searchScopedManualChunks({
+      userId: currentUserId,
+      make: safeMake,
+      model: safeModel,
+      year: numericYear,
+      engine: safeEngine || undefined,
+      transmission: safeTransmission || undefined,
+      query: safeGeneration ? `${safeGeneration} регламент ТО интервал замена масло фильтр свечи жидкость` : "регламент ТО интервал замена масло фильтр свечи жидкость",
+      limit: 5,
+    });
+    const manualExcerptsText = manualChunks.length > 0
+      ? `\nФрагменты из загруженной инструкции владельца (приоритетный источник):\n${manualChunks.map((c) => `[${c.manualTitle}, Стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
+      : "";
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
 - Марка: ${safeMake}
-- Модель: ${safeModel}
+- Модель: ${safeModel}${safeGeneration ? `\n- Поколение: ${safeGeneration}` : ""}
 - Год выпуска: ${numericYear}
 - Двигатель / модификация: ${safeEngine || "Стандартный двигатель"}
-- Тип топлива: ${safeFuelType || "Бензин"}
-
-Опирайся на официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) и адаптацию для умеренных условий эксплуатации.
+- Тип топлива: ${safeFuelType || "Бензин"}${safeTransmission ? `\n- КПП: ${safeTransmission}` : ""}
+${manualExcerptsText}
+Опирайся на загруженную инструкцию владельца (если приведена выше) и официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) с адаптацией для умеренных условий эксплуатации.
 Сформируй JSON со следующими полями:
 {
   "recommendationSummary": "общее описание регламента, например 'Интервал ТО: 10 000 км или 12 месяцев'",
@@ -3337,20 +3931,17 @@ app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
   ]
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, null);
+    const responseText = await generateAiJsonText(prompt, "GarageAI OEM Schedule");
+    const parsed = parseJsonSafely(responseText, null);
     const normalized = normalizeOemScheduleResponse(parsed);
     if (!normalized) {
       return res.status(502).json({ error: "Сервис OEM-регламента вернул некорректный ответ." });
     }
-    res.json(normalized);
+    res.json({
+      ...normalized,
+      confidence: manualChunks.length > 0 ? "manual_grounded" : "ai_fallback",
+      knowledgeSources: mapManualChunksToKnowledgeSources(manualChunks, `${safeMake} ${safeModel}`),
+    });
   } catch (error: any) {
     console.error("OEM schedule error:", error);
     res.status(500).json({
@@ -3359,8 +3950,413 @@ app.post("/api/ai/oem-schedule", requireGeminiAccess, async (req, res) => {
   }
 });
 
+// 3b. Manual-Grounded AI Recommendations & Q&A
+app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : null;
+    const safeMake = normalizePartLookupText(rawVehicle?.make, 80);
+    const safeModel = normalizePartLookupText(rawVehicle?.model, 120);
+    if (!safeMake || !safeModel) {
+      return res.status(400).json({ error: "Укажите марку и модель автомобиля." });
+    }
+    const numericYear = Number(rawVehicle?.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
+    const drivingConditions = body.drivingConditions === "severe" ? "severe" : "normal";
+    const question = normalizePartLookupText(body.question, 400);
+    const serviceHistory = Array.isArray(body.serviceHistory)
+      ? body.serviceHistory
+          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
+          .slice(0, 8)
+          .map((item: any) => ({
+            date: normalizePartLookupText(item.date, 20),
+            mileage: Number(item.mileage) || 0,
+            title: normalizePartLookupText(item.title, 120),
+            category: normalizePartLookupText(item.category, 60) as any,
+          }))
+      : [];
+
+    const manuals = await searchInternetArchiveManuals({
+      make: safeMake,
+      model: safeModel,
+      year: validYear ?? null,
+    });
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const uploadedChunks = await searchScopedManualChunks({
+      userId: currentUserId,
+      make: safeMake,
+      model: safeModel,
+      year: validYear ?? null,
+      engine: normalizePartLookupText(rawVehicle?.engine, 120) || undefined,
+      transmission: normalizePartLookupText(rawVehicle?.transmission, 80) || undefined,
+      query: question || "ТО масло жидкости интервалы замена свечи",
+      limit: 6,
+    });
+
+    const { prompt, catalogMatchesCount, catalogContext } = buildManualRecommendationPrompt({
+      vehicle: {
+        make: safeMake,
+        model: safeModel,
+        generation: normalizePartLookupText(rawVehicle?.generation, 80) || undefined,
+        market: normalizePartLookupText(rawVehicle?.market, 40) || undefined,
+        year: validYear,
+        engine: normalizePartLookupText(rawVehicle?.engine, 120) || undefined,
+        transmission: normalizePartLookupText(rawVehicle?.transmission, 80) || undefined,
+        fuelType: normalizePartLookupText(rawVehicle?.fuelType, 40) || undefined,
+        currentMileage: Number.isFinite(Number(rawVehicle?.currentMileage)) ? Number(rawVehicle?.currentMileage) : undefined,
+      },
+      drivingConditions,
+      question,
+      serviceHistory,
+      manuals,
+      uploadedChunks,
+    });
+
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json(buildManualRecommendationFallback({
+        drivingConditions,
+        question,
+        manuals,
+        uploadedChunks,
+        catalogContext,
+        catalogMatchesCount,
+        reason: "missing_config",
+      }));
+    }
+
+    try {
+      const responseText = await generateAiJsonText(prompt, "GarageAI Manual Recommendations");
+      const parsed = parseJsonSafely(responseText, null);
+      const normalized = normalizeManualRecommendationsResponse(parsed, {
+        drivingConditions,
+        manuals,
+        catalogMatchesCount,
+        mode: "ai_grounded",
+      });
+      if (!normalized) {
+        return res.json(buildManualRecommendationFallback({
+          drivingConditions,
+          question,
+          manuals,
+          uploadedChunks,
+          catalogContext,
+          catalogMatchesCount,
+          reason: "provider_error",
+        }));
+      }
+      return res.json(normalized);
+    } catch (aiError) {
+      console.error("Manual recommendations AI fallback:", aiError instanceof Error ? aiError.message : "unknown");
+      return res.json(buildManualRecommendationFallback({
+        drivingConditions,
+        question,
+        manuals,
+        uploadedChunks,
+        catalogContext,
+        catalogMatchesCount,
+        reason: "provider_error",
+      }));
+    }
+  } catch (error) {
+    console.error("Manual recommendations error:", error instanceof Error ? error.message : "unknown");
+    return res.status(500).json({ error: "Не удалось сформировать рекомендации по инструкции." });
+  }
+});
+
+// 3c. Vehicle Manual PDF Ingestion & Management (RAG Corpus)
+app.get("/api/manuals", requireAuth, async (req, res) => {
+  const userId = requestContext.getStore()?.userId ?? null;
+  const make = normalizePartLookupText(req.query.make, 80) || undefined;
+  const model = normalizePartLookupText(req.query.model, 120) || undefined;
+  const manuals = await listScopedManuals({ userId, make, model });
+  return res.json({ manuals });
+});
+
+async function ingestManualPagesWithAiSpecs(input: {
+  userId: string;
+  make: string;
+  model: string;
+  generation?: string | null;
+  year?: number | null;
+  engine?: string | null;
+  transmission?: string | null;
+  title: string;
+  fileName?: string | null;
+  pages: Array<{ pageNumber: number; text: string }>;
+}) {
+  let structuredSpecs = emptyManualSpecs();
+  if (hasTextAiConfiguration(process.env)) {
+    try {
+      const previewChunks = chunkManualPages("preview", input.pages).slice(0, 40);
+      if (previewChunks.length > 0) {
+        const extractPrompt = buildManualSpecsExtractionPrompt({
+          make: input.make,
+          model: input.model,
+          year: input.year ?? null,
+          engine: input.engine || undefined,
+          chunks: previewChunks,
+        });
+        const aiText = await generateAiJsonText(extractPrompt, "GarageAI Manual Specs Extract");
+        structuredSpecs = normalizeExtractedManualSpecs(parseJsonSafely(aiText, null));
+      }
+    } catch {
+      // Keep empty specs on AI error; chunked RAG still succeeds deterministically.
+    }
+  }
+
+  return ingestScopedManual({
+    userId: input.userId,
+    make: input.make,
+    model: input.model,
+    generation: input.generation || null,
+    yearFrom: input.year ? input.year - 3 : null,
+    yearTo: input.year ? input.year + 3 : null,
+    engine: input.engine || null,
+    transmission: input.transmission || null,
+    title: input.title,
+    fileName: input.fileName || null,
+    pages: input.pages,
+    structuredSpecs,
+  });
+}
+
+app.post("/api/manuals/ingest", requireAuth, async (req, res) => {
+  try {
+    const userId = requestContext.getStore()?.userId;
+    if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const make = normalizePartLookupText(rawVehicle.make, 80);
+    const model = normalizePartLookupText(rawVehicle.model, 120);
+    if (!make || !model) {
+      return res.status(400).json({ error: "Укажите марку и модель автомобиля." });
+    }
+    const rawPages = Array.isArray(body.pages) ? body.pages : [];
+    const pages = rawPages
+      .filter((p: unknown) => p && typeof p === "object" && !Array.isArray(p))
+      .slice(0, 300)
+      .map((p: any) => ({
+        pageNumber: Number(p.pageNumber),
+        text: typeof p.text === "string" ? p.text.slice(0, 12_000) : "",
+      }))
+      .filter((p: { pageNumber: number; text: string }) => Number.isInteger(p.pageNumber) && p.pageNumber >= 1 && p.text.trim().length >= 25);
+
+    if (pages.length === 0) {
+      return res.status(400).json({ error: "Не переданы текстовые страницы инструкции." });
+    }
+
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1950 && numericYear <= 2100 ? numericYear : null;
+    const manual = await ingestManualPagesWithAiSpecs({
+      userId,
+      make,
+      model,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || null,
+      year: validYear,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || null,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || null,
+      title: normalizePartLookupText(body.title, 180) || `${make} ${model} Руководство`,
+      fileName: normalizePartLookupText(body.fileName, 140) || null,
+      pages,
+    });
+
+    return res.status(201).json({ manual });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Не удалось проиндексировать инструкцию.";
+    return res.status(400).json({ error: message });
+  }
+});
+
+app.post("/api/manuals/import-archive", requireAuth, enforceAiRateLimit, async (req, res) => {
+  try {
+    const userId = requestContext.getStore()?.userId;
+    if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const identifier = normalizePartLookupText(body.identifier, 120);
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const make = normalizePartLookupText(rawVehicle.make, 80);
+    const model = normalizePartLookupText(rawVehicle.model, 120);
+    if (!identifier || !make || !model) {
+      return res.status(400).json({ error: "Укажите идентификатор архива, марку и модель автомобиля." });
+    }
+
+    const fetched = await fetchInternetArchiveManualPages(identifier);
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1950 && numericYear <= 2100 ? numericYear : null;
+    const manual = await ingestManualPagesWithAiSpecs({
+      userId,
+      make,
+      model,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || null,
+      year: validYear,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || null,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || null,
+      title: normalizePartLookupText(body.title, 180) || fetched.title || `${make} ${model} (Archive)`,
+      fileName: fetched.fileName,
+      pages: fetched.pages,
+    });
+
+    return res.status(201).json({ manual });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Не удалось импортировать руководство из Internet Archive.";
+    return res.status(400).json({ error: message });
+  }
+});
+
+app.get("/api/manuals/:id/chunks", requireAuth, async (req, res) => {
+  const userId = requestContext.getStore()?.userId ?? null;
+  const manualId = normalizePartLookupText(req.params.id, 64);
+  if (!manualId) {
+    return res.status(400).json({ error: "Некорректный идентификатор инструкции" });
+  }
+  const query = normalizePartLookupText(req.query.q, 160) || undefined;
+  const limit = Number(req.query.limit) || 8;
+  const chunks = await getScopedManualChunks({ userId, manualId, query, limit });
+  if (chunks === null) {
+    return res.status(404).json({ error: "Инструкция не найдена" });
+  }
+  return res.json({ chunks });
+});
+
+app.delete("/api/manuals/:id", requireAuth, async (req, res) => {
+  const userId = requestContext.getStore()?.userId;
+  if (!userId) return res.status(401).json({ error: "Требуется вход в аккаунт" });
+  const manualId = normalizePartLookupText(req.params.id, 64);
+  if (!manualId || !(await deleteScopedManual(userId, manualId))) {
+    return res.status(404).json({ error: "Инструкция не найдена" });
+  }
+  return res.json({ deleted: true });
+});
+
+// 3d. Deep AI Estimate / Work Order Audit (checks OEM specs, manual chunks & service history)
+app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+    const rawVehicle = body.vehicle && typeof body.vehicle === "object" && !Array.isArray(body.vehicle)
+      ? (body.vehicle as Record<string, unknown>)
+      : {};
+    const rawEstimate = body.estimate && typeof body.estimate === "object" && !Array.isArray(body.estimate)
+      ? (body.estimate as Record<string, unknown>)
+      : null;
+    if (!rawEstimate) {
+      return res.status(400).json({ error: "Данные сметы СТО не переданы." });
+    }
+
+    const safeMake = normalizePartLookupText(rawVehicle.make, 80);
+    const safeModel = normalizePartLookupText(rawVehicle.model, 120);
+    const numericYear = Number(rawVehicle.year);
+    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
+    const works = Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20) : [];
+    const parts = Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20) : [];
+    const searchQuery = [
+      normalizePartLookupText(rawEstimate.title, 120),
+      ...works.map((w: any) => normalizePartLookupText(w?.description, 80)),
+      ...parts.map((p: any) => normalizePartLookupText(p?.name, 80)),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .slice(0, 300) || "масло свечи тормоза ТО интервал";
+
+    const currentUserId = requestContext.getStore()?.userId ?? null;
+    const manualChunks = safeMake && safeModel
+      ? await searchScopedManualChunks({
+          userId: currentUserId,
+          make: safeMake,
+          model: safeModel,
+          year: validYear ?? null,
+          engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+          transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+          query: searchQuery,
+          limit: 5,
+        })
+      : [];
+    const manualReferences = Array.from(
+      new Set(manualChunks.map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)),
+    );
+
+    const serviceHistory = Array.isArray(body.serviceHistory)
+      ? body.serviceHistory
+          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
+          .slice(0, 8)
+          .map((item: any) => ({
+            date: normalizePartLookupText(item.date, 20),
+            mileage: Number(item.mileage) || 0,
+            title: normalizePartLookupText(item.title, 120),
+          }))
+      : [];
+
+    if (!hasTextAiConfiguration(process.env)) {
+      return res.json({
+        verdict: manualChunks.length > 0
+          ? `Найдены фрагменты из вашего мануала (${manualChunks.length}), но для AI-сверки требуется Gemini или OpenRouter API.`
+          : "Для углублённого AI-аудита сметы требуется настройка Gemini или OpenRouter API.",
+        riskLevel: "medium",
+        potentialSavingsRub: 0,
+        findings: manualChunks.slice(0, 3).map((c) => ({
+          title: c.sectionTitle || `${c.manualTitle} (стр. ${c.pageNumber})`,
+          severity: "info",
+          reason: c.content.slice(0, 280),
+          potentialSavingRub: null,
+          sourceBasis: "manual_excerpt",
+        })),
+        questionsForAdvisor: [
+          "Подтвердите соответствие вязкости и допусков жидкостей руководству автомобиля.",
+        ],
+        manualReferences,
+        mode: "catalog_only",
+      });
+    }
+
+    const prompt = buildEstimateAuditPrompt({
+      vehicle: {
+        make: safeMake,
+        model: safeModel,
+        year: validYear,
+        engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+        transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+        currentMileage: Number.isFinite(Number(rawVehicle.currentMileage)) ? Number(rawVehicle.currentMileage) : undefined,
+      },
+      estimate: {
+        title: normalizePartLookupText(rawEstimate.title, 160),
+        serviceCenter: normalizePartLookupText(rawEstimate.serviceCenter, 100),
+        totalCost: Number(rawEstimate.totalCost) || 0,
+        works: works.map((w: any) => ({ description: w?.description, cost: Number(w?.cost) || 0 })),
+        parts: parts.map((p: any) => ({
+          name: p?.name,
+          brand: p?.brand,
+          partNumber: p?.partNumber,
+          quantity: Number(p?.quantity) || 1,
+          unitPrice: Number(p?.unitPrice ?? p?.price) || 0,
+        })),
+      },
+      serviceHistory,
+      manualChunks,
+    });
+
+    const responseText = await generateAiJsonText(prompt, "GarageAI Estimate Audit");
+    const parsed = parseJsonSafely(responseText, null);
+    const normalized = normalizeEstimateAuditAiResponse(parsed, {
+      manualReferences,
+      mode: "ai_grounded",
+    });
+    if (!normalized) {
+      return res.status(502).json({ error: "Сервис AI-аудита сметы вернул некорректный ответ." });
+    }
+    return res.json(normalized);
+  } catch (error) {
+    console.error("Estimate audit AI error:", error instanceof Error ? error.message : "unknown");
+    return res.status(500).json({ error: "Не удалось выполнить AI-аудит сметы." });
+  }
+});
+
 // 4. Smart Spare Part Cross-Reference & Advisor
-app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
+app.post("/api/ai/part-lookup", requireTextAiAccess, async (req, res) => {
   try {
     const { partName, vehicle, partNumber } = req.body;
     const safePartName = normalizePartLookupText(partName, 160);
@@ -3377,7 +4373,6 @@ app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
     const safeVehicleYear = Number(safeVehicle.year);
     const safeEngine = normalizePartLookupText(safeVehicle.engine, 120);
     const safePartNumber = normalizePartLookupText(partNumber, 80);
-    const ai = getAi();
 
     const prompt = `Ты — эксперт по подбору автозапчастей и кросс-номеров (каталоги TecDoc, EPC).
 Автомобиль: ${safeMake} ${safeModel} ${safeGeneration} (${Number.isFinite(safeVehicleYear) ? safeVehicleYear : ""}), двигатель: ${safeEngine}.
@@ -3407,15 +4402,8 @@ app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
   "intervalsAdvice": "Рекомендуемый интервал проверки/замены"
 }`;
 
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const parsed = parseJsonSafely(response.text, null);
+    const responseText = await generateAiJsonText(prompt, "GarageAI Part Lookup");
+    const parsed = parseJsonSafely(responseText, null);
     const normalized = normalizePartLookupResponse(parsed);
     if (!normalized) {
       return res.status(502).json({ error: "Сервис подбора вернул некорректный ответ." });
@@ -3434,6 +4422,16 @@ app.post("/api/ai/part-lookup", requireGeminiAccess, async (req, res) => {
 // ---------------------------------------------------------------------------
 
 async function startServer() {
+  const knowledgeFile = path.join(DATA_DIR, "knowledge_chunks.json");
+  if (fs.existsSync(knowledgeFile)) {
+    try {
+      const rawKnowledge: unknown = JSON.parse(fs.readFileSync(knowledgeFile, "utf-8"));
+      const corpusStatus = loadReviewedKnowledgeChunks(rawKnowledge, ingestedKnowledgeChunks, [...catalogSources, ...publicKnowledgeSources]);
+      console.info("Reviewed vehicle knowledge loaded:", corpusStatus.loaded, "accepted,", corpusStatus.rejected, "rejected");
+    } catch {
+      console.error("Reviewed vehicle knowledge file could not be loaded; no document excerpts enabled");
+    }
+  }
   if (store instanceof PostgresPersistence) {
     await store.initialize();
     await store.healthCheck();

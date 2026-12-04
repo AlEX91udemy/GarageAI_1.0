@@ -1,0 +1,269 @@
+export type NhtsaMappedBodyType =
+  | "suv"
+  | "sedan"
+  | "hatchback"
+  | "coupe"
+  | "wagon"
+  | "convertible"
+  | "minivan"
+  | "pickup"
+  | "van";
+
+export interface NhtsaVinDecodeResult {
+  vin: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  bodyClass?: string;
+  bodyType?: NhtsaMappedBodyType;
+  engine?: string;
+  fuelType?: string;
+  transmission?: string;
+  driveType?: string;
+  plantCountry?: string;
+  vehicleType?: string;
+  errorCode?: string;
+  source: "nhtsa_vpic";
+}
+
+export interface NhtsaRecallItem {
+  campaignNumber: string;
+  reportDate: string;
+  component: string;
+  summary: string;
+  consequence: string;
+  remedy: string;
+  parkIt: boolean;
+}
+
+export interface NhtsaRecallsResult {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  recalls: NhtsaRecallItem[];
+  source: "nhtsa_recalls";
+}
+
+const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
+const NHTSA_TIMEOUT_MS = 8_000;
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 500;
+
+interface CacheEntry<T> {
+  expiresAt: number;
+  value: T;
+}
+
+const vinDecodeCache = new Map<string, CacheEntry<NhtsaVinDecodeResult>>();
+const recallsCache = new Map<string, CacheEntry<NhtsaRecallsResult>>();
+
+export function clearNhtsaCaches(): void {
+  vinDecodeCache.clear();
+  recallsCache.clear();
+}
+
+export function normalizeVin(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export function isValidVin(vin: string): boolean {
+  return VIN_REGEX.test(vin);
+}
+
+function getCached<T>(cache: Map<string, CacheEntry<T>>, key: string, now = Date.now()): T | null {
+  const entry = cache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= now) {
+    cache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function setCached<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T, now = Date.now()): void {
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey !== undefined) cache.delete(oldestKey);
+  }
+  cache.set(key, { expiresAt: now + CACHE_TTL_MS, value });
+}
+
+function cleanField(value: unknown, maxLength = 160): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!trimmed || /^(not applicable|null|n\/a|none)$/i.test(trimmed)) return undefined;
+  return trimmed.slice(0, maxLength);
+}
+
+export function mapNhtsaBodyType(bodyClass?: string): NhtsaMappedBodyType | undefined {
+  if (!bodyClass) return undefined;
+  const lower = bodyClass.toLowerCase();
+  if (lower.includes("pickup")) return "pickup";
+  if (lower.includes("minivan")) return "minivan";
+  if (lower.includes("cargo van") || lower.includes("van")) return "van";
+  if (lower.includes("hatchback") || lower.includes("liftback")) return "hatchback";
+  if (lower.includes("wagon")) return "wagon";
+  if (lower.includes("convertible") || lower.includes("cabriolet") || lower.includes("roadster")) return "convertible";
+  if (lower.includes("coupe")) return "coupe";
+  if (lower.includes("suv") || lower.includes("sport utility") || lower.includes("crossover") || lower.includes("mpv")) return "suv";
+  if (lower.includes("sedan") || lower.includes("saloon")) return "sedan";
+  return undefined;
+}
+
+function formatNhtsaEngine(row: Record<string, unknown>): string | undefined {
+  const displacementL = cleanField(row.DisplacementL, 20);
+  const cylinders = cleanField(row.EngineCylinders, 12);
+  const engineModel = cleanField(row.EngineModel, 60);
+  const hp = cleanField(row.EngineHP, 16);
+
+  const parts: string[] = [];
+  if (displacementL) {
+    const num = Number(displacementL);
+    parts.push(Number.isFinite(num) && num > 0 ? `${num.toFixed(1)}L` : `${displacementL}L`);
+  }
+  if (engineModel) parts.push(engineModel);
+  else if (cylinders) parts.push(`${cylinders}-cyl`);
+  if (hp) parts.push(`(${hp} hp)`);
+
+  return parts.length ? parts.join(" ") : undefined;
+}
+
+function mapFuelType(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const lower = raw.toLowerCase();
+  if (lower.includes("electric") && !lower.includes("hybrid")) return "Электричество";
+  if (lower.includes("hybrid")) return "Бензин / Гибрид";
+  if (lower.includes("diesel")) return "Дизель";
+  if (lower.includes("gasoline") || lower.includes("petrol")) return "Бензин (АИ-95)";
+  return raw;
+}
+
+function mapDriveType(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const lower = raw.toLowerCase();
+  if (lower.includes("awd") || lower.includes("all-wheel") || lower.includes("4wd") || lower.includes("4x4")) {
+    return "Полный привод (AWD/4WD)";
+  }
+  if (lower.includes("fwd") || lower.includes("front-wheel")) return "Передний привод";
+  if (lower.includes("rwd") || lower.includes("rear-wheel")) return "Задний привод";
+  return raw;
+}
+
+export async function decodeNhtsaVin(
+  rawVin: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<NhtsaVinDecodeResult> {
+  const vin = normalizeVin(rawVin);
+  if (!isValidVin(vin)) {
+    throw new Error("VIN должен содержать 17 латинских букв и цифр (без I, O, Q).");
+  }
+
+  const cached = getCached(vinDecodeCache, vin);
+  if (cached) return cached;
+
+  const url = `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/${encodeURIComponent(vin)}?format=json`;
+  const response = await fetchImpl(url, {
+    method: "GET",
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(NHTSA_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`NHTSA vPIC HTTP ${response.status}`);
+  }
+  const payload = (await response.json()) as { Results?: Array<Record<string, unknown>> };
+  const row = Array.isArray(payload?.Results) && payload.Results[0] ? payload.Results[0] : null;
+  if (!row) {
+    throw new Error("NHTSA vPIC returned empty results");
+  }
+
+  const make = cleanField(row.Make, 80);
+  const model = cleanField(row.Model, 80);
+  const rawYear = Number(cleanField(row.ModelYear, 8));
+  const year = Number.isInteger(rawYear) && rawYear >= 1950 && rawYear <= 2035 ? rawYear : undefined;
+  const bodyClass = cleanField(row.BodyClass, 120);
+  const transmissionStyle = cleanField(row.TransmissionStyle, 80);
+  const transmissionSpeeds = cleanField(row.TransmissionSpeeds, 12);
+  const transmission = transmissionStyle
+    ? transmissionSpeeds
+      ? `${transmissionStyle} (${transmissionSpeeds}-ст)`
+      : transmissionStyle
+    : undefined;
+
+  const result: NhtsaVinDecodeResult = {
+    vin,
+    ...(make ? { make } : {}),
+    ...(model ? { model } : {}),
+    ...(year ? { year } : {}),
+    ...(bodyClass ? { bodyClass } : {}),
+    ...(mapNhtsaBodyType(bodyClass) ? { bodyType: mapNhtsaBodyType(bodyClass) } : {}),
+    ...(formatNhtsaEngine(row) ? { engine: formatNhtsaEngine(row) } : {}),
+    ...(mapFuelType(cleanField(row.FuelTypePrimary, 80)) ? { fuelType: mapFuelType(cleanField(row.FuelTypePrimary, 80)) } : {}),
+    ...(transmission ? { transmission } : {}),
+    ...(mapDriveType(cleanField(row.DriveType, 80)) ? { driveType: mapDriveType(cleanField(row.DriveType, 80)) } : {}),
+    ...(cleanField(row.PlantCountry, 80) ? { plantCountry: cleanField(row.PlantCountry, 80) } : {}),
+    ...(cleanField(row.VehicleType, 80) ? { vehicleType: cleanField(row.VehicleType, 80) } : {}),
+    ...(cleanField(row.ErrorCode, 40) ? { errorCode: cleanField(row.ErrorCode, 40) } : {}),
+    source: "nhtsa_vpic",
+  };
+
+  setCached(vinDecodeCache, vin, result);
+  return result;
+}
+
+export async function fetchNhtsaRecalls(
+  params: { make: string; model: string; year: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<NhtsaRecallsResult> {
+  const make = cleanField(params.make, 80);
+  const model = cleanField(params.model, 80);
+  const year = Number(params.year);
+  if (!make || !model || !Number.isInteger(year) || year < 1950 || year > 2035) {
+    throw new Error("Укажите корректные марку, модель и год выпуска (1950–2035).");
+  }
+
+  const cacheKey = `${make.toLowerCase()}|${model.toLowerCase()}|${year}`;
+  const cached = getCached(recallsCache, cacheKey);
+  if (cached) return cached;
+
+  const url = new URL("https://api.nhtsa.dot.gov/recalls/recallsByVehicle");
+  url.searchParams.set("make", make);
+  url.searchParams.set("model", model);
+  url.searchParams.set("modelYear", String(year));
+
+  const response = await fetchImpl(url.toString(), {
+    method: "GET",
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(NHTSA_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`NHTSA Recalls HTTP ${response.status}`);
+  }
+  const payload = (await response.json()) as {
+    Count?: number;
+    results?: Array<Record<string, unknown>>;
+  };
+  const rawList = Array.isArray(payload?.results) ? payload.results : [];
+  const recalls: NhtsaRecallItem[] = rawList.slice(0, 15).map((item) => ({
+    campaignNumber: cleanField(item.NHTSACampaignNumber, 40) || "—",
+    reportDate: cleanField(item.ReportReceivedDate, 32) || "",
+    component: cleanField(item.Component, 160) || "Компонент не указан",
+    summary: cleanField(item.Summary, 600) || "",
+    consequence: cleanField(item.Consequence, 400) || "",
+    remedy: cleanField(item.Remedy, 500) || "",
+    parkIt: Boolean(item.ParkIt),
+  }));
+
+  const result: NhtsaRecallsResult = {
+    make,
+    model,
+    year,
+    count: Number.isFinite(Number(payload?.Count)) ? Number(payload.Count) : recalls.length,
+    recalls,
+    source: "nhtsa_recalls",
+  };
+
+  setCached(recallsCache, cacheKey, result);
+  return result;
+}
