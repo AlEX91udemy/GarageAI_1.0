@@ -8,11 +8,11 @@ import { searchKnowledge } from "./knowledge";
 import type { IngestedKnowledgeChunk } from "./types";
 
 describe("reviewed vehicle knowledge corpus", () => {
-  it("loads only the reviewed Nissan T32-A configuration and produces cited advice", () => {
+  it("loads the reviewed Nissan T32-A and Mazda CX-5 configurations and produces cited advice", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 5, rejected: 0 });
+    expect(result).toEqual({ loaded: 11, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -29,6 +29,22 @@ describe("reviewed vehicle knowledge corpus", () => {
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     expect(getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T31", market: "RU", year: 2008, engine: "MR20DE", transmission: "CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const cx5Ke = getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KE (2011–2017)", market: "US", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target);
+    expect(cx5Ke.find((item) => item.id === "kb-mazda-cx5-ke-us-engine-oil")?.text).toContain("4.2 л");
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KE (2011–2017)", market: "US", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "МКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const cx5Kf = getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2021, engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target);
+    expect(cx5Kf.find((item) => item.id === "kb-mazda-cx5-kf-us-engine-oil")?.text).toContain("4.5 л");
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "RU", year: 2021, engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

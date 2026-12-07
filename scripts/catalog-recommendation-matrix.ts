@@ -107,9 +107,18 @@ for (const modification of modifications) {
         && year === 2014
         && Boolean(engine?.name.includes("MR20DD"))
         && transmission?.type === "CVT";
+      const shouldMatchMazdaKeManual = brand.name === "Mazda"
+        && model.name === "CX-5"
+        && /^KE\b/i.test(generation.name)
+        && market === "US"
+        && year === 2016
+        && Boolean(engine?.name.includes("2.0L SkyActiv-G"))
+        && transmission?.type === "Автомат";
       if (shouldMatchNissanManual && excerpts.length !== 5) {
         errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
-      } else if (!shouldMatchNissanManual && excerpts.length > 0) {
+      } else if (shouldMatchMazdaKeManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Mazda KE positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (!shouldMatchNissanManual && !shouldMatchMazdaKeManual && excerpts.length > 0) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
       }
     }
@@ -120,13 +129,24 @@ const exactNissan = getVehicleRecommendations({
   make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014,
   engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 5 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactMazdaKe = getVehicleRecommendations({
+  make: "Mazda", model: "CX-5", generation: "KE (2011–2017)", market: "US", year: 2016,
+  engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactMazdaKf = getVehicleRecommendations({
+  make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2021,
+  engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 11 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
+if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
+if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
-  reviewedManualExcerptsLoaded: corpusStatus.loaded, exactConfigurationPositiveControl: exactNissan.length,
+  reviewedManualExcerptsLoaded: corpusStatus.loaded,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

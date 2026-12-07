@@ -133,5 +133,167 @@
       "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
       "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
     }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda CX-5 KE, рынок США/Канада, 2016) предписано моторное масло SAE 0W-20 с допуском API/ILSAC. Заправочный объём моторного масла составляет 4.2 л с заменой масляного фильтра и 4.0 л без замены фильтра; по Schedule 1 (Flexible) максимальный интервал замены — 12 месяцев или 16 000 км (10 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и интервал ТО SKYACTIV-G 2.0 (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Owner Maintenance, pp. 6-5, 6-27 & 9-5 (PDF pp. 437, 459, 601)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-atf-coolant-brake",
+    "text": "Для Mazda CX-5 KE (2.0L SKYACTIV-G, АКПП, США/Канада, 2016) применяются: жидкость АКПП Mazda Genuine ATF FZ (7.8 л), охлаждающая жидкость FL-22 (7.5 л; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), масло раздатки и заднего дифференциала Mazda Long Life Hypoid Gear Oil SG1 (по 0.45 л) и тормозная жидкость SAE J1703 / FMVSS116 DOT-3.",
+    "metadata": {
+      "heading": "АКПП ATF FZ, антифриз FL-22 и трансмиссия (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 9-4 & 9-5 (PDF pp. 437, 600, 601)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-spark-battery",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda CX-5 KE, США, 2016) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с интервалом замены каждые 120 000 км (75 000 миль) и аккумуляторная батарея 12V-60Ah/20HR или 12V-65Ah/20HR.",
+    "metadata": {
+      "heading": "Свечи зажигания и АКБ SKYACTIV-G 2.0 (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-4 (PDF pp. 437, 600)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, рынок США/Канада, 2021) предписано моторное масло SAE 0W-20 с допуском API/ILSAC. Заправочный объём моторного масла составляет 4.5 л с заменой фильтра и 4.3 л без фильтра; максимальный интервал по Schedule 1 (Flexible) — 12 месяцев или 12 000 км (7 500 миль), а при тяжёлых условиях (Schedule 2) — каждые 6 месяцев или 8 000 км (5 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и регламент ТО SKYACTIV-G 2.5 (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Owner Maintenance, pp. 6-5..6-7, 6-22 & 9-5 (PDF pp. 521–523, 538, 689)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-atf-coolant-brake",
+    "text": "Для Mazda CX-5 KF (2.5L SKYACTIV-G, АКПП, США/Канада, 2021) применяются: жидкость АКПП Mazda Genuine ATF-FZ (7.8–8.0 л), антифриз FL-22 (7.5 л; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), масло раздатки (0.45 л) и заднего дифференциала (0.35 л) Mazda Long Life Hypoid Gear Oil SG1, а также тормозная жидкость SAE J1703 / FMVSS116 DOT-3.",
+    "metadata": {
+      "heading": "АКПП ATF-FZ, антифриз FL-22 и трансмиссия (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-5 (PDF pp. 521, 689)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-spark-battery",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, США, 2021) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль) и аккумуляторная батарея 12V-60Ah/20HR или 12V-65Ah/20HR.",
+    "metadata": {
+      "heading": "Свечи зажигания и АКБ SKYACTIV-G 2.5 (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-4 (PDF pp. 521, 688)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
   }
 ]
