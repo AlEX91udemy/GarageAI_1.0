@@ -113,7 +113,7 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
   const classification = classifyReceiptText(rawText);
   const fuelDisplay = classification.category === "fuel" ? parseFuelDisplay(rawText) : { liters: null, pricePerLiter: null, currency: null };
   const totalMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im)
-    ?? rawText.match(/(?:^|\n)\s*сумма[ \t]*:[ \t]*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,])/i);
+    ?? rawText.match(/(?:^|\n)\s*сумма\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im);
   const totalAmount = normalizeReceiptAmount(totalMatch?.[1]);
   const date = parseDate(rawText);
   const vin = extractVinFromText(rawText);

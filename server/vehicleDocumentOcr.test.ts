@@ -74,7 +74,7 @@ describe("vehicleDocumentOcr", () => {
       "Р.1 Объём: 1591 см3",
       "F.1 Macca макс.: 1565 кг",
       "G Macca без нагрузки: 1150 кг",
-      "S.1 Мест: 5",
+      "5.1 Мест: 5",
     ].join("\n");
 
     const normalized = normalizeVehicleDocumentResult({ documentType: "sts" }, rawText);

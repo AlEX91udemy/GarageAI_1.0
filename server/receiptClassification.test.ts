@@ -163,5 +163,13 @@ describe("classifyReceiptText", () => {
       category: "parts",
       totalAmount: null,
     });
+    expect(
+      parseLocalReceiptText(
+        "АЗС «Литровый круг»\nКАССОВЫЙ ЧЕК\n26.03.2026\nТопливо АИ-95\nОбъём: 48,600 л\nТопливо,\nсумма\n3 222,18\nИТОГО\nнечитаемо",
+      ),
+    ).toMatchObject({
+      category: "fuel",
+      totalAmount: 3222.18,
+    });
   });
 });

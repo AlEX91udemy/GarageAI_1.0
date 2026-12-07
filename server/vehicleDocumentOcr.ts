@@ -213,7 +213,7 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   // Mass (G / F.1) & seats (S.1), allowing Latin/Cyrillic homoglyphs like "Macca"
   const maxMassMatch = rawText.match(/(?:F\.?\s*[12](?:\s*[мm][аa][сc][сc][аa](?:\s*(?:max|макс\.?))?)?|разреш[её]нная\s*(?:max|макс\.?)\s*[мm][аa][сc][сc][аa])\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
   const massMatch = rawText.match(/(?:^|\s)(?:G(?:\s+[мm][аa][сc][сc][аa](?:\s+без\s+нагрузки)?)?|[мm][аa][сc][сc][аa]\s+без\s+нагрузки)\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
-  const seatsMatch = rawText.match(/(?:S\.?\s*1(?:\s*мест)?|кол(?:ичество|\.)\s*мест|\bмест)\s*[:.-]?\s*(\d{1,2})\b/i);
+  const seatsMatch = rawText.match(/(?:[S5]\.?\s*1(?:\s*мест)?|кол(?:ичество|\.)\s*мест|\bмест)\s*[:.-]?\s*(\d{1,2})\b/i);
 
   const engineParts: string[] = [];
   if (engineDisplacementCc) {
