@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { lazy, Suspense, useLayoutEffect, useState } from "react";
 import {
   Vehicle,
   ServiceRecord,
@@ -15,32 +15,34 @@ import { readThemePreference, saveThemePreference, applyThemePreference } from "
 import { MobileBottomBar } from "./navigation/MobileBottomBar";
 import { QuickActionSheet } from "./navigation/QuickActionSheet";
 
-// Screens
+// Core eager screens (first paint & instant tab/profile navigation)
 import { SplashScreen } from "./screens/SplashScreen";
-import { OnboardingScreen } from "./screens/OnboardingScreen";
-import { AuthScreen } from "./screens/AuthScreen";
 import { HomeScreen } from "./screens/HomeScreen";
-import { GarageScreen } from "./screens/GarageScreen";
 import { VehicleProfileScreen } from "./screens/VehicleProfileScreen";
 import { ServiceScreen } from "./screens/ServiceScreen";
-import { ServiceDetailScreen } from "./screens/ServiceDetailScreen";
-import { RepairScreen } from "./screens/RepairScreen";
-import { ExpensesScreen } from "./screens/ExpensesScreen";
-import { ToFixScreen } from "./screens/ToFixScreen";
-import { ProblemDetailScreen } from "./screens/ProblemDetailScreen";
-import { AiDiagnosticsScreen } from "./screens/AiDiagnosticsScreen";
-import { FuelScreen } from "./screens/FuelScreen";
-import { PartsScreen } from "./screens/PartsScreen";
-import { PartDetailScreen } from "./screens/PartDetailScreen";
 import { ProjectsScreen, TuningProject } from "./screens/ProjectsScreen";
 import { ProjectDetailScreen } from "./screens/ProjectDetailScreen";
-import { BeforeAfterScreen } from "./screens/BeforeAfterScreen";
-import { AddEventScreen } from "./screens/AddEventScreen";
-import { ScanReceiptScreen } from "./screens/ScanReceiptScreen";
-import { BarcodeScannerScreen } from "./screens/BarcodeScannerScreen";
-import { NotificationsScreen } from "./screens/NotificationsScreen";
-import { ProfileScreen } from "./screens/ProfileScreen";
-import { SettingsScreen } from "./screens/SettingsScreen";
+
+// Secondary screens code-split with React.lazy to shrink initial MobileApp bundle
+const OnboardingScreen = lazy(() => import("./screens/OnboardingScreen").then((m) => ({ default: m.OnboardingScreen })));
+const AuthScreen = lazy(() => import("./screens/AuthScreen").then((m) => ({ default: m.AuthScreen })));
+const GarageScreen = lazy(() => import("./screens/GarageScreen").then((m) => ({ default: m.GarageScreen })));
+const ServiceDetailScreen = lazy(() => import("./screens/ServiceDetailScreen").then((m) => ({ default: m.ServiceDetailScreen })));
+const RepairScreen = lazy(() => import("./screens/RepairScreen").then((m) => ({ default: m.RepairScreen })));
+const ExpensesScreen = lazy(() => import("./screens/ExpensesScreen").then((m) => ({ default: m.ExpensesScreen })));
+const ToFixScreen = lazy(() => import("./screens/ToFixScreen").then((m) => ({ default: m.ToFixScreen })));
+const ProblemDetailScreen = lazy(() => import("./screens/ProblemDetailScreen").then((m) => ({ default: m.ProblemDetailScreen })));
+const AiDiagnosticsScreen = lazy(() => import("./screens/AiDiagnosticsScreen").then((m) => ({ default: m.AiDiagnosticsScreen })));
+const FuelScreen = lazy(() => import("./screens/FuelScreen").then((m) => ({ default: m.FuelScreen })));
+const PartsScreen = lazy(() => import("./screens/PartsScreen").then((m) => ({ default: m.PartsScreen })));
+const PartDetailScreen = lazy(() => import("./screens/PartDetailScreen").then((m) => ({ default: m.PartDetailScreen })));
+const BeforeAfterScreen = lazy(() => import("./screens/BeforeAfterScreen").then((m) => ({ default: m.BeforeAfterScreen })));
+const AddEventScreen = lazy(() => import("./screens/AddEventScreen").then((m) => ({ default: m.AddEventScreen })));
+const ScanReceiptScreen = lazy(() => import("./screens/ScanReceiptScreen").then((m) => ({ default: m.ScanReceiptScreen })));
+const BarcodeScannerScreen = lazy(() => import("./screens/BarcodeScannerScreen").then((m) => ({ default: m.BarcodeScannerScreen })));
+const NotificationsScreen = lazy(() => import("./screens/NotificationsScreen").then((m) => ({ default: m.NotificationsScreen })));
+const ProfileScreen = lazy(() => import("./screens/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
+const SettingsScreen = lazy(() => import("./screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
 import { PrefilledScanData } from "./types";
 import { buildNotifications } from "../notifications";
 import {
@@ -1028,7 +1030,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               : "bg-[#F4F5F8] text-[#0F172A]"
           }`}
         >
-          {renderScreen()}
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center p-6 text-xs text-slate-400">Загрузка…</div>}>
+            {renderScreen()}
+          </Suspense>
         </main>
 
         {/* Persistent Native Mobile Bottom Bar */}
