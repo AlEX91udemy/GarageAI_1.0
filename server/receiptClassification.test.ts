@@ -144,4 +144,32 @@ describe("classifyReceiptText", () => {
     expect(parseFiscalReceiptQr(qr.replace("20261117", "20261131") + "1")).toBeNull();
     expect(parseFiscalReceiptQr("https://example.test/?t=20261117T0750&s=3500.00")).toBeNull();
   });
+
+  it("classifies car wash and parts receipts and rejects OCR-corrupted totals", () => {
+    expect(
+      parseLocalReceiptText(
+        "АВТОМОЙКА СТАНДАРТ\n10.10.2026 14:20\n1. Мойка кузова 600.00\n2. Уборка салона 400.00\nИТОГО: 1000.00 РУБ",
+      ),
+    ).toMatchObject({
+      category: "wash",
+      totalAmount: 1000,
+    });
+
+    expect(
+      parseLocalReceiptText(
+        "МАГАЗИН АВТОЗАПЧАСТЕЙ\n10.10.2026 15:00\n1. Фильтр масляный 450.00\n2. Масло 4 л 2800.00\nИТОГО: 3 @20 ,50 РУБ",
+      ),
+    ).toMatchObject({
+      category: "parts",
+      totalAmount: null,
+    });
+    expect(
+      parseLocalReceiptText(
+        "АЗС «Литровый круг»\nКАССОВЫЙ ЧЕК\n26.03.2026\nТопливо АИ-95\nОбъём: 48,600 л\nТопливо,\nсумма\n3 222,18\nИТОГО\nнечитаемо",
+      ),
+    ).toMatchObject({
+      category: "fuel",
+      totalAmount: 3222.18,
+    });
+  });
 });

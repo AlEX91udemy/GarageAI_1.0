@@ -506,7 +506,7 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(sources.status).toBe(200);
     const sourceBody = await sources.json() as { statusScope?: string; sources?: Array<{ id: string; excerptCount?: number; availableForRecommendations?: boolean }> };
     expect(sourceBody.statusScope).toBe("instance-local");
-    expect(sourceBody.sources?.find((source) => source.id === "source-nissan-xtrail-thailand-t32")).toMatchObject({ excerptCount: 2, availableForRecommendations: true });
+    expect(sourceBody.sources?.find((source) => source.id === "source-nissan-xtrail-thailand-t32")).toMatchObject({ excerptCount: 5, availableForRecommendations: true });
 
     const nonFiniteMileage = await fetch(`${baseUrl}/api/knowledge/recommendations?vehicle=${encodeURIComponent(JSON.stringify({ currentMileage: "NaN" }))}`);
     expect(nonFiniteMileage.status).toBe(400);
@@ -544,7 +544,10 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(exact.status).toBe(200);
     const exactBody = await exact.json() as { recommendations?: Array<{ id: string; evidenceType?: string; citation?: { locator?: string; documentHash?: string } }> };
     const excerpts = exactBody.recommendations?.filter((item) => item.evidenceType === "vehicle_document_excerpt") || [];
-    expect(excerpts.map((item) => item.id)).toEqual(["kb-nissan-xtrail-t32-th-engine-oil-check"]);
+    expect(excerpts.map((item) => item.id)).toEqual([
+      "kb-nissan-xtrail-t32-th-engine-oil-check",
+      "kb-nissan-xtrail-t32-th-engine-oil-spec",
+    ]);
     expect(excerpts[0].citation?.locator).toContain("8-10");
     expect(excerpts[0].citation?.documentHash).toMatch(/^[a-f0-9]{64}$/);
 

@@ -164,45 +164,19 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
 
   const displayedServices = showMoreRecords ? filteredServices : filteredServices.slice(0, 5);
 
-  // Helper for category styling & icons
+  // Helper for category styling & icons (neutral slate chrome; semantic color reserved for statuses)
   const getCategoryTheme = (category?: string) => {
+    const baseBg = isDark ? "bg-[#1c2637]" : "bg-neutral-100";
+    const baseText = isDark ? "text-slate-300" : "text-slate-600";
     switch (category) {
-      case "Система охлаждения":
-        return {
-          bg: "bg-brand/15",
-          text: "text-brand-strong",
-          icon: <Wrench className="w-5 h-5" />,
-        };
       case "Двигатель":
-        return {
-          bg: isDark ? "bg-slate-700/40" : "bg-neutral-200",
-          text: isDark ? "text-slate-300" : "text-neutral-700",
-          icon: <Layers className="w-5 h-5" />,
-        };
-      case "Ходовая часть":
-        return {
-          bg: "bg-brand/15",
-          text: "text-brand-on-dark",
-          icon: <Wrench className="w-5 h-5" />,
-        };
+        return { bg: baseBg, text: baseText, icon: <Layers className="w-5 h-5" /> };
       case "Тормозная система":
-        return {
-          bg: isDark ? "bg-slate-700/40" : "bg-neutral-200",
-          text: isDark ? "text-slate-300" : "text-neutral-700",
-          icon: <ShieldCheck className="w-5 h-5" />,
-        };
+        return { bg: baseBg, text: baseText, icon: <ShieldCheck className="w-5 h-5" /> };
       case "Климатическая система":
-        return {
-          bg: "bg-brand/15",
-          text: "text-brand-on-dark",
-          icon: <Sparkles className="w-5 h-5" />,
-        };
+        return { bg: baseBg, text: baseText, icon: <Sparkles className="w-5 h-5" /> };
       default:
-        return {
-          bg: "bg-brand/15",
-          text: "text-brand-strong",
-          icon: <Wrench className="w-5 h-5" />,
-        };
+        return { bg: baseBg, text: baseText, icon: <Wrench className="w-5 h-5" /> };
     }
   };
 

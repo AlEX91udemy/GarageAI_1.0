@@ -160,12 +160,12 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
 
   // Extract make / model from Russian STS/PTS field markers (stay on single line with [ \t])
   const makeMatch =
-    rawText.match(/(?:^|\n)[ \t]*(?:D\.?[ \t]*1|Марка(?:[ \t]*,[ \t]*модель)?)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t-]{1,40})/i) ??
+    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*1(?:[ \t]+Марка)?|Марка(?:[ \t]*,[ \t]*модель)?)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t-]{1,40})/i) ??
     rawText.match(/\b(NISSAN|TOYOTA|HYUNDAI|KIA|LADA|ВАЗ|BMW|MERCEDES(?:-BENZ)?|VOLKSWAGEN|VW|AUDI|SKODA|RENAULT|FORD|CHEVROLET|MAZDA|HONDA|MITSUBISHI|SUBARU|SUZUKI|LEXUS|VOLVO|GEELY|CHERY|HAVAL|OMODA|EXCEED|EXEED|JAECOO|TANK|JETOUR|CHANGAN|OPEL|PEUGEOT|CITROEN|LAND ROVER|PORSCHE|INFINITI|UAZ|УАЗ|GAZ|ГАЗ)\b/i);
   const make = normalizeMakeModelName(sanitizeLineText(makeMatch?.[1], 60));
 
   const modelMatch =
-    rawText.match(/(?:^|\n)[ \t]*(?:D\.?[ \t]*[23]|Модель)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t./-]{1,50})/i) ??
+    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*[23](?:[ \t]+Модель)?|Модель)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t./-]{1,50})/i) ??
     (make
       ? rawText.match(new RegExp(`\\b${make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]+([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9-]{1,30}(?:[ \\t]+[A-ZА-ЯЁ0-9-]{1,20})?)`, "i"))
       : null);
@@ -181,9 +181,9 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   const yearRaw = Number(yearLabelMatch?.[1] || standaloneYearMatch?.[1]);
   const year = Number.isInteger(yearRaw) && yearRaw >= 1970 && yearRaw <= 2030 ? yearRaw : null;
 
-  // Engine displacement (P.1 / см3)
+  // Engine displacement (P.1 / см3, accounting for Cyrillic Р homoglyph and label words)
   const ccMatch =
-    rawText.match(/(?:P\.?[ \t]*1|рабочий\s*объ[её]м(?:\s*двигателя)?)[ \t]*[:.-]?[ \t]*(\d{3,5})[ \t]*(?:см|куб|cc|с)?/i) ??
+    rawText.match(/(?:[PР]\.?[ \t]*1(?:[ \t]*(?:рабочий\s*)?объ[её]м(?:\s*двигателя)?)?|(?:рабочий\s*)?объ[её]м(?:\s*двигателя)?)[ \t]*[:.-]?[ \t]*(\d{3,5})[ \t]*(?:см|куб|cc|cm|c)?/i) ??
     rawText.match(/\b(\d{3,5})[ \t]*(?:см3|см³|куб\.?\s*см|cc)(?![A-ZА-ЯЁ0-9])/i);
   const engineDisplacementCc = toPositiveNumber(ccMatch?.[1], 400, 12000);
 
@@ -210,10 +210,10 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   const registrationDate = normalizeReceiptDate(dateBMatch?.[1] || anyDateMatch?.[1]) ?? null;
   const stsIssueDate = normalizeReceiptDate(dateIMatch?.[1]) ?? null;
 
-  // Mass (G / F.1)
-  const maxMassMatch = rawText.match(/(?:F\.?\s*[12]|разреш[её]нная\s*max\s*масса)\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
-  const massMatch = rawText.match(/(?:^|\s)(?:G|масса\s*без\s*нагрузки)\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
-  const seatsMatch = rawText.match(/(?:S\.?\s*1|кол(?:ичество|\.)\s*мест)\s*[:.-]?\s*(\d{1,2})\b/i);
+  // Mass (G / F.1) & seats (S.1), allowing Latin/Cyrillic homoglyphs like "Macca"
+  const maxMassMatch = rawText.match(/(?:F\.?\s*[12](?:\s*[мm][аa][сc][сc][аa](?:\s*(?:max|макс\.?))?)?|разреш[её]нная\s*(?:max|макс\.?)\s*[мm][аa][сc][сc][аa])\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
+  const massMatch = rawText.match(/(?:^|\s)(?:G(?:\s+[мm][аa][сc][сc][аa](?:\s+без\s+нагрузки)?)?|[мm][аa][сc][сc][аa]\s+без\s+нагрузки)\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
+  const seatsMatch = rawText.match(/(?:[S5]\.?\s*1(?:\s*мест)?|кол(?:ичество|\.)\s*мест|\bмест)\s*[:.-]?\s*(\d{1,2})\b/i);
 
   const engineParts: string[] = [];
   if (engineDisplacementCc) {

@@ -107,9 +107,18 @@ for (const modification of modifications) {
         && year === 2014
         && Boolean(engine?.name.includes("MR20DD"))
         && transmission?.type === "CVT";
-      if (shouldMatchNissanManual && excerpts.length !== 2) {
-        errors.push(modification.id + ": exact Nissan positive case expected 2 excerpts, got " + excerpts.length + " for " + market + "/" + year);
-      } else if (!shouldMatchNissanManual && excerpts.length > 0) {
+      const shouldMatchMazdaKeManual = brand.name === "Mazda"
+        && model.name === "CX-5"
+        && /^KE\b/i.test(generation.name)
+        && market === "US"
+        && year === 2016
+        && Boolean(engine?.name.includes("2.0L SkyActiv-G"))
+        && transmission?.type === "Автомат";
+      if (shouldMatchNissanManual && excerpts.length !== 5) {
+        errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchMazdaKeManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Mazda KE positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (!shouldMatchNissanManual && !shouldMatchMazdaKeManual && excerpts.length > 0) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
       }
     }
@@ -120,13 +129,44 @@ const exactNissan = getVehicleRecommendations({
   make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014,
   engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 2 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
-if (exactNissan.length !== 2) errors.push("Exact Nissan positive control expected 2 excerpts, got " + exactNissan.length);
+const exactMazdaKe = getVehicleRecommendations({
+  make: "Mazda", model: "CX-5", generation: "KE (2011–2017)", market: "US", year: 2016,
+  engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactMazdaKf = getVehicleRecommendations({
+  make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2021,
+  engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactNissanT33 = getVehicleRecommendations({
+  make: "Nissan", model: "X-Trail", generation: "T33 (2021–н.в.)", market: "EU", year: 2023,
+  engine: "1.5 VC-Turbo e-POWER (204 л.с.)", transmission: "Редуктор e-4ORCE",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactHyundaiTucson2022 = getVehicleRecommendations({
+  make: "Hyundai", model: "Tucson", generation: "NX4 (2020–н.в.)", market: "US", year: 2022,
+  engine: "2.5L Smartstream G4KN (190 л.с.)", transmission: "АКПП 8-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactHyundaiTucson2023 = getVehicleRecommendations({
+  make: "Hyundai", model: "Tucson", generation: "NX4 (2020–н.в.)", market: "US", year: 2023,
+  engine: "2.5L Smartstream G4KN (190 л.с.)", transmission: "АКПП 8-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactMazda6 = getVehicleRecommendations({
+  make: "Mazda", model: "6", generation: "GJ / GL (2012–2024)", market: "US", year: 2021,
+  engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 23 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
+if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
+if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
+if (exactNissanT33.length !== 3) errors.push("Exact Nissan T33 positive control expected 3 excerpts, got " + exactNissanT33.length);
+if (exactHyundaiTucson2022.length !== 3) errors.push("Exact Hyundai Tucson 2022 positive control expected 3 excerpts, got " + exactHyundaiTucson2022.length);
+if (exactHyundaiTucson2023.length !== 3) errors.push("Exact Hyundai Tucson 2023 positive control expected 3 excerpts, got " + exactHyundaiTucson2023.length);
+if (exactMazda6.length !== 3) errors.push("Exact Mazda6 positive control expected 3 excerpts, got " + exactMazda6.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
-  reviewedManualExcerptsLoaded: corpusStatus.loaded, exactConfigurationPositiveControl: exactNissan.length,
+  reviewedManualExcerptsLoaded: corpusStatus.loaded,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

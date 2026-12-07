@@ -411,7 +411,7 @@ export const TuningProjectView: React.FC<TuningProjectViewProps> = ({
                                 ? "bg-emerald-600 text-white hover:bg-emerald-500"
                                 : isInProgress
                                 ? "bg-amber-500 text-white hover:bg-amber-600"
-                                : "bg-neutral-900 text-white hover:bg-neutral-800"
+                                : "bg-neutral-900 dark:bg-brand-strong text-white hover:bg-neutral-800 dark:hover:bg-brand"
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />

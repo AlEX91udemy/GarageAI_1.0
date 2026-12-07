@@ -522,7 +522,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-neutral-800">Структура затрат и последние расходы:</span>
                     {selectedKilvoMetric && (
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-neutral-900 text-white flex items-center gap-1.5">
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-neutral-900 dark:bg-brand-strong text-white flex items-center gap-1.5">
                         <span>
                           {selectedKilvoMetric === "cost_per_km" && "Выделено: Полная стоимость 1 км"}
                           {selectedKilvoMetric === "fuel_cost_km" && "Выделено: Топливо на 1 км"}
@@ -580,19 +580,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         key={fuel.id}
                         className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition-all ${
                           isFuelSelected
-                            ? "bg-emerald-100/70 border-emerald-400 ring-1 ring-emerald-500/50"
-                            : "bg-emerald-50/50 border-emerald-100"
+                            ? "bg-brand-soft/70 border-brand-light ring-1 ring-brand/50"
+                            : "bg-neutral-50 border-neutral-100"
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-emerald-950 truncate">
+                          <div className="font-semibold text-neutral-800 truncate">
                             Заправка: {fuel.station || "АЗС"} ({fuel.liters} л)
                           </div>
-                          <div className="text-[10px] text-emerald-700 font-mono">
+                          <div className="text-[10px] text-neutral-400 font-mono tabular-nums">
                             {fuel.date} • {fuel.fuelType}
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-emerald-900 shrink-0 ml-2">
+                        <div className="font-mono tabular-nums font-bold text-neutral-900 shrink-0 ml-2">
                           {fuel.totalCost.toLocaleString("ru-RU")} ₽
                         </div>
                       </div>
@@ -612,17 +612,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
         } gap-4 items-stretch`}
       >
         {/* Column 1: OEM Maintenance Checklist */}
-        <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 hover:border-emerald-200 shadow-sm transition-all duration-200 flex flex-col justify-between h-full">
+        <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 hover:border-neutral-300 shadow-sm transition-all duration-200 flex flex-col justify-between h-full">
           <div className="flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsOemCollapsed((prev) => !prev)}
-                  className="w-8 h-8 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center transition shrink-0 cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                  className="w-8 h-8 rounded-xl bg-neutral-100 dark:bg-[#1e293b] hover:bg-neutral-200 dark:hover:bg-[#243044] text-slate-600 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center transition shrink-0 cursor-pointer shadow-xs hover:scale-105 active:scale-95"
                   title={isOemCollapsed ? "Развернуть регламент" : "Скрыть список (оставить оглавление)"}
                 >
-                  <Calendar className="w-4 h-4 text-emerald-600" />
+                  <Calendar className="w-4 h-4" />
                 </button>
                 <div>
                   <h4 className="text-sm font-bold text-neutral-900">
@@ -636,7 +636,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={onOpenOemSchedule}
-                  className="text-xs text-emerald-600 font-semibold hover:underline cursor-pointer"
+                  className="text-xs text-brand-strong font-semibold hover:underline cursor-pointer"
                 >
                   Весь план
                 </button>
@@ -721,7 +721,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </span>
               <button
                 onClick={onOpenOemSchedule}
-                className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 cursor-pointer"
+                className="text-xs font-semibold text-brand-strong hover:text-brand-hover cursor-pointer"
               >
                 Настроить регламент →
               </button>
@@ -731,17 +731,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* Column 2: To-Fix Priority Board & Garage Inventory */}
         {showGarageBoard && (
-        <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 hover:border-blue-200 shadow-sm transition-all duration-200 flex flex-col justify-between h-full">
+        <div className="bg-white rounded-3xl p-5 border border-neutral-200/80 hover:border-neutral-300 shadow-sm transition-all duration-200 flex flex-col justify-between h-full">
           <div className="flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsToFixCollapsed((prev) => !prev)}
-                  className="w-8 h-8 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition shrink-0 cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                  className="w-8 h-8 rounded-xl bg-neutral-100 dark:bg-[#1e293b] hover:bg-neutral-200 dark:hover:bg-[#243044] text-slate-600 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044] flex items-center justify-center transition shrink-0 cursor-pointer shadow-xs hover:scale-105 active:scale-95"
                   title={isToFixCollapsed ? "Развернуть задачи и склад" : "Скрыть список (оставить оглавление)"}
                 >
-                  <Layers className="w-4 h-4 text-blue-600" />
+                  <Layers className="w-4 h-4" />
                 </button>
                 <div>
                   <h4 className="text-sm font-bold text-neutral-900">
@@ -755,7 +755,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={onOpenInventoryToFix}
-                  className="text-xs text-blue-600 font-semibold hover:underline cursor-pointer"
+                  className="text-xs text-brand-strong font-semibold hover:underline cursor-pointer"
                 >
                   В гараж
                 </button>
@@ -776,16 +776,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   pendingTasks.slice(0, 3).map((task) => (
                     <div
                       key={task.id}
-                      className="p-2.5 rounded-2xl bg-blue-50/40 border border-blue-200/80 hover:border-blue-300 transition-all flex flex-col gap-1.5"
+                      className="p-2.5 rounded-2xl bg-neutral-50/80 border border-neutral-200/80 hover:border-neutral-300 transition-all flex flex-col gap-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full shrink-0 bg-blue-500" />
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${task.priority === "high" ? "bg-brand-strong" : task.priority === "medium" ? "bg-amber-500" : "bg-slate-400"}`} />
                             <span className="text-xs font-semibold text-neutral-900 truncate">
                               {task.title}
                             </span>
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-mono shrink-0">
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-neutral-200/80 text-neutral-700 shrink-0">
                               To-Fix
                             </span>
                           </div>
@@ -797,15 +797,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </div>
 
                         {task.estimatedCost && (
-                          <span className="text-xs font-bold text-neutral-900 font-mono shrink-0">
+                          <span className="text-xs font-bold text-neutral-900 font-mono tabular-nums shrink-0">
                             ~{task.estimatedCost.toLocaleString("ru-RU")} ₽
                           </span>
                         )}
                       </div>
 
                       {/* Work Hint Callout */}
-                      <div className="pt-1.5 border-t border-blue-200/50 flex items-start gap-1.5 text-[11px] text-blue-950 bg-blue-100/60 rounded-xl px-2 py-1.5">
-                        <Lightbulb className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <div className="pt-1.5 border-t border-neutral-200/60 flex items-start gap-1.5 text-[11px] text-neutral-700 bg-neutral-100/70 rounded-xl px-2 py-1.5">
+                        <Lightbulb className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                         <span className="line-clamp-2 leading-tight">
                           {task.workHint || getWorkHint(task.title, task.category)}
                         </span>
@@ -813,7 +813,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 rounded-2xl bg-blue-50/20 border border-blue-100 text-center text-xs text-blue-600 flex-1 flex items-center justify-center">
+                  <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 text-center text-xs text-neutral-500 flex-1 flex items-center justify-center">
                     Все задачи To-Fix выполнены!
                   </div>
                 )}
@@ -828,7 +828,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </span>
               <button
                 onClick={onOpenInventoryToFix}
-                className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                className="text-xs font-semibold text-brand-strong hover:text-brand-hover cursor-pointer"
               >
                 Склад и задачи →
               </button>
