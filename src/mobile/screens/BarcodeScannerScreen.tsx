@@ -734,7 +734,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold text-brand-strong dark:text-brand-on-dark uppercase tracking-wider font-mono">
+                    <span className="text-[10px] font-bold text-brand-strong dark:text-brand-on-dark uppercase tracking-wider">
                       {scannedResult.partInfo.brand}
                     </span>
                     <h4 className="text-sm font-black text-neutral-900 dark:text-white leading-snug">

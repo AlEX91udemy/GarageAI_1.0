@@ -167,12 +167,12 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div>
                     <span
-                      className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block mb-1 ${
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full inline-block mb-1 ${
                         isCritical
-                          ? "bg-brand-soft-strong text-brand-hover border border-brand-border/70"
+                          ? "bg-brand-soft-strong dark:bg-brand/20 text-brand-hover dark:text-brand-on-dark border border-brand-border/70 dark:border-brand/30"
                           : isDueSoon
-                          ? "bg-amber-100 text-amber-800 border border-amber-300/70"
-                          : "bg-neutral-100 text-neutral-700 border border-neutral-200/80"
+                          ? "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30"
+                          : "bg-neutral-100 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border border-neutral-200/80 dark:border-[#243044]"
                       }`}
                     >
                       {isCritical ? "CRITICAL • СРОЧНО" : isDueSoon ? "DUE SOON • СКОРО" : "SCHEDULED"}
@@ -257,7 +257,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
 
                 <div className="flex items-start justify-between gap-2 mb-1.5">
                   <div>
-                    <span className="text-[10px] font-mono text-brand-strong font-bold uppercase tracking-wider">
+                    <span className="text-[10px] text-brand-strong dark:text-brand-on-dark font-bold uppercase tracking-wider">
                       {record.category}
                     </span>
                     <h3 className="text-sm font-bold text-neutral-900 leading-tight">
@@ -284,7 +284,7 @@ export const ServiceScreen: React.FC<ServiceScreenProps> = ({
                     {record.parts.map((p) => (
                       <span
                         key={p.id}
-                        className="text-[10px] px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-700 border border-neutral-200 font-mono"
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044] font-medium"
                       >
                         {p.brand} {p.name}
                       </span>

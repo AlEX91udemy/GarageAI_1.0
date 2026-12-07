@@ -64,7 +64,7 @@ export const ProblemDetailScreen: React.FC<ProblemDetailScreenProps> = ({
             <AlertTriangle
               className={`w-5 h-5 ${isHigh ? "text-brand-strong" : "text-amber-600"}`}
             />
-            <span className="text-xs font-mono text-neutral-500 uppercase">
+            <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider">
               {task.category}
             </span>
           </div>

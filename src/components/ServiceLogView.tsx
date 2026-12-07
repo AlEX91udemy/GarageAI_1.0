@@ -122,7 +122,7 @@ export const ServiceLogView: React.FC<ServiceLogViewProps> = ({
           </button>
           <button
             onClick={onScanReceipt}
-            className="flex-1 sm:flex-initial px-3.5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-2xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+            className="flex-1 sm:flex-initial px-3.5 py-2.5 bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold rounded-2xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm border border-transparent dark:border-[#243044]"
           >
             <Camera className="w-4 h-4 text-brand-on-dark" />
             <span>Чек / OCR</span>
@@ -157,7 +157,7 @@ export const ServiceLogView: React.FC<ServiceLogViewProps> = ({
             onClick={() => setSelectedCategory("all")}
             className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
               selectedCategory === "all"
-                ? "bg-neutral-900 text-white"
+                ? "bg-neutral-900 dark:bg-brand-strong text-white"
                 : "bg-neutral-100 hover:bg-neutral-200 text-neutral-600"
             }`}
           >
@@ -324,7 +324,7 @@ export const ServiceLogView: React.FC<ServiceLogViewProps> = ({
                           onClick={() =>
                             setExpandedRecordId(isExpanded ? null : record.id)
                           }
-                          className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0"
+                          className="px-3.5 py-2 bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0 border border-transparent dark:border-[#243044]"
                         >
                           <span>{isExpanded ? "Свернуть" : "Детали"}</span>
                           {isExpanded ? (
@@ -424,7 +424,7 @@ export const ServiceLogView: React.FC<ServiceLogViewProps> = ({
                                 e.stopPropagation();
                                 setSelectedReceiptUrl(record.receiptImages![0]);
                               }}
-                              className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer border border-transparent dark:border-[#243044]"
                             >
                               <FileImage className="w-3.5 h-3.5 text-brand-on-dark" />
                               <span>Посмотреть чек</span>
@@ -527,7 +527,7 @@ export const ServiceLogView: React.FC<ServiceLogViewProps> = ({
             <div className="text-center">
               <button
                 onClick={() => setSelectedReceiptUrl(null)}
-                className="w-full py-2.5 bg-neutral-900 text-white text-xs font-bold rounded-xl cursor-pointer"
+                className="w-full py-2.5 bg-neutral-900 dark:bg-brand-strong hover:bg-neutral-800 dark:hover:bg-brand text-white text-xs font-bold rounded-xl cursor-pointer transition"
               >
                 Понятно
               </button>

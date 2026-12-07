@@ -303,11 +303,11 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
             )}
             {uploadedManuals.length > 0 && (
               <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 min-w-0">
                   {uploadedManuals.slice(0, 3).map((m) => {
                     const isOpen = inspectedManualId === m.id;
                     return (
-                      <span key={m.id} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] text-neutral-700 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-300">
+                      <span key={m.id} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[10px] text-neutral-700 dark:border-[#243044] dark:bg-[#17202e] dark:text-slate-300">
                         <FileText className="h-3 w-3 text-brand-strong shrink-0" />
                         <button
                           type="button"
@@ -319,12 +319,12 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                               void handleLoadManualChunks(m.id, "");
                             }
                           }}
-                          className="max-w-[160px] truncate font-medium hover:text-brand-strong cursor-pointer text-left"
+                          className="min-w-0 max-w-[140px] sm:max-w-[180px] truncate font-medium hover:text-brand-strong cursor-pointer text-left"
                           title="Показать проиндексированные фрагменты"
                         >
                           {m.title}
                         </button>
-                        <span className="text-neutral-400">({m.pageCount} стр.)</span>
+                        <span className="text-neutral-400 shrink-0">({m.pageCount} стр.)</span>
                         <button
                           type="button"
                           onClick={() => void handleDeleteManual(m.id)}
@@ -442,12 +442,12 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                 {aiManualState.data.manuals.length > 0 && (
                   <div className="space-y-1.5 text-[11px] text-neutral-500 dark:text-slate-400">
                     <div>Открытые мануалы (Internet Archive):</div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 min-w-0">
                       {aiManualState.data.manuals.map((m) => (
-                        <span key={m.identifier} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 dark:border-[#243044] dark:bg-[#17202e]">
-                          <a href={m.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand-strong underline underline-offset-2">
-                            {m.title}
-                            <ExternalLink className="h-3 w-3" />
+                        <span key={m.identifier} className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 dark:border-[#243044] dark:bg-[#17202e]">
+                          <a href={m.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full min-w-0 items-center gap-1 font-semibold text-brand-strong underline underline-offset-2 break-words [overflow-wrap:anywhere]">
+                            <span className="min-w-0 break-words">{m.title}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
                           <button
                             type="button"
@@ -490,23 +490,23 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
       {hasVehicle && !state.loading && !state.error && state.data && state.data.recommendations.length > 0 && (
         <div className="mt-4 space-y-2.5">
           {state.data.recommendations.slice(0, 3).map((item) => (
-            <article key={item.id} className={riskClass[item.risk] + " rounded-2xl border p-3"}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-2">
+            <article key={item.id} className={riskClass[item.risk] + " rounded-2xl border p-3 min-w-0 overflow-hidden"}>
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <div className="flex min-w-0 flex-1 items-start gap-2">
                   {item.risk === "safety" ? <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Wrench className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
-                  <h4 className="text-xs font-bold leading-snug">{item.title}</h4>
+                  <h4 className="text-xs font-bold leading-snug min-w-0 break-words">{item.title}</h4>
                 </div>
                 <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide">{riskLabel[item.risk]}</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed opacity-90">{item.text}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] opacity-75">
-                <span>{item.evidenceType === "vehicle_document_excerpt" ? "По выдержке руководства" : item.evidenceType === "model_series_guidance" ? "По модельной серии" : item.evidenceType === "make_guidance" ? "По марке" : "Общая рекомендация"}</span>
-                <span>{confidenceLabel[item.confidence]}</span>
-                <span>{item.applicability}</span>
-                {item.citation && <span>{item.citation.documentName} · {item.citation.locator} · SHA-256 {item.citation.documentHash.slice(0, 12)}…</span>}
+              <p className="mt-2 text-xs leading-relaxed opacity-90 break-words">{item.text}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] opacity-75 min-w-0">
+                <span className="min-w-0 break-words">{item.evidenceType === "vehicle_document_excerpt" ? "По выдержке руководства" : item.evidenceType === "model_series_guidance" ? "По модельной серии" : item.evidenceType === "make_guidance" ? "По марке" : "Общая рекомендация"}</span>
+                <span className="min-w-0 break-words">{confidenceLabel[item.confidence]}</span>
+                <span className="min-w-0 break-words">{item.applicability}</span>
+                {item.citation && <span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{item.citation.documentName} · {item.citation.locator} · SHA-256 <span className="font-mono">{item.citation.documentHash.slice(0, 12)}</span>…</span>}
                 {item.sources.slice(0, 2).map((source) => (
-                  <a key={source.id} href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-2 hover:no-underline">
-                    {source.publisher}<ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  <a key={source.id} href={source.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full min-w-0 items-center gap-1 font-semibold underline underline-offset-2 hover:no-underline break-words [overflow-wrap:anywhere]">
+                    <span className="min-w-0 break-words">{source.publisher}</span><ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </a>
                 ))}
               </div>

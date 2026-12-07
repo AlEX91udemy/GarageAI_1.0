@@ -162,7 +162,7 @@ const ModernSelect: React.FC<ModernSelectProps> = ({ id, value, options, placeho
       </button>
       <input tabIndex={-1} aria-hidden="true" value={value} onChange={() => undefined} required={required} className="sr-only" />
       {open && (
-        <div role="listbox" aria-labelledby={id} className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10">
+        <div role="listbox" aria-labelledby={id} className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-neutral-200 dark:border-[#243044] bg-white dark:bg-[#17202e] p-1.5 shadow-xl shadow-neutral-900/10">
           {options.map((option) => (
             <button
               key={option}
@@ -170,7 +170,7 @@ const ModernSelect: React.FC<ModernSelectProps> = ({ id, value, options, placeho
               role="option"
               aria-selected={value === option}
               onClick={() => { onChange(option); setOpen(false); }}
-              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${value === option ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${value === option ? "bg-neutral-900 dark:bg-brand-strong text-white" : "text-neutral-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-[#1E293B]"}`}
             >
               {option}
             </button>
@@ -645,7 +645,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 }
               }}
               className={`px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                mode === "edit" ? "bg-neutral-900 text-white shadow-sm" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                mode === "edit" ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-sm" : "bg-neutral-100 dark:bg-[#1E293B] text-neutral-600 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-[#243044]"
               }`}
             >
               Редактировать {currentVehicle ? `(${currentVehicle.make} ${currentVehicle.model})` : ""}
@@ -834,7 +834,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   type="button"
                   disabled={nhtsaBusy || vin.trim().length !== 17}
                   onClick={() => void handleNhtsaVinLookup()}
-                  className="shrink-0 px-3 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-bold disabled:opacity-40 flex items-center gap-1 transition cursor-pointer"
+                  className="shrink-0 px-3 py-2 rounded-xl bg-neutral-900 dark:bg-brand-strong hover:bg-neutral-800 dark:hover:bg-brand text-white text-[11px] font-bold disabled:opacity-40 flex items-center gap-1 transition cursor-pointer"
                   title="Расшифровать VIN и проверить отзывные кампании через бесплатную базу NHTSA"
                 >
                   {nhtsaBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -853,18 +853,18 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 </div>
               )}
               {nhtsaResult && (
-                <div className="mt-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-2 text-[10px] text-emerald-900 space-y-1">
+                <div className="mt-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-500/10 p-2 text-[10px] text-emerald-900 dark:text-emerald-200 space-y-1">
                   <div className="font-bold flex items-center justify-between gap-2">
                     <span>
                       NHTSA: {nhtsaResult.decoded.make || "—"} {nhtsaResult.decoded.model || ""} {nhtsaResult.decoded.year || ""}
                       {nhtsaResult.decoded.plantCountry ? ` (${nhtsaResult.decoded.plantCountry})` : ""}
                     </span>
-                    <span className={nhtsaResult.recallsCount > 0 ? "text-amber-700 font-extrabold" : "text-emerald-700"}>
+                    <span className={nhtsaResult.recallsCount > 0 ? "text-amber-700 dark:text-amber-300 font-extrabold" : "text-emerald-700 dark:text-emerald-300"}>
                       Отзывных: {nhtsaResult.recallsCount}
                     </span>
                   </div>
                   {nhtsaResult.recalls.slice(0, 2).map((recall) => (
-                    <div key={recall.campaignNumber} className="text-[10px] text-amber-900 bg-amber-100/70 rounded-lg px-2 py-1">
+                    <div key={recall.campaignNumber} className="text-[10px] text-amber-900 dark:text-amber-200 bg-amber-100/70 dark:bg-amber-500/15 rounded-lg px-2 py-1">
                       <strong>{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
                     </div>
                   ))}
@@ -996,8 +996,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 onClick={() => setDrivingConditions("normal")}
                 className={`px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                   drivingConditions === "normal"
-                    ? "bg-neutral-900 text-white border-neutral-900"
-                    : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong"
+                    : "bg-neutral-50 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border-neutral-200 dark:border-[#243044] hover:bg-neutral-100 dark:hover:bg-[#243044]"
                 }`}
               >
                 Обычные
@@ -1009,7 +1009,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 className={`px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                   drivingConditions === "severe"
                     ? "bg-brand-strong text-white border-brand-strong"
-                    : "bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    : "bg-neutral-50 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border-neutral-200 dark:border-[#243044] hover:bg-neutral-100 dark:hover:bg-[#243044]"
                 }`}
               >
                 Тяжёлые (пробки, зима)

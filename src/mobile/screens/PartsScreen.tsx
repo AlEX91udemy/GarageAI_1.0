@@ -44,22 +44,22 @@ export const PartsScreen: React.FC<PartsScreenProps> = ({
       case "in_stock":
         return {
           label: "В наличии",
-          color: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          color: "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30",
         };
       case "ordered":
         return {
           label: "Заказано",
-          color: "bg-blue-50 text-blue-700 border-blue-200",
+          color: "bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30",
         };
       case "installed":
         return {
           label: "Установлено",
-          color: "bg-neutral-100 text-neutral-600 border-neutral-200",
+          color: "bg-neutral-100 dark:bg-[#1E293B] text-neutral-600 dark:text-slate-300 border-neutral-200 dark:border-[#243044]",
         };
       default:
         return {
           label: status,
-          color: "bg-neutral-100 text-neutral-600 border-neutral-200",
+          color: "bg-neutral-100 dark:bg-[#1E293B] text-neutral-600 dark:text-slate-300 border-neutral-200 dark:border-[#243044]",
         };
     }
   };
@@ -67,7 +67,7 @@ export const PartsScreen: React.FC<PartsScreenProps> = ({
   return (
     <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 flex items-center justify-between bg-white/90 backdrop-blur-md border-b border-neutral-200/80 sticky top-0 z-20 shadow-xs">
+      <div className="px-4 pt-4 pb-3 flex items-center justify-between bg-white/90 dark:bg-[#17202e]/95 backdrop-blur-md border-b border-neutral-200/80 dark:border-[#243044] sticky top-0 z-20 shadow-xs">
         <div>
           <h2 className="text-xl font-black text-neutral-900 tracking-tight">
             Склад запчастей
@@ -123,8 +123,8 @@ export const PartsScreen: React.FC<PartsScreenProps> = ({
               onClick={() => setFilterStatus(f.id)}
               className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                 filterStatus === f.id
-                  ? "bg-neutral-900 text-white shadow-xs font-bold"
-                  : "bg-white text-neutral-600 border border-neutral-200 hover:bg-neutral-50"
+                  ? "bg-brand-strong text-white shadow-xs font-bold"
+                  : "bg-white dark:bg-[#17202e] text-neutral-600 dark:text-slate-300 border border-neutral-200 dark:border-[#243044] hover:bg-neutral-50 dark:hover:bg-[#1E293B]"
               }`}
             >
               {f.label}
@@ -153,11 +153,11 @@ export const PartsScreen: React.FC<PartsScreenProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${badge.color}`}
+                        className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${badge.color}`}
                       >
                         {badge.label}
                       </span>
-                      <span className="text-[10px] text-neutral-500 font-mono">
+                      <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-medium">
                         {part.brand}
                       </span>
                     </div>

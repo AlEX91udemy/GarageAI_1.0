@@ -498,7 +498,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                 onClick={() => onChangeYear?.(matchedGen.defaultYear)}
                 className={`px-2 py-0.5 rounded-lg border text-[10px] transition cursor-pointer ${
                   year === matchedGen.defaultYear
-                    ? "bg-neutral-900 text-white border-neutral-900 font-bold"
+                    ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong font-bold"
                     : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
                 }`}
                 title={`Установить рекомендованный год (${matchedGen.yearLabel})`}
@@ -516,7 +516,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                   onClick={() => onChangeEngine?.(eng)}
                   className={`px-2 py-0.5 rounded-lg border text-[10px] transition cursor-pointer ${
                     engine === eng
-                      ? "bg-neutral-900 text-white border-neutral-900 font-bold"
+                      ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong font-bold"
                       : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
                   }`}
                   title="Подставить данный двигатель"
@@ -534,7 +534,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                   onClick={() => onChangeTransmission?.(tr)}
                   className={`px-2 py-0.5 rounded-lg border text-[10px] transition cursor-pointer ${
                     transmission === tr
-                      ? "bg-neutral-900 text-white border-neutral-900 font-bold"
+                      ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong font-bold"
                       : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
                   }`}
                   title="Подставить данную трансмиссию"
@@ -552,7 +552,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                   onClick={() => onChangeDriveType?.(dt)}
                   className={`px-2 py-0.5 rounded-lg border text-[10px] transition cursor-pointer ${
                     driveType === dt
-                      ? "bg-neutral-900 text-white border-neutral-900 font-bold"
+                      ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong font-bold"
                       : "bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400"
                   }`}
                   title="Подставить данный привод"
