@@ -107,8 +107,8 @@ for (const modification of modifications) {
         && year === 2014
         && Boolean(engine?.name.includes("MR20DD"))
         && transmission?.type === "CVT";
-      if (shouldMatchNissanManual && excerpts.length !== 2) {
-        errors.push(modification.id + ": exact Nissan positive case expected 2 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      if (shouldMatchNissanManual && excerpts.length !== 5) {
+        errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (!shouldMatchNissanManual && excerpts.length > 0) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
       }
@@ -120,8 +120,8 @@ const exactNissan = getVehicleRecommendations({
   make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014,
   engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 2 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
-if (exactNissan.length !== 2) errors.push("Exact Nissan positive control expected 2 excerpts, got " + exactNissan.length);
+if (corpusStatus.loaded !== 5 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",

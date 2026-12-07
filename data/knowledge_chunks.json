@@ -52,5 +52,86 @@
       "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
       "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
     }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-engine-oil-spec",
+    "text": "Для двигателя MR20DD (Nissan X-Trail T32-A, рынок Таиланд) заправочный объём моторного масла составляет 3.8 л с заменой масляного фильтра и 3.6 л без замены фильтра. Допуски по руководству: API SL, SM или SN; ILSAC GF-3, GF-4 или GF-5; для Таиланда предпочтительна вязкость SAE 0W-20.",
+    "metadata": {
+      "heading": "Моторное масло и объём заправки MR20DD",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-2 & 9-4 (PDF pages 378, 381)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-coolant-spec",
+    "text": "Для двигателя MR20DD с вариатором (CVT) объём системы охлаждения с расширительным бачком составляет 8.7 л (бачок 0.85 л). Завод предписывает использовать только оригинальный антифриз Genuine NISSAN Engine Coolant (blue) или эквивалент по качеству; применение герметиков и неподходящих составов запрещено.",
+    "metadata": {
+      "heading": "Антифриз и объём системы охлаждения MR20DD",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "cooling",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-2 (PDF page 378)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-spark-plugs-brake-fluid",
+    "text": "Для двигателя MR20DD (1 997 см³, цепной привод ГРМ) заводские свечи зажигания — DILKAR7D11H с зазором 1.1 мм, обороты холостого хода для CVT — 650±50 об/мин. Для тормозной системы (Таиланд) применяется Genuine NISSAN Brake Fluid или эквивалент DOT3.",
+    "metadata": {
+      "heading": "Свечи зажигания MR20DD и тормозная жидкость",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "ignition",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-3 & 9-6 (PDF pages 379, 382)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
   }
 ]

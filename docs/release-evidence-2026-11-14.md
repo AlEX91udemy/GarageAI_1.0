@@ -1,4 +1,19 @@
-# Release evidence: 2026-11-14 (updated 2026-11-20)
+# Release evidence: 2026-11-14 (updated 2026-12-07)
+
+## Cloud Run canary rollout & migration 004 — 2026-12-07
+
+- Merged PR #55 (`codex/docs-sync-verification-counts` at `f59d281324266e4174b754398f0f678e56576c76`) into `main` at source commit `dff9f5c2b322589389d0c894c47b39bc588df510` after GitHub Actions run `47760558686` passed all three checks (`Secret scanning`, `Python dependency security audit`, `Node.js tests, typecheck and build`). Note: external follow-up updates to docs/scripts/corpus after `dff9f5c` distinguish the workspace commit from the deployed `dff9f5c` container source SHA.
+- Built web container image from a clean detached worktree at `dff9f5c2b322589389d0c894c47b39bc588df510` via Cloud Build `db765c52-563a-46e5-8fd6-97cce24a82eb` (which reported legacy log bucket `LOGGING_FAILURE` after push). Artifact Registry confirmed pushed digest `sha256:d9d0f4e2c304074a406f6eb3043b5d0f63de9c98790a75246ce252b75024a5e0` (`europe-west1-docker.pkg.dev/garage-ai-512223/garageai/garageai-web:dff9f5c`), and the temporary worktree was removed.
+- Captured pre-migration Cloud SQL backup (`pre-004-dff9f5c`) on `garageai-postgres`.
+- Controlled Cloud Run Jobs with runtime identity `garageai-web-runtime@garage-ai-512223.iam.gserviceaccount.com` and `/cloudsql/garage-ai-512223:europe-west1:garageai-postgres`:
+  - Baseline preflight `garageai-db-check-dff9f5c-9qh7f`: `schemaVersion=3`, `manualRagMigrationApplied=False`, `users=21`, `garages=21`, `activeSessions=0`.
+  - Controlled migration attempt `garageai-migrate-004-dff9f5c-gvvb5` via `scripts/migrate-postgres.ts` failed with `ERR_MODULE_NOT_FOUND` (`/app/server/postgresPersistence` is omitted from the slim runtime image; fixed subsequently via standalone `scripts/migrate-postgres.mjs` forwarding `DATABASE_HOST`).
+  - Controlled migration `garageai-apply-004-dff9f5c-4zxj8` applied `db/migrations/004_vehicle_manuals_rag.sql` cleanly (`status=migration-004-applied`, exit code `0`).
+  - Post-migration preflight `garageai-db-post004-dff9f5c-b88f9`: `schemaVersion=4`, `manualRagMigrationApplied=True`, `users=21`, `garages=21`, `activeSessions=0`.
+  - Cleanup: all four temporary Cloud Run Jobs were deleted immediately after evidence capture (`gcloud run jobs list --region=europe-west1` returned empty).
+- Deployed Cloud Run revision `garageai-web-canary-dff9f5c` (`--no-traffic`, tag `release-dff9f5c`) preserving `DATABASE_AUTO_MIGRATE=false`, `GARAGE_POSTGRES_READY=true`, `GOOGLE_CLOUD_LOCATION=europe-west1`, `GEMINI_MODEL=gemini-3.8-flash`, and empty paid-agent allowlist. Zero-traffic probes returned HTTP 200 on `/api/health`, HTTP 401 on anonymous `/api/data` and `/api/manuals`, with 0 `ERROR`-level logs.
+- Routed 100% of `garageai-web-canary` traffic to `release-dff9f5c`, retaining `garageai-web-canary-receipt-e8dd97e` (`receipt-e8dd97e`) at 0% for rollback. Post-cutover probes returned HTTP 200 on `https://garageai.site/api/health`, `https://garageai-1-0.sambur91.workers.dev/api/health`, and `https://garageai-web-canary-l7qqdpqo6a-ew.a.run.app/api/health`, and HTTP 401 on anonymous `/api/data` and `/api/manuals`.
+- Worker `garageai-1-0` published version `bfe164a3-44a0-4c30-8655-3904fdd00b01` with `React.lazy` mobile bundle split (`MobileApp` `437.95 kB` -> `93.67 kB`), passing 53 Vitest files / 277 tests, TypeScript check, env contract check, and mobile browser smoke. Live email-code login on `garageai.site`, 48-hour post-rollout observation, OCR 30+ document ground-truth set, and physical device smoke remain pending owner gates.
 
 ## Email and receipt scanner hotfix — 2026-11-20
 
