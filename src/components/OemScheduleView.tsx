@@ -475,7 +475,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
               </button>
             )}
 
-            <span className="text-xs font-semibold px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm border border-emerald-200/60">
+            <span className="text-xs font-semibold px-3 py-1.5 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-900 dark:text-emerald-200 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm border border-emerald-200/60 dark:border-emerald-500/30">
               {!isScheduleListCollapsed ? (
                 <>
                   <ChevronUp className="w-3.5 h-3.5" />

@@ -496,7 +496,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
       </div>
 
       {/* Fixed Footer */}
-      <div className="flex justify-end p-3.5 sm:px-6 border-t border-neutral-100 shrink-0 bg-neutral-50/80">
+      <div className="flex justify-end p-3.5 sm:px-6 border-t border-neutral-100 dark:border-[#243044] shrink-0 bg-neutral-50/80 dark:bg-[#17202e]">
         <button
           type="button"
           onClick={onClose}

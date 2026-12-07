@@ -261,24 +261,24 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
   };
 
   return (
-    <div className="space-y-3 bg-neutral-50/80 p-3.5 rounded-2xl border border-neutral-200/90 shadow-xs">
+    <div className="space-y-3 bg-neutral-50/80 dark:bg-[#1E293B] p-3.5 rounded-2xl border border-neutral-200/90 dark:border-[#243044] shadow-xs">
       {/* Cascade Link Visual Breadcrumb */}
-      <div className="flex items-center justify-between border-b border-neutral-200/60 pb-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-700">
-          <LinkIcon className="w-3.5 h-3.5 text-brand-strong" />
+      <div className="flex items-center justify-between border-b border-neutral-200/60 dark:border-[#243044] pb-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-700 dark:text-slate-200">
+          <LinkIcon className="w-3.5 h-3.5 text-brand-strong dark:text-brand-on-dark" />
           <span>Каталог автомобиля: Марка ➔ Модель ➔ Поколение</span>
         </div>
         {matchedGen && (
-          <span className="text-[10px] bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
-            <AlertTriangle className="w-3 h-3 text-amber-700" />
+          <span className="text-[10px] bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 px-2 py-0.5 rounded-full font-semibold flex items-center gap-1">
+            <AlertTriangle className="w-3 h-3 text-amber-700 dark:text-amber-300" />
             Справочный вариант — нужна сверка
           </span>
         )}
       </div>
 
       {matchedGen && (
-        <div role="status" className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+        <div role="status" className="flex gap-2 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-950 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <span>
             Данные справочника служат ориентиром. Перед заказом запчастей или работ подтвердите двигатель, КПП, привод и год выпуска по VIN и официальной документации.
           </span>
@@ -469,9 +469,9 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                   aria-checked={selected}
                   aria-label={bt.label}
                   onClick={() => handleSelectBodyType(bt.type)}
-                  className={`rounded-lg border px-3 py-2 text-center transition ${selected ? "border-neutral-900 ring-2 ring-neutral-200 bg-neutral-100" : "border-neutral-200 bg-white hover:border-neutral-400"}`}
+                  className={`rounded-lg border px-3 py-2 text-center transition ${selected ? "border-neutral-900 dark:border-brand-strong ring-2 ring-neutral-200 dark:ring-brand/30 bg-neutral-100 dark:bg-brand-strong/20" : "border-neutral-200 dark:border-[#243044] bg-white dark:bg-[#17202e] hover:border-neutral-400 dark:hover:border-slate-500"}`}
                 >
-                  <span className={`block text-[10px] font-semibold truncate text-center ${selected ? "text-neutral-900" : "text-neutral-700"}`}>{bt.label}</span>
+                  <span className={`block text-[10px] font-semibold truncate text-center ${selected ? "text-neutral-900 dark:text-white" : "text-neutral-700 dark:text-slate-300"}`}>{bt.label}</span>
                 </button>
               );
             })}

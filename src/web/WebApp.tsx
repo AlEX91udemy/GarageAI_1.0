@@ -658,7 +658,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
         <main className="min-w-0 w-full flex-1 overflow-y-auto">
           <div className="box-border w-full max-w-[1600px] mx-auto px-6 py-6">
             <div className="mb-5 flex items-center justify-between gap-4">
-              <h1 className="text-xl font-black tracking-tight">
+              <h1 className={`text-xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
                 {VIEW_TITLES[activeView]}
               </h1>
             </div>
