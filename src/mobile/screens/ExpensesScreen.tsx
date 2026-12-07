@@ -9,10 +9,14 @@ import {
   Wrench,
   Droplet,
   Trash2,
+  Copy,
+  Check,
+  Sparkles,
 } from "lucide-react";
 import { Vehicle, ServiceRecord, FuelRecord, GaragePart } from "../../types";
 import { formatGarageCurrency } from "../currency";
 import { formatDistance, formatVolume, formatConsumption, distanceUnitLabel, volumeUnitLabel } from "../units";
+import { buildOwnershipSummary } from "../../utils/ownershipSummaryCard";
 
 const EXPENSE_COLORS = ["#EF3038", "#f59e0b", "#3b82f6"];
 
@@ -51,9 +55,17 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   const [activeTab, setActiveTab] = useState<"summary" | "fuel_log">("summary");
   const [chartMode, setChartMode] = useState<"pie" | "bar">("pie");
   const [selectedMetric, setSelectedMetric] = useState<"cost_per_km" | "fuel_cost_km" | "service_total" | "fuel_total" | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [swipedRecordId, setSwipedRecordId] = useState<string | null>(null);
+  const [copiedOwnership, setCopiedOwnership] = useState(false);
   const swipeStartX = React.useRef<number | null>(null);
+
+  const ownershipSummary = buildOwnershipSummary({
+    vehicle,
+    serviceRecords,
+    fuelRecords,
+    garageParts,
+    currencyFormatter: formatGarageCurrency,
+  });
 
   const vehicleFuel = fuelRecords.filter((f) => f.vehicleId === vehicle.id);
   const vehicleServices = serviceRecords.filter((s) => s.vehicleId === vehicle.id);
@@ -125,7 +137,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
       percent: grandTotal ? Math.round((serviceTotal / grandTotal) * 100) : 0,
     },
     {
-      name: "Запчасти со склада",
+      name: "Запчасти",
       cost: partsTotal,
       color: "bg-blue-500",
       textColor: "text-blue-600",
@@ -134,7 +146,6 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   ];
   const nonEmptyCategories = categories.filter((cat) => cat.cost > 0);
   const isCategoryActive = (name: string) => {
-    if (activeCategory) return activeCategory === name;
     if (selectedMetric === "fuel_cost_km" || selectedMetric === "fuel_total") return name === "Топливо";
     if (selectedMetric === "service_total") return name === "Техобслуживание";
     return Boolean(selectedMetric);
@@ -157,13 +168,13 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         </div>
 
         {/* 2 Tabs: Сводка расходов vs Дневник заправок */}
-        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/70 dark:bg-[#1c2637] rounded-2xl border border-neutral-200 dark:border-[#243044]">
+        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/85 dark:bg-[#1c2637] rounded-2xl border border-neutral-300/70 dark:border-[#243044] shadow-inner">
           <button
             onClick={() => setActiveTab("summary")}
             className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === "summary"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <PieChart className="w-3.5 h-3.5" />
@@ -174,8 +185,8 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
             onClick={() => setActiveTab("fuel_log")}
             className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
               activeTab === "fuel_log"
-                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-xs"
-                : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                ? "bg-white dark:bg-[#243044] text-neutral-900 dark:text-white shadow-sm border border-neutral-200/70 dark:border-transparent"
+                : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
             }`}
           >
             <Fuel className="w-3.5 h-3.5" />
@@ -189,17 +200,17 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         {activeTab === "summary" && (
           <div className="space-y-3.5">
             {/* Interactive category chart */}
-            <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 space-y-3 shadow-xs">
+            <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 space-y-3 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-bold text-neutral-700 uppercase tracking-wider">Структура расходов</h3>
-                  <p className="text-[10px] text-neutral-400 mt-0.5">Нажмите категорию или показатель для подсветки</p>
+                  <p className="text-[10px] text-neutral-400 mt-0.5">Нажмите на показатель ниже для подсветки диаграммы</p>
                 </div>
                 <div className="flex items-center bg-neutral-100 p-1 rounded-xl border border-neutral-200">
-                  <button type="button" onClick={() => setChartMode("pie")} className={`p-1.5 rounded-lg transition ${chartMode === "pie" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400"}`} title="Круговая диаграмма">
+                  <button type="button" onClick={() => setChartMode("pie")} className={`p-1.5 rounded-lg transition cursor-pointer ${chartMode === "pie" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400 hover:text-neutral-700"}`} title="Круговая диаграмма">
                     <PieChart className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" onClick={() => setChartMode("bar")} className={`p-1.5 rounded-lg transition ${chartMode === "bar" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400"}`} title="Полосовая диаграмма">
+                  <button type="button" onClick={() => setChartMode("bar")} className={`p-1.5 rounded-lg transition cursor-pointer ${chartMode === "bar" ? "bg-white text-neutral-900 shadow-xs" : "text-neutral-400 hover:text-neutral-700"}`} title="Полосовая диаграмма">
                     <BarChart3 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -212,9 +223,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   { key: "service_total", label: "ТО и ремонт", value: formatGarageCurrency(serviceTotal), icon: <Wrench className="w-3 h-3 text-amber-600" /> },
                   { key: "fuel_total", label: "Расходы на топливо", value: formatGarageCurrency(fuelTotal), icon: <Droplet className="w-3 h-3 text-brand-strong" /> },
                 ].map(({ key, label, value, icon }) => (
-                  <button key={key} type="button" onClick={() => setSelectedMetric((prev) => prev === key ? null : key as typeof selectedMetric)} className={`rounded-2xl border p-2 text-left transition active:scale-95 ${selectedMetric === key ? "bg-brand-soft border-brand-border shadow-sm" : "bg-neutral-50 border-neutral-200 hover:border-neutral-300"}`}>
+                  <button key={key} type="button" onClick={() => setSelectedMetric((prev) => prev === key ? null : key as typeof selectedMetric)} className={`rounded-2xl border p-2 text-left transition-all cursor-pointer active:scale-95 ${selectedMetric === key ? "bg-brand-soft border-brand-border shadow-sm" : "bg-neutral-50 border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300 hover:shadow-xs"}`}>
                     <span className={`flex items-center gap-1.5 text-[10px] font-semibold ${selectedMetric === key ? "text-brand-hover" : "text-neutral-500"}`}>{icon}{label}</span>
-                    <span className="block text-sm font-black font-mono mt-0.5">{value}</span>
+                    <span className="block text-sm font-medium font-mono mt-0.5">{value}</span>
                   </button>
                 ))}
               </div>
@@ -229,7 +240,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                       if (nonEmptyCategories.length === 1) {
                         const cat = nonEmptyCategories[0];
                         const active = isCategoryActive(cat.name);
-                        const dimmed = Boolean(activeCategory || selectedMetric) && !active;
+                        const dimmed = Boolean(selectedMetric) && !active;
                         return (
                           <circle
                             cx="140"
@@ -239,38 +250,96 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                             stroke={EXPENSE_COLORS[0]}
                             strokeWidth={active ? 46 : 40}
                             opacity={dimmed ? 0.25 : 1}
-                            className="cursor-pointer transition-all duration-200"
-                            onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)}
+                            className="transition-all duration-200"
                           />
                         );
                       }
                       return nonEmptyCategories.map((cat, idx) => {
                         const next = angle + (cat.cost / grandTotal) * Math.PI * 2;
                         const active = isCategoryActive(cat.name);
-                        const dimmed = Boolean(activeCategory || selectedMetric) && !active;
+                        const dimmed = Boolean(selectedMetric) && !active;
                         const path = donutArc(angle, next, active ? 108 : 101, active ? 62 : 68);
                         angle = next;
-                        return <path key={cat.name} d={path} fill={EXPENSE_COLORS[idx % EXPENSE_COLORS.length]} opacity={dimmed ? 0.25 : 1} className="cursor-pointer transition-all duration-200" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} />;
+                        return <path key={cat.name} d={path} fill={EXPENSE_COLORS[idx % EXPENSE_COLORS.length]} opacity={dimmed ? 0.25 : 1} className="transition-all duration-200" />;
                       });
                     })()}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
                     <span className="text-[10px] text-neutral-400">Всего</span>
-                    <span className="text-lg font-black font-mono text-neutral-900">{formatGarageCurrency(grandTotal)}</span>
+                    <span className="text-lg font-medium font-mono text-neutral-900">{formatGarageCurrency(grandTotal)}</span>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-2 py-2">
                   {nonEmptyCategories.map((cat, idx) => {
                     const active = isCategoryActive(cat.name);
-                    return <button key={cat.name} type="button" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} className="w-full text-left"><div className="flex items-center justify-between text-[11px] mb-1"><span className="font-semibold text-neutral-700">{cat.name}</span><span className="font-mono font-bold">{cat.percent}%</span></div><div className="h-3 rounded-full bg-neutral-100 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${cat.percent}%`, backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length], opacity: activeCategory || selectedMetric ? (active ? 1 : 0.25) : 1 }} /></div></button>;
+                    return <div key={cat.name} className="w-full text-left"><div className="flex items-center justify-between text-[11px] mb-1"><span className="font-semibold text-neutral-700">{cat.name}</span><span className="font-mono font-medium">{cat.percent}%</span></div><div className="h-3 rounded-full bg-neutral-100 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${cat.percent}%`, backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length], opacity: selectedMetric ? (active ? 1 : 0.25) : 1 }} /></div></div>;
                   })}
                 </div>
               )}
+            </div>
 
-              <div className="space-y-1.5 pt-1">
-                {categories.map((cat, idx) => <button key={cat.name} type="button" onClick={() => setActiveCategory((prev) => prev === cat.name ? null : cat.name)} className={`w-full flex items-center justify-between text-xs py-1.5 rounded-lg px-1 transition ${activeCategory === cat.name ? "bg-neutral-100" : ""}`}><span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: EXPENSE_COLORS[idx % EXPENSE_COLORS.length] }} /><span className="text-neutral-700 font-medium">{cat.name}</span></span><span className="font-mono font-bold text-neutral-900">{formatGarageCurrency(cat.cost)} <span className="text-[10px] text-neutral-400">({cat.percent}%)</span></span></button>)}
+            {/* Viral Ownership Summary Card */}
+            <div
+              id="ownership-summary-card"
+              className="p-4 rounded-3xl bg-gradient-to-br from-white via-[#F8FAFC] to-[#FEF2F2] dark:from-[#0f172a] dark:via-[#17202e] dark:to-[#1e1b24] text-neutral-900 dark:text-white border border-neutral-200/90 dark:border-slate-700/70 shadow-md space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-brand-strong dark:text-amber-400 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3" />
+                    <span>Итоги владения авто</span>
+                  </div>
+                  <h3 className="text-sm font-black mt-0.5 leading-snug text-neutral-900 dark:text-white">
+                    Сколько реально обходится {vehicle.make} {vehicle.model}
+                  </h3>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-strong text-white font-mono text-[10px] font-bold shrink-0 shadow-sm shadow-brand-strong/25">
+                  {ownershipSummary.costPerKm.toFixed(2)} ₽/{distanceUnitLabel()}
+                </span>
               </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">Всего</div>
+                  <div className="text-xs font-black font-mono mt-0.5 text-emerald-600 dark:text-emerald-400">
+                    {formatGarageCurrency(ownershipSummary.grandTotal)}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">За 1 000 км</div>
+                  <div className="text-xs font-black font-mono mt-0.5 text-neutral-900 dark:text-white">
+                    {formatGarageCurrency(ownershipSummary.costPer1000Km)}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white/95 dark:bg-white/5 border border-neutral-200/80 dark:border-white/10 p-2 shadow-2xs">
+                  <div className="text-[10px] text-neutral-500 dark:text-slate-400">Главная статья</div>
+                  <div className="text-[11px] font-bold mt-0.5 text-amber-700 dark:text-amber-300 truncate">
+                    {ownershipSummary.topCategoryLabel}
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-neutral-600 dark:text-slate-300 flex items-center justify-between border-t border-neutral-200/80 dark:border-white/10 pt-2">
+                <span>Окно пробега: {formatDistance(ownershipSummary.trackedMileage)}</span>
+                <span className="font-mono font-medium">
+                  {ownershipSummary.fuelCount} АЗС • {ownershipSummary.serviceCount} СТО
+                </span>
+              </div>
+
+              <button
+                id="copy-ownership-summary-btn"
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(ownershipSummary.shareText);
+                  setCopiedOwnership(true);
+                  setTimeout(() => setCopiedOwnership(false), 3000);
+                }}
+                className="w-full py-2.5 px-3 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md shadow-brand-strong/20 active:scale-98"
+              >
+                {copiedOwnership ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedOwnership ? "Карточка скопирована для соцсетей!" : "Поделиться итогами (TikTok / Telegram)"}</span>
+              </button>
             </div>
 
           </div>
@@ -279,6 +348,19 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
         {/* TAB 2: FUEL LOG */}
         {activeTab === "fuel_log" && (
           <div className="space-y-2.5">
+            {vehicleFuel.length > 0 && onAddFuel && (
+              <div className="flex items-center justify-between px-1 pb-1">
+                <span className="text-xs font-bold text-neutral-600">Все заправки ({vehicleFuel.length})</span>
+                <button
+                  type="button"
+                  onClick={onAddFuel}
+                  className="px-3 py-1.5 rounded-xl bg-brand-strong hover:bg-brand-hover active:bg-brand-border text-white text-xs font-bold flex items-center gap-1.5 transition-all duration-150 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Добавить заправку</span>
+                </button>
+              </div>
+            )}
             {vehicleFuel.length === 0 ? (
               <div className="p-8 text-center bg-white rounded-3xl border border-neutral-200/90 shadow-xs space-y-2">
                 <Fuel className="w-8 h-8 text-neutral-400 mx-auto" />
@@ -299,7 +381,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               vehicleFuel.map((record) => (
                 <div
                   key={record.id}
-                  className="relative overflow-hidden rounded-3xl border border-neutral-200/90 shadow-xs"
+                  className="relative overflow-hidden rounded-3xl border border-neutral-200/90 hover:border-neutral-300 shadow-xs hover:shadow-md transition-all duration-150"
                   onTouchStart={(event) => { swipeStartX.current = event.touches[0]?.clientX ?? null; }}
                   onTouchEnd={(event) => {
                     const startX = swipeStartX.current;
@@ -310,7 +392,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                   }}
                 >
                   {onDeleteFuel && (
-                    <button type="button" aria-label="Удалить запись о заправке" onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }} className="absolute inset-y-0 right-0 w-20 bg-brand-strong text-white flex flex-col items-center justify-center gap-1 text-[10px] font-bold">
+                    <button type="button" aria-label="Удалить запись о заправке" onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }} className="absolute inset-y-0 right-0 w-20 bg-brand-strong hover:bg-brand-hover active:bg-brand-border text-white flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-colors">
                       <Trash2 className="w-4 h-4" />
                       <span>Удалить</span>
                     </button>
@@ -349,9 +431,9 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                           aria-label="Удалить запись о заправке"
                           title="Удалить запись"
                           onClick={() => { onDeleteFuel(record.id); setSwipedRecordId(null); }}
-                          className="w-7 h-7 rounded-lg text-brand-strong hover:bg-brand-soft hover:text-brand-hover flex items-center justify-center transition"
+                          className="w-8 h-8 rounded-xl bg-neutral-100 hover:bg-brand-soft-strong text-neutral-400 hover:text-brand-strong border border-neutral-200 hover:border-brand-border flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-90 shadow-2xs hover:shadow-sm group/del"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5 group-hover/del:scale-110 transition-transform" />
                         </button>
                       )}
                     </div>

@@ -28,6 +28,14 @@ export function hasGeminiConfiguration(env: AiConfigurationEnvironment): boolean
 }
 
 /**
+ * Text AI routes (diagnostics, OEM schedule, manual recommendations, part lookup)
+ * support either Gemini/Vertex AI or OpenRouter.
+ */
+export function hasTextAiConfiguration(env: AiConfigurationEnvironment): boolean {
+  return hasGeminiConfiguration(env) || hasNonEmptyKey(env.OPENROUTER_API_KEY);
+}
+
+/**
  * The application also has OpenRouter-backed OCR endpoints, so this broader
  * predicate must not be used to gate routes that call the Gemini SDK directly.
  */
@@ -38,4 +46,12 @@ export function hasAiConfiguration(env: AiConfigurationEnvironment): boolean {
     hasNonEmptyKey(env.OPENROUTER_RECEIPT_API_KEY) ||
     hasNonEmptyKey(env.OPENROUTER_DOCUMENT_API_KEY)
   );
+}
+
+/**
+ * OCR routes can still serve the local Tesseract path when no paid provider
+ * is configured. Set OCR_LOCAL_ENABLED=false only for a deliberate shutdown.
+ */
+export function hasOcrConfiguration(env: AiConfigurationEnvironment & { OCR_LOCAL_ENABLED?: string }): boolean {
+  return hasAiConfiguration(env) || env.OCR_LOCAL_ENABLED !== "false";
 }

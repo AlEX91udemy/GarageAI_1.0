@@ -28,7 +28,7 @@ import {
   Clock,
   Loader2,
 } from "lucide-react";
-import jsQR from "jsqr";
+import { decodeBarcodeCanvas } from "../barcodeImageDecoder";
 import { Vehicle, GaragePart } from "../../types";
 import {
   parseBarcodeOrQr,
@@ -36,9 +36,10 @@ import {
   ScannedResult,
   checkPartAvailabilityAPI,
   PartAvailabilityInfo,
-  AUTOMOTIVE_BARCODE_CATALOG,
+  isPartCompatibleWithVehicle,
 } from "../barcodeScannerService";
 import { PrefilledScanData } from "../types";
+import { fetchVehicleRecommendations } from "../../api";
 
 interface BarcodeScannerScreenProps {
   vehicle: Vehicle;
@@ -48,6 +49,7 @@ interface BarcodeScannerScreenProps {
   vinOnly?: boolean;
   onBack: () => void;
   onApplyResult: (prefilled: PrefilledScanData) => void;
+  onApplyVin?: (vin: string, matchingVehicleId?: string) => void;
 }
 
 type ScanMode = "all" | "part_barcode" | "part_qr" | "vin";
@@ -60,6 +62,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
   vinOnly = false,
   onBack,
   onApplyResult,
+  onApplyVin,
 }) => {
   const [targetForm, setTargetForm] = useState<"part" | "service">(defaultTarget);
   const [scanMode, setScanMode] = useState<ScanMode>("all");
@@ -77,6 +80,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
   const [availabilityInfo, setAvailabilityInfo] = useState<PartAvailabilityInfo | null>(null);
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [showSuppliersDetails, setShowSuppliersDetails] = useState(false);
+  const [instructionRecommendations, setInstructionRecommendations] = useState<Array<{ id: string; title: string; text: string; confidence: string }>>([]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -84,6 +88,8 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const barcodeDetectorRef = useRef<any>(null);
+  const detectionInFlightRef = useRef(false);
+  const lastDetectionAtRef = useRef(0);
 
   // Initialize BarcodeDetector if available in browser
   useEffect(() => {
@@ -134,10 +140,19 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
       }
       setScannedResult(parsed);
       setIsProcessing(false);
+      setInstructionRecommendations([]);
+      void fetchVehicleRecommendations(vehicle)
+        .then((data) => setInstructionRecommendations(data.recommendations.slice(0, 3)))
+        .catch(() => { /* Scanner remains usable when recommendations are unavailable. */ });
 
-      // AUTOMATIC CHECK IN SPARE PARTS DATABASE & API
-      setIsCheckingAvailability(true);
       setAvailabilityInfo(null);
+      if (parsed.scanType === "vin" || parsed.scanType === "unknown" || !parsed.partInfo) {
+        setIsCheckingAvailability(false);
+        return;
+      }
+
+      // Only known catalog parts are sent to the availability lookup.
+      setIsCheckingAvailability(true);
       checkPartAvailabilityAPI(
         codeText,
         parsed.partInfo?.partNumber,
@@ -167,41 +182,31 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
     if (video.readyState === video.HAVE_ENOUGH_DATA) {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (ctx) {
+      const now = Date.now();
+      if (ctx && !detectionInFlightRef.current && now - lastDetectionAtRef.current >= 250) {
         canvas.width = video.videoWidth || 640;
         canvas.height = video.videoHeight || 480;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-        // 1. Try native BarcodeDetector API if available
+        lastDetectionAtRef.current = now;
+        detectionInFlightRef.current = true;
+        const fallbackDecode = () => decodeBarcodeCanvas(canvas).then((rawValue) => {
+          if (rawValue) handleDetectedCode(rawValue);
+        });
         if (barcodeDetectorRef.current) {
           barcodeDetectorRef.current
             .detect(canvas)
             .then((barcodes: any[]) => {
-              if (barcodes && barcodes.length > 0) {
-                const rawValue = barcodes[0].rawValue;
-                if (rawValue) {
-                  handleDetectedCode(rawValue);
-                  return;
-                }
-              }
+              const rawValue = barcodes?.[0]?.rawValue;
+              return rawValue ? handleDetectedCode(rawValue) : fallbackDecode();
             })
-            .catch(() => {
-              // fallback
+            .catch(fallbackDecode)
+            .finally(() => {
+              detectionInFlightRef.current = false;
             });
-        }
-
-        // 2. Try jsQR for 2D QR codes
-        try {
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const qrCode = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: "dontInvert",
+        } else {
+          void fallbackDecode().finally(() => {
+            detectionInFlightRef.current = false;
           });
-          if (qrCode && qrCode.data) {
-            handleDetectedCode(qrCode.data);
-            return;
-          }
-        } catch {
-          // ignore
         }
       }
     }
@@ -316,7 +321,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
         if (!ctx) return;
         ctx.drawImage(img, 0, 0);
 
-        // Try BarcodeDetector
+        // Try native detection first, then ZXing for 1D/2D codes and jsQR for QR.
         if (barcodeDetectorRef.current) {
           barcodeDetectorRef.current
             .detect(canvas)
@@ -325,13 +330,13 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                 handleDetectedCode(barcodes[0].rawValue);
                 return;
               }
-              tryJsQR(ctx, canvas.width, canvas.height);
+              tryFallback(canvas);
             })
             .catch(() => {
-              tryJsQR(ctx, canvas.width, canvas.height);
+              tryFallback(canvas);
             });
         } else {
-          tryJsQR(ctx, canvas.width, canvas.height);
+          tryFallback(canvas);
         }
       };
       img.onerror = () => setCameraError("Не удалось открыть изображение. Попробуйте другое фото.");
@@ -341,18 +346,11 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
     reader.onabort = () => setCameraError("Чтение фотографии было прервано. Попробуйте ещё раз.");
     reader.readAsDataURL(file);
 
-    function tryJsQR(ctx: CanvasRenderingContext2D, w: number, h: number) {
-      try {
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const code = jsQR(imgData.data, w, h);
-        if (code && code.data) {
-          handleDetectedCode(code.data);
-        } else {
-          setCameraError("Штрихкод или QR-код не найден на изображении. Попробуйте другое фото.");
-        }
-      } catch {
-        setCameraError("Не удалось обработать изображение. Попробуйте другое фото.");
-      }
+    function tryFallback(imageCanvas: HTMLCanvasElement) {
+      void decodeBarcodeCanvas(imageCanvas).then((code) => {
+        if (code) handleDetectedCode(code);
+        else setCameraError("Штрихкод или QR-код не найден на изображении. Попробуйте другое фото.");
+      });
     }
   };
 
@@ -381,6 +379,12 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
       code: "8020584055274",
       type: "EAN-13",
       badge: "Запчасть",
+    },
+    {
+      label: "Неизвестный штрихкод (демо)",
+      code: "4601234567890",
+      type: "EAN-13",
+      badge: "Ручная проверка",
     },
     {
       label: "VIN: Nissan X-Trail T31",
@@ -425,23 +429,19 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
       name:
         avail?.name ||
         part?.name ||
-        (vin ? `Запчасть для ${vin.make} ${vin.model}` : `Деталь #${scannedResult.rawCode}`),
+        (vin ? `Запчасть для ${vin.make} ${vin.model}` : `Код детали ${scannedResult.rawCode}`),
       brand: avail?.brand || part?.brand || (vin ? vin.make : "OEM"),
       partNumber:
         avail?.sku ||
         part?.partNumber ||
         (vin ? `VIN-${vin.vin.slice(-6)}` : scannedResult.rawCode),
-      category: part?.category || "ТО и замена жидкостей",
-      price: chosenPrice,
+      category: part?.category || "Другое",
+      price: avail || part ? chosenPrice : undefined,
       quantity: avail?.garageItem?.quantity || 1,
       location: chosenLocation,
       description:
         part?.description ||
-        `Штрихкод/QR: ${scannedResult.rawCode}${
-          avail?.inGarage
-            ? ` (Позиция уже есть на складе: ${avail.garageItem?.quantity} шт.)`
-            : " (Проверено в API каталоге запчастей)"
-        }`,
+        `Штрихкод/QR: ${scannedResult.rawCode}. Цена, наличие и совместимость требуют ручной проверки.`,
       barcode: scannedResult.rawCode,
       vin: vin?.vin,
     };
@@ -470,16 +470,18 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
         srv?.title ||
         (part
           ? `Замена / Установка: ${part.brand} ${part.name}`
-          : `ТО по штрихкоду: ${scannedResult.rawCode}`),
-      category: srv?.category || part?.category || "ТО и замена жидкостей",
-      laborCost: labor,
-      totalCost: partPrice + labor,
+          : `Запись по коду: ${scannedResult.rawCode}`),
+      category: srv?.category || part?.category || "Другое",
+      laborCost: srv || part ? labor : undefined,
+      totalCost: srv || part ? partPrice + labor : undefined,
       serviceCenter: "Автосервис / Гараж",
       description:
         srv?.description ||
         (avail?.inGarage
           ? `Установка запчасти со склада гаража (${avail.name}, арт. ${avail.sku}, место: ${avail.garageItem?.location}).`
-          : `Установка запчасти ${part?.brand || avail?.brand} (${part?.partNumber || avail?.sku}), проверенной по штрихкоду в API.`),
+          : part
+          ? `Установка запчасти ${part.brand} (${part.partNumber}). Перед записью подтвердите совместимость.`
+          : `Код ${scannedResult.rawCode} распознан, но деталь не найдена в каталоге. Добавьте описание и стоимость вручную.`),
       name: avail?.name || part?.name,
       brand: avail?.brand || part?.brand,
       partNumber: avail?.sku || part?.partNumber,
@@ -690,22 +692,24 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
       {/* BOTTOM SECTION: DETECTED RESULT CARD WITH AUTOMATIC API & GARAGE STOCK CHECK */}
       {scannedResult ? (
         /* SCANNED SUCCESS DRAWER */
-        <div className="bg-neutral-900 border-t border-neutral-800 p-4 pb-6 space-y-3 z-30 animate-slide-up shadow-2xl max-h-[55vh] overflow-y-auto">
+        <div className="bg-white dark:bg-[#17202e] border-t border-neutral-200 dark:border-[#243044] p-4 pb-6 space-y-3 z-30 animate-slide-up shadow-2xl max-h-[55vh] overflow-y-auto">
           {/* Status Header pill */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/40 flex items-center justify-center">
                 <CheckCircle2 className="w-4 h-4" />
               </span>
               <div>
-                <div className="text-xs font-black text-white leading-tight">
+                <div className="text-xs font-black text-neutral-900 dark:text-white leading-tight">
                   {scannedResult.scanType === "vin"
-                    ? "VIN-код кузова распознан"
+                    ? "VIN-код найден"
                     : scannedResult.scanType === "qr_payload"
                     ? "QR-код детали распознан"
+                    : scannedResult.scanType === "unknown"
+                    ? "Код найден"
                     : "Штрихкод детали распознан"}
                 </div>
-                <div className="text-[10px] font-mono text-neutral-400">
+                <div className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400">
                   {scannedResult.format}: {scannedResult.rawCode}
                 </div>
               </div>
@@ -715,8 +719,9 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
               onClick={() => {
                 setScannedResult(null);
                 setAvailabilityInfo(null);
+                setInstructionRecommendations([]);
               }}
-              className="text-xs text-neutral-400 hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 cursor-pointer transition active:scale-95"
+              className="text-xs text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] dark:hover:bg-slate-700 border border-neutral-200 dark:border-[#243044] cursor-pointer transition active:scale-95"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Сброс</span>
@@ -724,20 +729,20 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
           </div>
 
           {/* Details Card */}
-          <div className="p-3.5 rounded-2xl bg-neutral-950 border border-neutral-800/90 space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] space-y-2.5">
             {scannedResult.partInfo && (
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold text-brand-on-dark uppercase tracking-wider font-mono">
+                    <span className="text-[10px] font-bold text-brand-strong dark:text-brand-on-dark uppercase tracking-wider font-mono">
                       {scannedResult.partInfo.brand}
                     </span>
-                    <h4 className="text-sm font-black text-white leading-snug">
+                    <h4 className="text-sm font-black text-neutral-900 dark:text-white leading-snug">
                       {scannedResult.partInfo.name}
                     </h4>
                   </div>
                   <div className="text-right shrink-0 font-mono">
-                    <div className="text-sm font-black text-emerald-400">
+                    <div className="text-sm font-black text-emerald-600 dark:text-emerald-400">
                       {(
                         availabilityInfo?.garageItem?.purchasePrice ||
                         availabilityInfo?.marketPrice ||
@@ -745,17 +750,17 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                       ).toLocaleString("ru-RU")}{" "}
                       ₽
                     </div>
-                    <div className="text-[9px] text-neutral-400">
+                    <div className="text-[9px] text-neutral-500 dark:text-neutral-400">
                       {availabilityInfo?.inGarage ? "цена закупки" : "рыночная цена"}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-neutral-800 text-[11px]">
-                  <span className="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 font-mono text-neutral-300">
+                <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-neutral-200 dark:border-[#243044] text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] font-mono text-neutral-700 dark:text-neutral-300">
                     Арт: {scannedResult.partInfo.partNumber}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 text-neutral-400">
+                  <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] text-neutral-600 dark:text-neutral-400">
                     {scannedResult.partInfo.category}
                   </span>
                 </div>
@@ -765,33 +770,60 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
             {scannedResult.vinInfo && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-brand-on-dark font-mono">
+                  <span className="text-xs font-bold text-brand-strong dark:text-brand-on-dark font-mono">
                     {scannedResult.vinInfo.vin}
                   </span>
-                  <span className="text-[10px] text-neutral-400">
+                  <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
                     {scannedResult.vinInfo.country}
                   </span>
                 </div>
-                <div className="text-sm font-black text-white">
-                  {scannedResult.vinInfo.make} {scannedResult.vinInfo.model} ({scannedResult.vinInfo.year} г.в.)
+                <div className="text-sm font-black text-neutral-900 dark:text-white">
+                  {scannedResult.vinInfo.model !== "Автомобиль"
+                    ? `${scannedResult.vinInfo.make} ${scannedResult.vinInfo.model}${scannedResult.vinInfo.year ? ` (${scannedResult.vinInfo.year} г.в.)` : ""}`
+                    : scannedResult.vinInfo.make}
                 </div>
-                <div className="text-[11px] text-neutral-400">
+                <div className="text-[11px] text-neutral-600 dark:text-neutral-400">
                   {scannedResult.vinInfo.isCurrentVehicle ? (
-                    <span className="text-emerald-400 font-bold">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                       ✓ Данный VIN совпадает с текущим автомобилем в гараже
                     </span>
+                  ) : scannedResult.vinInfo.model === "Автомобиль" ? (
+                    <span>VIN проверен по формату. Точную модель и год нужно подтвердить по документам автомобиля.</span>
                   ) : (
                     <span>
-                      Автомобиль опознан. Можно оформить ТО или добавить запчасть.
+                      Автомобиль совпал с записью в гараже. Можно оформить ТО или добавить запчасть.
                     </span>
                   )}
                 </div>
               </div>
             )}
 
+            {scannedResult.scanType === "unknown" && (
+              <div className="rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-900 dark:text-amber-100">
+                Код распознан, но в каталоге запчастей не найден. Цена, наличие и совместимость неизвестны. Перенесите код в форму и проверьте сведения вручную.
+              </div>
+            )}
+
+            {instructionRecommendations.length > 0 && (
+              <div className="rounded-xl border border-brand-border dark:border-brand-800/60 bg-brand-soft dark:bg-brand-950/30 p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-brand-strong dark:text-brand-on-dark">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Рекомендации по инструкции
+                </div>
+                <div className="space-y-1.5">
+                  {instructionRecommendations.map((item) => (
+                    <div key={item.id} className="text-[11px] leading-relaxed text-neutral-700 dark:text-neutral-300">
+                      <strong className="text-neutral-900 dark:text-white">{item.title}:</strong> {item.text}
+                      <span className="ml-1 text-[10px] text-neutral-500">({item.confidence === "high" ? "подтверждено руководством" : "сверьте с руководством"})</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* AUTOMATIC API VERIFICATION & STOCK STATUS CARD */}
             {isCheckingAvailability ? (
-              <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex items-center justify-center gap-2 text-xs text-neutral-400 animate-pulse">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] flex items-center justify-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 animate-pulse">
                 <Loader2 className="w-4 h-4 animate-spin text-brand-strong" />
                 <span>Автоматическая проверка наличия и цен в базе API...</span>
               </div>
@@ -799,20 +831,20 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
               <div className="space-y-2 pt-1">
                 {/* 1. Наличие на складе гаража пользователя */}
                 {availabilityInfo.inGarage && availabilityInfo.garageItem ? (
-                  <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-950/70 to-emerald-900/40 border border-emerald-500/50 shadow-md shadow-emerald-950/20">
+                  <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-gradient-to-r dark:from-emerald-950/70 dark:to-emerald-900/40 border border-emerald-200 dark:border-emerald-500/50 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
                           <Warehouse className="w-4 h-4" />
                         </div>
                         <div>
-                          <div className="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                          <div className="text-xs font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                             <span>УЖЕ ЕСТЬ В ВАШЕМ ГАРАЖЕ</span>
-                            <span className="px-1.5 py-0.2 rounded bg-emerald-500 text-neutral-950 font-black text-[9px]">
+                            <span className="px-1.5 py-0.2 rounded bg-emerald-600 text-white font-black text-[9px]">
                               {availabilityInfo.garageItem.quantity} шт.
                             </span>
                           </div>
-                          <div className="text-[10px] text-emerald-200/80">
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-200/80">
                             Статус:{" "}
                             {availabilityInfo.garageItem.status === "in_stock"
                               ? "В наличии на складе"
@@ -823,13 +855,13 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                         </div>
                       </div>
 
-                      <div className="text-right font-mono text-xs font-bold text-white">
+                      <div className="text-right font-mono text-xs font-bold text-neutral-900 dark:text-white">
                         {availabilityInfo.garageItem.purchasePrice.toLocaleString("ru-RU")} ₽
                       </div>
                     </div>
 
                     {availabilityInfo.garageItem.location && (
-                      <div className="mt-2 pt-1.5 border-t border-emerald-500/20 text-[11px] text-emerald-200 flex items-center justify-between">
+                      <div className="mt-2 pt-1.5 border-t border-emerald-200 dark:border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-200 flex items-center justify-between">
                         <span className="flex items-center gap-1">
                           <span>📍</span>
                           <span>{availabilityInfo.garageItem.location}</span>
@@ -841,12 +873,12 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="p-2.5 rounded-xl bg-neutral-900/80 border border-neutral-800 flex items-center justify-between text-xs">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <Boxes className="w-4 h-4 text-neutral-500" />
                       <div>
-                        <span className="font-bold text-neutral-300">На складе гаража: </span>
-                        <span className="text-neutral-400">нет в наличии (0 шт.)</span>
+                        <span className="font-bold text-neutral-800 dark:text-neutral-300">На складе гаража: </span>
+                        <span className="text-neutral-500 dark:text-neutral-400">нет в наличии (0 шт.)</span>
                       </div>
                     </div>
                     <span className="text-[10px] text-neutral-500 font-mono">
@@ -856,27 +888,27 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                 )}
 
                 {/* 2. Данные API базы запчастей и внешних складов */}
-                <div className="p-3 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-2">
+                <div className="p-3 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                         <Store className="w-3.5 h-3.5" />
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-neutral-900 dark:text-white flex items-center gap-1.5">
                           <span>{availabilityInfo.isLive ? "Проверка в API базы запчастей" : "Демо-оценка запчасти"}</span>
-                          <span className={`w-1.5 h-1.5 rounded-full ${availabilityInfo.isLive ? "bg-emerald-400 animate-pulse" : "bg-amber-300"}`} />
+                          <span className={`w-1.5 h-1.5 rounded-full ${availabilityInfo.isLive ? "bg-emerald-500 dark:bg-emerald-400 animate-pulse" : "bg-amber-400 dark:bg-amber-300"}`} />
                         </div>
-                        <div className="text-[10px] text-neutral-400">
+                        <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
                           {availabilityInfo.totalSuppliersStock} шт. у поставщиков • от{" "}
                           {availabilityInfo.fastestDeliveryDays} дн.
                         </div>
-                        {!availabilityInfo.isLive && <div className="mt-1 text-[9px] text-amber-300">Демонстрационные цены и остатки</div>}
+                        {!availabilityInfo.isLive && <div className="mt-1 text-[9px] text-amber-700 dark:text-amber-300">Демонстрационные цены и остатки</div>}
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-blue-400">
+                      <div className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">
                         {availabilityInfo.marketPriceRange.min.toLocaleString("ru-RU")} -{" "}
                         {availabilityInfo.marketPriceRange.max.toLocaleString("ru-RU")} ₽
                       </div>
@@ -890,10 +922,10 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowSuppliersDetails(!showSuppliersDetails)}
-                    className="w-full pt-1.5 border-t border-neutral-800 flex items-center justify-between text-[11px] text-neutral-400 hover:text-white transition cursor-pointer"
+                    className="w-full pt-1.5 border-t border-neutral-200 dark:border-[#243044] flex items-center justify-between text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white transition cursor-pointer"
                   >
                     <span>Предложения поставщиков ({availabilityInfo.suppliers.length}):</span>
-                    <span className="flex items-center gap-0.5 text-blue-400 font-bold">
+                    <span className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-bold">
                       <span>{showSuppliersDetails ? "Свернуть" : "Развернуть"}</span>
                       {showSuppliersDetails ? (
                         <ChevronUp className="w-3.5 h-3.5" />
@@ -909,10 +941,10 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                       {availabilityInfo.suppliers.map((sup, idx) => (
                         <div
                           key={idx}
-                          className="p-2 rounded-xl bg-neutral-950 border border-neutral-800/80 flex items-center justify-between text-[11px]"
+                          className="p-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] flex items-center justify-between text-[11px]"
                         >
                           <div>
-                            <div className="font-bold text-neutral-200">
+                            <div className="font-bold text-neutral-900 dark:text-neutral-200">
                               {sup.supplierName}
                             </div>
                             <div className="text-[9px] text-neutral-500 flex items-center gap-2">
@@ -920,10 +952,10 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                               <span>•</span>
                               <span>Доставка: {sup.deliveryDays} дн.</span>
                               <span>•</span>
-                              <span className="text-amber-400">★ {sup.rating}</span>
+                              <span className="text-amber-600 dark:text-amber-400">★ {sup.rating}</span>
                             </div>
                           </div>
-                          <div className="font-mono font-bold text-white">
+                          <div className="font-mono font-bold text-neutral-900 dark:text-white">
                             {sup.price.toLocaleString("ru-RU")} ₽
                           </div>
                         </div>
@@ -932,30 +964,47 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                   )}
                 </div>
 
-                {/* Compatibility confirmation */}
-                <div className="text-[11px] flex items-center gap-1.5 text-emerald-400 bg-emerald-950/40 p-2 rounded-xl border border-emerald-900/50">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    Совместимо с автомобилем: <b>{vehicle.make} {vehicle.model}</b>
-                  </span>
-                </div>
+                {isPartCompatibleWithVehicle(scannedResult.partInfo, vehicle) ? (
+                  <div className="text-[11px] flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-xl border border-emerald-200 dark:border-emerald-900/50">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Каталог указывает применимость к <b>{vehicle.make} {vehicle.model} {vehicle.generation}</b>. Сверьте артикул по VIN перед установкой.</span>
+                  </div>
+                ) : (
+                  <div className="text-[11px] flex items-center gap-1.5 text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/30 p-2 rounded-xl border border-amber-200 dark:border-amber-900/50">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Совместимость с <b>{vehicle.make} {vehicle.model}</b> не подтверждена каталогом. Проверьте артикул по VIN и у производителя.</span>
+                  </div>
+                )}
               </div>
             ) : null}
           </div>
 
           {/* PRIMARY ACTION */}
-          {vinOnly ? (
-            <button onClick={handleApplyAsService} className="w-full py-3 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md bg-brand-strong hover:bg-brand text-white">
-              <Car className="w-4 h-4" />
-              Использовать этот VIN
-            </button>
+          {scannedResult.scanType === "vin" ? (
+            <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-[#243044] bg-[#F8FAFC] dark:bg-[#0d131d] p-3 text-center text-xs text-neutral-700 dark:text-neutral-300">
+              <p>VIN проверен по формату. Подтвердите модель, год, двигатель и коробку по документам автомобиля.</p>
+              {onApplyVin && scannedResult.vinInfo?.vin && (
+                <button
+                  type="button"
+                  onClick={() => onApplyVin(scannedResult.vinInfo!.vin, scannedResult.vinInfo!.matchingVehicleId)}
+                  className="w-full rounded-xl bg-brand-strong px-3 py-2 text-xs font-bold text-white transition hover:bg-brand active:scale-95"
+                >
+                  Заполнить VIN в форме автомобиля
+                </button>
+              )}
+            </div>
+          ) : scannedResult.scanType === "unknown" ? (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button onClick={handleApplyAsPart} className="py-3 px-3 rounded-2xl text-xs font-bold bg-brand-strong text-white"><Package className="inline w-4 h-4 mr-1" />Внести код вручную</button>
+              <button onClick={handleApplyAsService} className="py-3 px-3 rounded-2xl text-xs font-bold bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-[#243044]"><Wrench className="inline w-4 h-4 mr-1" />Создать запись</button>
+            </div>
           ) : <div className="grid grid-cols-2 gap-2 pt-1">
             <button
               onClick={handleApplyAsPart}
               className={`py-3 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md ${
                 targetForm === "part"
                   ? "bg-brand-strong hover:bg-brand text-white shadow-brand-strong/30"
-                  : "bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700"
+                  : "bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] dark:hover:bg-slate-700 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-[#243044]"
               }`}
             >
               <Package className="w-4 h-4" />
@@ -969,7 +1018,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
               className={`py-3 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md ${
                 targetForm === "service"
                   ? "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/30"
-                  : "bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700"
+                  : "bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] dark:hover:bg-slate-700 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-[#243044]"
               }`}
             >
               <Wrench className="w-4 h-4" />
@@ -981,13 +1030,13 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
         </div>
       ) : (
         /* TEST SCAN CHIPS & INSTRUCTIONS */
-        <div className="bg-neutral-900 border-t border-neutral-800 p-3.5 space-y-2.5 z-20">
+        <div className="bg-white dark:bg-[#17202e] border-t border-neutral-200 dark:border-[#243044] p-3.5 space-y-2.5 z-20">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-neutral-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span className="font-bold text-neutral-800 dark:text-neutral-300 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Быстрый тест (1 нажатие):</span>
             </span>
-            <span className="text-[10px] text-neutral-400">
+            <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
               для проверки без камеры
             </span>
           </div>
@@ -998,9 +1047,9 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
               <button
                 key={idx}
                 onClick={() => handleDetectedCode(demo.code)}
-                className="px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-left shrink-0 text-xs transition cursor-pointer active:scale-95 flex items-center gap-2 group"
+                className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-neutral-100 dark:bg-[#0d131d] dark:hover:bg-[#243044] border border-neutral-200 dark:border-[#243044] text-left shrink-0 text-xs transition cursor-pointer active:scale-95 flex items-center gap-2 group"
               >
-                <div className="w-6 h-6 rounded-lg bg-neutral-900 text-brand-on-dark flex items-center justify-center font-mono text-[10px] group-hover:scale-110 transition-transform">
+                <div className="w-6 h-6 rounded-lg bg-brand-soft dark:bg-[#17202e] text-brand-strong dark:text-brand-on-dark flex items-center justify-center font-mono text-[10px] group-hover:scale-110 transition-transform">
                   {demo.badge.includes("VIN") || demo.badge.includes("Кузов") ? (
                     <Car className="w-3.5 h-3.5" />
                   ) : demo.badge.includes("QR") ? (
@@ -1010,10 +1059,10 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                   )}
                 </div>
                 <div>
-                  <div className="font-bold text-neutral-200 text-[11px] whitespace-nowrap">
+                  <div className="font-bold text-neutral-900 dark:text-neutral-200 text-[11px] whitespace-nowrap">
                     {demo.label}
                   </div>
-                  <div className="text-[9px] text-neutral-400 font-mono">
+                  <div className="text-[9px] text-neutral-500 dark:text-neutral-400 font-mono">
                     {demo.type}
                   </div>
                 </div>
@@ -1022,8 +1071,8 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
           </div>
 
           {/* Helper caption */}
-          <div className="flex items-center justify-center gap-1.5 text-[11px] text-neutral-400 pt-0.5">
-            <Info className="w-3 h-3 text-neutral-500" />
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400 pt-0.5">
+            <Info className="w-3 h-3 text-neutral-400 dark:text-neutral-500" />
               <span>{vinOnly ? "Наведите объектив на VIN кузова" : "Наведите объектив на штрихкод коробки, QR-наклейку или VIN кузова"}</span>
           </div>
         </div>

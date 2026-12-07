@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { WebSidebar } from "./layouts/WebSidebar";
 import { WebTopBar } from "./layouts/WebTopBar";
-import { runGarageAiAgents, type GarageAiAgentName } from "../api";
+import { runGarageAiAgents, type GarageAiAgentName, type GarageAiModelName } from "../api";
 import {
   Vehicle,
   ServiceRecord,
@@ -15,6 +15,7 @@ import {
 
 // Существующие компоненты разделов (перенесены из мобильной версии 1:1)
 import { Dashboard } from "../components/Dashboard";
+import { EmptyGarageState } from "../components/EmptyGarageState";
 import { ServiceLogView } from "../components/ServiceLogView";
 import { OemScheduleView } from "../components/OemScheduleView";
 import { ExpensesFuelView } from "../components/ExpensesFuelView";
@@ -41,7 +42,7 @@ export interface WebAppProps {
   onToggleTheme: () => void;
   onOpenAddService: () => void;
   onOpenScanReceipt: () => void;
-  onOpenAiMechanic: () => void;
+  onOpenAiMechanic: (record?: ServiceRecord) => void;
   onOpenServiceBook: () => void;
   onOpenReminders: () => void;
   onOpenAddVehicle: () => void;
@@ -71,6 +72,9 @@ export interface WebAppProps {
   onDeleteVehicle: (vehicleId: string) => void;
   onUpdateVehicleColor: (color: string) => void;
   onUpdateVehicleModel3d: (url: string) => void;
+  onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
+  onLoadDemoGarage?: () => void;
   onImportBackup: (jsonString: string) => void;
   onExportBackup: () => string;
   /** Дополнительные действия веб-оболочки */
@@ -116,13 +120,17 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onOpenEditVehicle,
     onOpenBackup,
     onSwitchToMobile,
+    onUpdateDrivingConditions,
+    allowServerManuals = true,
+    onLoadDemoGarage,
     onLogout,
   } = props;
 
   const [activeView, setActiveView] = useState<ActiveView>("dashboard");
   const [historyTab, setHistoryTab] = useState<"upcoming" | "history">("upcoming");
   const [agentTask, setAgentTask] = useState("");
-  const [agentSelection, setAgentSelection] = useState<GarageAiAgentName[]>(["architect", "qa"]);
+  const [agentSelection, setAgentSelection] = useState<GarageAiAgentName[]>(["architect", "carbon_reviewer"]);
+  const [agentModel, setAgentModel] = useState<GarageAiModelName>("gemini-4-carbon-high");
   const [agentResults, setAgentResults] = useState<Record<string, string> | null>(null);
   const [agentError, setAgentError] = useState("");
   const [agentBusy, setAgentBusy] = useState(false);
@@ -224,6 +232,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           onAddRecord={onOpenAddService}
           onScanReceipt={onOpenScanReceipt}
           onDeleteRecord={onDeleteServiceRecord}
+          onAskMechanic={(record) => onOpenAiMechanic(record)}
         />
       )}
     </div>
@@ -300,7 +309,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           { label: "Электронная сервисная книжка", action: onOpenServiceBook },
           { label: "Напоминания (ОСАГО, КАСКО, ТО, налог)", action: onOpenReminders },
           { label: "Резервная копия и синхронизация", action: onOpenBackup },
-          { label: "Garage AI: диагностика", action: onOpenAiMechanic },
+          { label: "Garage AI: диагностика", action: () => onOpenAiMechanic() },
           { label: "Параметры автомобиля", action: onOpenEditVehicle },
           { label: "Добавить автомобиль", action: onOpenAddVehicle },
           { label: "Мобильная версия", action: onSwitchToMobile },
@@ -404,11 +413,50 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           maxLength={8000}
           rows={4}
           placeholder="Например: проверь готовность проекта к production и перечисли блокирующие дефекты"
-          className={`mt-2 w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-red-500 ${isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"}`}
+          className={`mt-2 w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 focus:ring-brand ${isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"}`}
         />
         <div className="mt-2 flex justify-between text-xs text-slate-500">
           <span>Не вставляйте API-ключи, пароли или пользовательские персональные данные.</span>
           <span>{agentTask.length}/8000</span>
+        </div>
+        <div className="mt-4">
+          <label htmlFor="agent-model-select" className="block text-xs font-semibold text-slate-500 mb-1.5">
+            Модель ИИ для запуска агентов
+          </label>
+          <select
+            id="agent-model-select"
+            value={agentModel}
+            onChange={(event) => setAgentModel(event.target.value as GarageAiModelName)}
+            className={`w-full sm:w-80 rounded-lg border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand ${
+              isDark ? "bg-[#0D131D] border-[#243044] text-slate-100" : "bg-white border-slate-200 text-slate-900"
+            }`}
+          >
+            <option value="">По роли агента (Auto)</option>
+            <option value="gemini-pro-orchestrator">Orchestrator (Gemini Pro Orchestrator)</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+            <option value="gemini-4-carbon-high">Gemini 4 Carbon (High)</option>
+            <option value="gemini-4-carbon-medium">Gemini 4 Carbon (Medium)</option>
+            <option value="gemini-4-carbon-low">Gemini 4 Carbon (Low)</option>
+            <option value="gemini-4-argon">Gemini 4 Argon</option>
+            <option value="gemini-4-argon-high">Gemini 4 Argon (High)</option>
+            <option value="gemini-4-argon-medium">Gemini 4 Argon (Medium)</option>
+            <option value="gemini-4-argon-low">Gemini 4 Argon (Low)</option>
+            <option value="gemini-4-neon">Gemini 4 Neon</option>
+            <option value="gemini-4-neon-xhigh">Gemini 4 Neon (XHigh)</option>
+            <option value="gemini-4-neon-high">Gemini 4 Neon (High)</option>
+            <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
+            <option value="gemini-4-neon-low">Gemini 4 Neon (Low)</option>
+            <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
+            <option value="gemini-4-hydrogen-high">Gemini 4 Hydrogen (High)</option>
+            <option value="gemini-4-hydrogen-medium">Gemini 4 Hydrogen (Medium)</option>
+            <option value="gemini-4-hydrogen-low">Gemini 4 Hydrogen (Low)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+            <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.1-pro">Gemini 3.1 Pro</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          </select>
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
           {([
@@ -416,7 +464,11 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             ["developer", "Разработчик"],
             ["qa", "QA / тестирование"],
             ["ops", "DevOps / эксплуатация"],
-            ["argon_reviewer", "Финальный ревьюер"],
+            ["argon_reviewer", "Финальный ревьюер (Argon)"],
+            ["carbon_reviewer", "Аудитор безопасности и БД (Carbon)"],
+            ["neon_reviewer", "Ревьюер UX и AI/OCR (Neon)"],
+            ["hydrogen_reviewer", "Верификатор релиза (Hydrogen)"],
+            ["orchestrator", "Оркестратор задач (Orchestrator)"],
           ] as Array<[GarageAiAgentName, string]>).map(([name, label]) => (
             <label key={name} className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${isDark ? "border-[#243044]" : "border-slate-200"}`}>
               <input
@@ -442,7 +494,11 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             setAgentError("");
             setAgentResults(null);
             try {
-              const result = await runGarageAiAgents({ task: agentTask.trim(), agents: agentSelection });
+              const result = await runGarageAiAgents({
+                task: agentTask.trim(),
+                agents: agentSelection,
+                ...(agentModel ? { model: agentModel } : {}),
+              });
               setAgentResults(result.results);
             } catch (error) {
               setAgentError(error instanceof Error ? error.message : "Не удалось запустить AI-агентов.");
@@ -455,7 +511,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
           {agentBusy ? "Агенты работают…" : "Запустить выбранных агентов"}
         </button>
         {agentError && (
-          <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
+          <p role="alert" className="mt-3 rounded-lg border border-brand/30 bg-brand/10 p-3 text-sm text-brand-strong">
             {agentError}
           </p>
         )}
@@ -495,6 +551,18 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
   const renderView = () => {
     switch (activeView) {
       case "dashboard":
+        if (vehicles.length === 0 && currentVehicle.id === "empty-garage") {
+          return (
+            <EmptyGarageState
+              isDark={isDark}
+              className="rounded-3xl border border-neutral-200/80 dark:border-[#243044] min-h-[420px]"
+              onAddVehicle={onOpenAddVehicle}
+              onLoadDemoGarage={onLoadDemoGarage}
+              onOpenScanReceipt={onOpenScanReceipt}
+              onOpenAiDiagnostics={() => onOpenAiMechanic()}
+            />
+          );
+        }
         return (
           <Dashboard
             vehicle={currentVehicle}
@@ -507,7 +575,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
               setHistoryTab("history");
               setActiveView("history");
             }}
-            onOpenAiDiagnostic={onOpenAiMechanic}
+            onOpenAiDiagnostic={() => onOpenAiMechanic()}
             onOpenExpenses={() => setActiveView("expenses")}
             onOpenScanReceipt={onOpenScanReceipt}
             onOpenOemSchedule={() => {
@@ -517,6 +585,10 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             onOpenInventoryToFix={onOpenReminders}
             onOpenServiceBook={onOpenServiceBook}
             showGarageBoard={false}
+            allowServerManuals={allowServerManuals}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
           />
         );
 

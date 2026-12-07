@@ -52,12 +52,14 @@ export async function authenticatedFetch(input: RequestInfo | URL, init: Request
   return fetch(input, { ...init, headers, credentials: "same-origin" });
 }
 
-export async function register(username: string, password: string, email: string): Promise<AuthSession | PendingRegistration> {
+export async function register(email: string, password: string): Promise<AuthSession | PendingRegistration> {
+  const address = email.trim();
   const res = await authenticatedFetch("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify({ username, password, email: email.trim() }),
+    // Compatibility with the deployed API, which also requires an internal username.
+    body: JSON.stringify({ email: address, password, username: "garage-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Не удалось создать аккаунт");
@@ -69,12 +71,12 @@ export async function register(username: string, password: string, email: string
   return data.session;
 }
 
-export async function login(username: string, password: string): Promise<AuthSession> {
+export async function login(email: string, password: string): Promise<AuthSession> {
   const res = await authenticatedFetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ email: email.trim(), password, username: email.trim() }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Не удалось войти");
@@ -106,6 +108,24 @@ export async function verifyEmailCode(email: string, code: string): Promise<Auth
   authSessionActive = true;
   setActiveUsername(data.session.username);
   return data.session;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const res = await authenticatedFetch("/api/auth/password/reset/request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Не удалось запросить восстановление пароля");
+}
+
+export async function confirmPasswordReset(email: string, code: string, password: string): Promise<void> {
+  const res = await authenticatedFetch("/api/auth/password/reset/confirm", {
+    method: "POST",
+    body: JSON.stringify({ email, code, password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Не удалось изменить пароль");
 }
 
 export async function restoreSession(): Promise<AuthSession | null> {
@@ -280,13 +300,21 @@ export async function searchTechnicalKnowledge(query: string, context: Partial<{
 }
 
 export interface VehicleRecommendationResponse {
-  recommendations: Array<{ id: string; title: string; text: string; category: string; risk: "safety" | "urgent" | "routine" | "informational"; confidence: "high" | "medium" | "low"; sourceIds: string[]; sources: Array<{ id: string; title: string; publisher: string; url: string; notes: string }>; applicability: string }>;
+  recommendations: Array<{ id: string; title: string; text: string; category: string; risk: "safety" | "urgent" | "routine" | "informational"; confidence: "high" | "medium" | "low"; sourceIds: string[]; sources: Array<{ id: string; title: string; publisher: string; url: string; notes: string }>; applicability: string; evidenceType?: "general_guidance" | "make_guidance" | "model_series_guidance" | "vehicle_document_excerpt"; knowledgeLevel?: "make" | "model" | "generation" | "configuration"; citation?: { locator: string; documentHash: string; documentName?: string; sourceUrl?: string } }>;
   sources: unknown[];
 }
 
 export async function fetchVehicleRecommendations(vehicle: Partial<Vehicle>, query = ""): Promise<VehicleRecommendationResponse> {
-  // Recommendations only need technical context. Do not put VIN, plate or images in a URL.
-  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = vehicle;
+  // Recommendations only need allowed technical fields; omit internal, visual, and PII keys.
+  const technicalVehicle: Record<string, unknown> = {};
+  for (const key of ["make", "model", "generation", "market", "engine", "transmission", "driveType", "fuelType"] as const) {
+    const val = vehicle[key];
+    if (typeof val === "string" && val.trim()) technicalVehicle[key] = val.trim();
+  }
+  if (typeof vehicle.year === "number" && Number.isInteger(vehicle.year)) technicalVehicle.year = vehicle.year;
+  if (typeof vehicle.currentMileage === "number" && Number.isInteger(vehicle.currentMileage) && vehicle.currentMileage >= 0) {
+    technicalVehicle.currentMileage = vehicle.currentMileage;
+  }
   const params = new URLSearchParams({ vehicle: JSON.stringify(technicalVehicle) });
   if (query.trim()) params.set("q", query.trim());
   const res = await authenticatedFetch("/api/knowledge/recommendations?" + params.toString());
@@ -512,7 +540,43 @@ export async function fetchVehicleStats(vehicleId: string): Promise<VehicleStats
   return res.json();
 }
 
-export type GarageAiAgentName = "architect" | "developer" | "qa" | "ops" | "argon_reviewer";
+export type GarageAiAgentName =
+  | "architect"
+  | "developer"
+  | "qa"
+  | "ops"
+  | "argon_reviewer"
+  | "carbon_reviewer"
+  | "neon_reviewer"
+  | "hydrogen_reviewer"
+  | "orchestrator";
+
+export type GarageAiModelName =
+  | ""
+  | "gemini-pro-orchestrator"
+  | "gemini-4-carbon"
+  | "gemini-4-carbon-high"
+  | "gemini-4-carbon-medium"
+  | "gemini-4-carbon-low"
+  | "gemini-4-argon"
+  | "gemini-4-argon-high"
+  | "gemini-4-argon-medium"
+  | "gemini-4-argon-low"
+  | "gemini-4-neon"
+  | "gemini-4-neon-xhigh"
+  | "gemini-4-neon-high"
+  | "gemini-4-neon-medium"
+  | "gemini-4-neon-low"
+  | "gemini-4-hydrogen"
+  | "gemini-4-hydrogen-high"
+  | "gemini-4-hydrogen-medium"
+  | "gemini-4-hydrogen-low"
+  | "gemini-3.8-flash"
+  | "gemini-3.7-flash"
+  | "gemini-3.6-flash"
+  | "gemini-3.1-pro"
+  | "gemini-2.5-pro"
+  | "gemini-2.5-flash";
 
 export interface GarageAiAgentRunResult {
   task: string;
@@ -522,6 +586,7 @@ export interface GarageAiAgentRunResult {
 export async function runGarageAiAgents(payload: {
   task: string;
   agents?: GarageAiAgentName[];
+  model?: GarageAiModelName;
 }): Promise<GarageAiAgentRunResult> {
   const res = await authenticatedFetch("/api/agents/run", {
     method: "POST",
@@ -553,11 +618,17 @@ export async function requestAiDiagnosis(payload: {
   problemDescription: string;
   userNotes?: string;
   recentHistory?: string;
+  obdCodes?: string[];
+  conditionTags?: string[];
 }): Promise<DiagnosticResult> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
   const res = await authenticatedFetch("/api/ai/diagnose", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      ...payload,
+      vehicle: technicalVehicle,
+    }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -566,11 +637,11 @@ export async function requestAiDiagnosis(payload: {
   return res.json();
 }
 
-export async function requestReceiptOcr(imageBase64: string, mimeType = "image/jpeg"): Promise<any> {
+export async function requestReceiptOcr(imageBase64: string, mimeType = "image/jpeg", receiptText?: string): Promise<any> {
   const res = await authenticatedFetch("/api/ai/scan-receipt", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ imageBase64, mimeType }),
+    body: JSON.stringify({ imageBase64, mimeType, ...(receiptText ? { receiptText } : {}) }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -584,6 +655,7 @@ export async function requestReceiptOcr(imageBase64: string, mimeType = "image/j
 }
 
 export interface VehicleDocumentOcrResult {
+  documentType?: "sts" | "pts" | "tts" | "vin" | "unknown";
   make?: string;
   model?: string;
   generation?: string;
@@ -602,8 +674,8 @@ export interface VehicleDocumentOcrResult {
   registrationDate?: string;
   stsNumber?: string;
   stsIssueDate?: string;
-  confidence?: Record<string, number>;
   rawText?: string;
+  confidence?: Record<string, number>;
 }
 
 export async function requestVehicleDocumentOcr(imageBase64: string, mimeType = "image/jpeg"): Promise<VehicleDocumentOcrResult> {
@@ -640,13 +712,42 @@ export async function requestDocumentOcr(imageBase64: string, mimeType = "image/
   return data as { text: string; sources?: { vision: string | null; local: string; confidence: number }; preprocessing?: { variants: string[]; mimeType: string }; warning?: string | null };
 }
 
+export interface OemScheduleAiItem {
+  title: string;
+  category?: string;
+  intervalKm: number;
+  intervalMonths: number;
+  description?: string;
+  notes?: string;
+  oemPartHint?: string;
+}
+
+export interface OemScheduleAiResponse {
+  recommendationSummary?: string;
+  oilSpec?: string;
+  oilVolumeLiters?: number;
+  items: OemScheduleAiItem[];
+  criticalWeakPoints?: string[];
+  confidence?: "manual_grounded" | "ai_fallback";
+  knowledgeSources?: Array<{
+    evidenceType: "vehicle_document_excerpt" | "make_guidance" | "model_series_guidance" | "general_guidance";
+    title: string;
+    documentName?: string;
+    locator?: string;
+    sourceUrl?: string;
+    applicability: string;
+  }>;
+}
+
 export async function requestOemScheduleAi(payload: {
   make: string;
   model: string;
+  generation?: string;
   year: number;
   engine?: string;
   fuelType?: string;
-}): Promise<any> {
+  transmission?: string;
+}): Promise<OemScheduleAiResponse> {
   const res = await authenticatedFetch("/api/ai/oem-schedule", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -660,7 +761,214 @@ export async function requestOemScheduleAi(payload: {
   if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray((data as Record<string, unknown>).items)) {
     throw new Error("Сервис OEM-регламента вернул некорректный ответ");
   }
-  return data;
+  return data as OemScheduleAiResponse;
+}
+
+export interface ManualRecommendationsResponse {
+  summary: string;
+  drivingConditions: "normal" | "severe";
+  oilAndFluids: {
+    engineOil: string | null;
+    oilVolumeLiters: number | null;
+    transmissionFluid: string | null;
+    coolant: string | null;
+  };
+  recommendations: Array<{
+    title: string;
+    action: string;
+    dueKm: number | null;
+    priority: "safety" | "urgent" | "routine" | "info";
+    sourceBasis: "manual_excerpt" | "oem_schedule_estimate" | "service_history";
+    citation: string | null;
+  }>;
+  manualAnswer: string | null;
+  manuals: Array<{
+    identifier: string;
+    title: string;
+    year: string | null;
+    url: string;
+    source: "Internet Archive";
+  }>;
+  catalogMatchesCount: number;
+  mode: "ai_grounded" | "catalog_only";
+}
+
+export async function requestManualRecommendationsAi(payload: {
+  vehicle: Partial<Vehicle>;
+  drivingConditions?: "normal" | "severe";
+  question?: string;
+  serviceHistory?: Array<{ date: string; mileage: number; title: string; category: string }>;
+}): Promise<ManualRecommendationsResponse> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/ai/manual-recommendations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      drivingConditions: payload.drivingConditions || "normal",
+      question: payload.question || "",
+      serviceHistory: payload.serviceHistory || [],
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось получить рекомендации по инструкции");
+  }
+  return res.json();
+}
+
+export interface IngestedManualSummary {
+  id: string;
+  make: string;
+  model: string;
+  title: string;
+  fileName: string | null;
+  pageCount: number;
+  chunkCount: number;
+  createdAt: string;
+  structuredSpecs: {
+    engineOil: string | null;
+    oilVolumeLiters: number | null;
+    transmissionFluid: string | null;
+    coolant: string | null;
+    brakeFluid: string | null;
+    sparkPlugs: string | null;
+    tirePressure: string | null;
+  };
+}
+
+export interface ManualChunkPreview {
+  id: string;
+  manualId: string;
+  pageNumber: number;
+  sectionTitle: string | null;
+  content: string;
+  keywords: string[];
+}
+
+export async function fetchManualChunks(manualId: string, query?: string, limit = 8): Promise<ManualChunkPreview[]> {
+  const params = new URLSearchParams();
+  if (query?.trim()) params.set("q", query.trim());
+  params.set("limit", String(limit));
+  const res = await authenticatedFetch(`/api/manuals/${encodeURIComponent(manualId)}/chunks?${params.toString()}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось загрузить фрагменты инструкции");
+  }
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data?.chunks) ? data.chunks : [];
+}
+
+export async function fetchIngestedManuals(make?: string, model?: string): Promise<IngestedManualSummary[]> {
+  const params = new URLSearchParams();
+  if (make?.trim()) params.set("make", make.trim());
+  if (model?.trim()) params.set("model", model.trim());
+  const qs = params.toString();
+  const res = await authenticatedFetch(`/api/manuals${qs ? `?${qs}` : ""}`);
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data?.manuals) ? data.manuals : [];
+}
+
+export async function ingestPdfManual(payload: {
+  vehicle: Partial<Vehicle>;
+  title: string;
+  fileName: string;
+  pages: Array<{ pageNumber: number; text: string }>;
+}): Promise<IngestedManualSummary> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/manuals/ingest", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      title: payload.title,
+      fileName: payload.fileName,
+      pages: payload.pages,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось загрузить инструкцию");
+  }
+  const data = await res.json();
+  return data.manual;
+}
+
+export async function deleteIngestedManual(id: string): Promise<void> {
+  const res = await authenticatedFetch(`/api/manuals/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error("Не удалось удалить инструкцию");
+  }
+}
+
+export async function importArchiveManual(payload: {
+  identifier: string;
+  title?: string;
+  vehicle: Partial<Vehicle>;
+}): Promise<IngestedManualSummary> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/manuals/import-archive", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      identifier: payload.identifier,
+      title: payload.title,
+      vehicle: technicalVehicle,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось импортировать мануал из Internet Archive");
+  }
+  const data = await res.json();
+  return data.manual;
+}
+
+export interface EstimateAuditAiResponse {
+  verdict: string;
+  riskLevel: "low" | "medium" | "high";
+  potentialSavingsRub: number;
+  findings: Array<{
+    title: string;
+    severity: "warning" | "info";
+    reason: string;
+    potentialSavingRub: number | null;
+    sourceBasis: "manual_excerpt" | "service_history" | "oem_estimate";
+  }>;
+  questionsForAdvisor: string[];
+  manualReferences: string[];
+  mode: "ai_grounded" | "catalog_only";
+}
+
+export async function requestEstimateAuditAi(payload: {
+  vehicle: Partial<Vehicle>;
+  estimate: {
+    title?: string;
+    serviceCenter?: string;
+    totalCost?: number;
+    works?: Array<{ description?: string; cost?: number }>;
+    parts?: Array<{ name?: string; brand?: string; partNumber?: string; quantity?: number; unitPrice?: number }>;
+  };
+  serviceHistory?: Array<{ date: string; mileage: number; title: string }>;
+}): Promise<EstimateAuditAiResponse> {
+  const { vin: _vin, licensePlate: _licensePlate, photoUrl: _photoUrl, model3dUrl: _model3dUrl, registrationData: _registrationData, ...technicalVehicle } = payload.vehicle;
+  const res = await authenticatedFetch("/api/ai/audit-estimate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      vehicle: technicalVehicle,
+      estimate: payload.estimate,
+      serviceHistory: payload.serviceHistory || [],
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Не удалось выполнить AI-аудит сметы");
+  }
+  return res.json();
 }
 
 export async function requestPartLookupAi(payload: {
@@ -755,6 +1063,77 @@ export async function deleteTuningStage(id: string): Promise<void> {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Не удалось удалить этап тюнинга");
   }
+}
+
+export interface NhtsaVinDecodeResult {
+  vin: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  bodyClass?: string;
+  bodyType?: Vehicle["bodyType"];
+  engine?: string;
+  fuelType?: string;
+  transmission?: string;
+  driveType?: string;
+  plantCountry?: string;
+  vehicleType?: string;
+  errorCode?: string;
+  source: "nhtsa_vpic";
+}
+
+export interface NhtsaRecallItem {
+  campaignNumber: string;
+  reportDate: string;
+  component: string;
+  summary: string;
+  consequence: string;
+  remedy: string;
+  parkIt: boolean;
+}
+
+export interface NhtsaVinResponse {
+  decoded: NhtsaVinDecodeResult;
+  recallsCount: number;
+  recalls: NhtsaRecallItem[];
+  source: "NHTSA";
+}
+
+export interface NhtsaRecallsResponse {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  recalls: NhtsaRecallItem[];
+  source: "nhtsa_recalls";
+}
+
+export async function decodeVinViaNhtsa(vin: string): Promise<NhtsaVinResponse> {
+  const cleanVin = vin.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const res = await authenticatedFetch(`/api/nhtsa/decode/${encodeURIComponent(cleanVin)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Не удалось расшифровать VIN через NHTSA");
+  }
+  return data as NhtsaVinResponse;
+}
+
+export async function fetchNhtsaRecalls(params: {
+  make: string;
+  model: string;
+  year: number;
+}): Promise<NhtsaRecallsResponse> {
+  const search = new URLSearchParams({
+    make: params.make.trim(),
+    model: params.model.trim(),
+    year: String(params.year),
+  });
+  const res = await authenticatedFetch(`/api/nhtsa/recalls?${search.toString()}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Не удалось загрузить отзывные кампании NHTSA");
+  }
+  return data as NhtsaRecallsResponse;
 }
 
 // Backup and reset APIs. The server scopes these operations to the authenticated account.

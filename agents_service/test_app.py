@@ -219,6 +219,41 @@ class AgentEndpointAuthTests(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 503)
         self.assertIn("GEMINI_API_KEY", str(ctx.exception.detail))
 
+    def test_supports_carbon_neon_hydrogen_reviewers_and_model_override(self):
+        from agents_service.app import _build_agents, AVAILABLE_MODELS
+
+        default_agents = _build_agents()
+        self.assertEqual(default_agents["carbon_reviewer"]["model"], "gemini-4-carbon-high")
+        self.assertEqual(default_agents["neon_reviewer"]["model"], "gemini-4-neon")
+        self.assertEqual(default_agents["hydrogen_reviewer"]["model"], "gemini-4-hydrogen")
+        self.assertEqual(default_agents["argon_reviewer"]["model"], "gemini-4-argon")
+        self.assertEqual(default_agents["orchestrator"]["model"], "gemini-pro-orchestrator")
+        self.assertIn("gemini-pro-orchestrator", AVAILABLE_MODELS)
+        self.assertIn("gemini-4-carbon", AVAILABLE_MODELS)
+        self.assertIn("gemini-4-carbon-high", AVAILABLE_MODELS)
+
+        overridden = _build_agents("gemini-4-carbon-high")
+        self.assertEqual(overridden["architect"]["model"], "gemini-4-carbon-high")
+
+        with patch.dict(
+            os.environ,
+            {
+                "AGENTS_API_TOKEN": "expected-secret",
+                "GOOGLE_GENAI_USE_VERTEXAI": "true",
+            },
+            clear=False,
+        ):
+            with self.assertRaises(HTTPException) as ctx:
+                asyncio.run(
+                    run_agents(
+                        AgentRequest(task="review project", agents=["carbon_reviewer"], model="unknown-model-xyz"),
+                        make_request("192.0.2.88"),
+                        "expected-secret",
+                    )
+                )
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("Unsupported model", str(ctx.exception.detail))
+
 
 class AgentClientLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_model_not_found_retries_with_fallback_model(self):
@@ -290,6 +325,50 @@ class AgentClientLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             client.aio.models.kwargs["config"].system_instruction,
             "Act as QA.",
+        )
+
+    async def test_eu_vertex_uses_european_multiregion_endpoint(self):
+        from types import SimpleNamespace
+        from agents_service.app import _run_agent
+
+        client_options = []
+
+        class FakeModels:
+            async def generate_content(self, **_kwargs):
+                return SimpleNamespace(text="agent answer")
+
+        class FakeAio:
+            models = FakeModels()
+
+            async def aclose(self):
+                pass
+
+        class FakeClient:
+            aio = FakeAio()
+
+            def __init__(self, **kwargs):
+                client_options.append(kwargs)
+
+        with patch("agents_service.app.genai.Client", FakeClient):
+            with patch.dict(
+                os.environ,
+                {
+                    "GOOGLE_GENAI_USE_VERTEXAI": "true",
+                    "GOOGLE_CLOUD_LOCATION": "eu",
+                    "GOOGLE_CLOUD_PROJECT": "garage-ai-test",
+                },
+                clear=False,
+            ):
+                await _run_agent(
+                    {"model": "gemini-test", "instruction": "Act as QA."},
+                    "qa",
+                    "Check endpoint selection.",
+                )
+
+        self.assertEqual(client_options[0]["location"], "eu")
+        self.assertEqual(
+            client_options[0]["http_options"].base_url,
+            "https://aiplatform.eu.rep.googleapis.com",
         )
 
     async def test_client_closes_when_provider_call_raises(self):

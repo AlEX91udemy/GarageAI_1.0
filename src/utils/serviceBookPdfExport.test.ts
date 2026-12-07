@@ -4,6 +4,7 @@ import {
   generateServiceBookHtml,
   exportServiceBookToPdf,
   downloadServiceBookHtml,
+  buildServiceBookShareText,
 } from "./serviceBookPdfExport";
 import { Vehicle, ServiceRecord } from "../types";
 
@@ -161,5 +162,15 @@ describe("serviceBookPdfExport", () => {
     createElementSpy.mockRestore();
     appendChildSpy.mockRestore();
     removeChildSpy.mockRestore();
+  });
+
+  it("builds a concise shareable service book summary without leaking raw VIN or plate", () => {
+    const text = buildServiceBookShareText(mockVehicle, mockRecords);
+    expect(text).toContain("Nissan X-Trail (2011)");
+    expect(text).toContain("168");
+    expect(text).toContain("14");
+    expect(text).toContain("Brembo Передние колодки (P56062)");
+    expect(text).not.toContain(mockVehicle.vin!);
+    expect(text).not.toContain(mockVehicle.licensePlate!);
   });
 });

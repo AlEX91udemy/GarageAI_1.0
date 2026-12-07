@@ -13,20 +13,27 @@ import {
   Loader2,
   FileText,
   ArrowRight,
+  AlertTriangle,
+  Copy,
 } from "lucide-react";
 import { Vehicle, ServiceRecord, FuelRecord } from "../types";
 import { SAMPLE_RECEIPT_IMAGE } from "../mockData";
-import { authenticatedFetch } from "../api";
+import { fetchVehicleRecommendations, requestEstimateAuditAi, requestReceiptOcr, type EstimateAuditAiResponse } from "../api";
+import { MAX_RECEIPT_IMAGE_BYTES, normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant, RECEIPT_INCOME_MESSAGE, RECEIPT_REFUND_MESSAGE } from "../receiptFields";
+import { auditServiceEstimate, buildRecentServiceHistory } from "../utils/serviceEstimateAudit";
+import { AiEstimateAuditResult } from "./AiEstimateAuditResult";
 
 interface ReceiptScannerModalProps {
   vehicle: Vehicle;
+  serviceRecords?: ServiceRecord[];
   onClose: () => void;
   onApplyService: (data: Partial<ServiceRecord>) => void;
-  onApplyFuel: (data: Partial<FuelRecord>) => void;
+  onApplyFuel: (data: Omit<FuelRecord, "id" | "vehicleId">) => void;
 }
 
 export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   vehicle,
+  serviceRecords = [],
   onClose,
   onApplyService,
   onApplyFuel,
@@ -36,6 +43,44 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   const [scanResult, setScanResult] = useState<any>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [sampleFallbackResult, setSampleFallbackResult] = useState<any>(null);
+  const [copiedAudit, setCopiedAudit] = useState(false);
+  const [aiAuditState, setAiAuditState] = useState<{ loading: boolean; data: EstimateAuditAiResponse | null; error: string | null }>({ loading: false, data: null, error: null });
+
+  const runDeepModalAudit = async () => {
+    if (!scanResult || aiAuditState.loading) return;
+    setAiAuditState({ loading: true, data: null, error: null });
+    try {
+      const data = await requestEstimateAuditAi({
+        vehicle,
+        estimate: {
+          title: scanResult.description,
+          serviceCenter: scanResult.merchantName,
+          totalCost: Number(scanResult.totalAmount) || 0,
+          works: scanResult.works,
+          parts: scanResult.parts,
+        },
+        serviceHistory: buildRecentServiceHistory(serviceRecords, vehicle.id),
+      });
+      setAiAuditState({ loading: false, data, error: null });
+    } catch (err) {
+      setAiAuditState({
+        loading: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Не удалось выполнить AI-аудит по мануалу",
+      });
+    }
+  };
+
+  const modalEstimateAudit =
+    scanResult && scanResult.category !== "fuel"
+      ? auditServiceEstimate({
+          title: scanResult.description,
+          serviceCenter: scanResult.merchantName,
+          totalCost: Number(scanResult.totalAmount) || 0,
+          works: scanResult.works,
+          parts: scanResult.parts,
+        })
+      : null;
 
   // Ready-made sample checks for instant testing
   const samplePresets = [
@@ -103,37 +148,52 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
 
     setIsScanning(true);
     setScanError(null);
+    setScanResult(null);
 
     try {
+      if (fallbackResult && imageToScan.startsWith("data:image/svg+xml")) {
+        setScanResult({ ...fallbackResult, recommendations: [] });
+        void fetchVehicleRecommendations(vehicle).then((recommendations) => {
+          setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
+        }).catch(() => undefined);
+        return;
+      }
+
       let detectedMime = "image/jpeg";
       if (imageToScan.startsWith("data:")) {
         const match = imageToScan.match(/^data:([^;]+);/);
         if (match) detectedMime = match[1];
       }
 
-      const response = await authenticatedFetch("/api/ai/scan-receipt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageBase64: imageToScan,
-          mimeType: detectedMime,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Ошибка при распознавании чека сервером.");
+      // Fetch the reviewed instruction guidance in parallel with OCR.
+      const recommendationsPromise = fetchVehicleRecommendations(vehicle).catch(() => null);
+      const data = await requestReceiptOcr(imageToScan, detectedMime);
+      if (data.operation === "refund" || data.operation === "income") {
+        setScanResult(null);
+        setScanError(data.operation === "refund" ? RECEIPT_REFUND_MESSAGE : RECEIPT_INCOME_MESSAGE);
+        return;
       }
-
-      const data = await response.json();
-      setScanResult(data);
-    } catch (err: any) {
-      console.error(err);
+      setScanResult({
+        ...data,
+        merchantName: normalizeReceiptMerchant(data.merchantName) ?? "",
+        date: normalizeReceiptDate(data.date) ?? "",
+        totalAmount: normalizeReceiptAmount(data.totalAmount) ?? "",
+        recommendations: [],
+      });
+      void recommendationsPromise.then((recommendations) => {
+        if (!recommendations) return;
+        setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
+      });
+    } catch (error) {
       // Demo presets may use a local fallback when the AI service is unavailable.
       // Never infer a receipt type by searching inside an encoded image data URL.
       if (fallbackResult) {
-        setScanResult(fallbackResult);
+        setScanResult({ ...fallbackResult, recommendations: [] });
+        void fetchVehicleRecommendations(vehicle).then((recommendations) => {
+          setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
+        }).catch(() => undefined);
       } else {
-        setScanError("Не удалось разобрать изображение. Проверьте качество фото и подключение к серверу.");
+        setScanError(error instanceof Error ? error.message : "Не удалось разобрать изображение. Проверьте качество фото.");
       }
     } finally {
       setIsScanning(false);
@@ -152,8 +212,8 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
       setScanError("Выберите файл изображения (JPG, PNG или WebP).");
       return;
     }
-    if (file.size > 9 * 1024 * 1024) {
-      setScanError("Фото слишком большое. Максимальный размер — 9 МБ.");
+    if (file.size > MAX_RECEIPT_IMAGE_BYTES) {
+      setScanError("Фото слишком большое. Максимальный размер — 6,7 МБ.");
       return;
     }
 
@@ -195,25 +255,24 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
       (sum: number, w: any) => sum + (Number.isFinite(Number(w?.cost)) && Number(w.cost) >= 0 ? Number(w.cost) : 0),
       0
     );
-    const calculatedTotal = laborCost + parts.reduce((sum: number, part: { unitPrice: number; quantity: number }) => sum + part.unitPrice * part.quantity, 0);
-    const totalCost = Number.isFinite(Number(scanResult.totalAmount)) && Number(scanResult.totalAmount) >= 0
-      ? Number(scanResult.totalAmount)
-      : calculatedTotal;
-    const date = typeof scanResult.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scanResult.date) && !Number.isNaN(Date.parse(scanResult.date))
-      ? scanResult.date
-      : new Date().toISOString().split("T")[0];
+    const totalCost = normalizeReceiptAmount(scanResult.totalAmount);
+    const date = normalizeReceiptDate(scanResult.date);
+    if (!date || !totalCost) {
+      setScanError("Укажите дату операции и сумму больше нуля.");
+      return;
+    }
 
     const recordData: Partial<ServiceRecord> = {
       date,
       mileage: vehicle.currentMileage,
-      category: "ТО и замена жидкостей",
-      title: scanResult.description || `Обслуживание в ${scanResult.merchantName || "автосервисе"}`,
-      description: `Чек от ${scanResult.merchantName || "сервиса"}. ` +
+      category: scanResult.category === "tires" ? "Шины и диски" : "Другое",
+      title: scanResult.description || "Расход по документу",
+      description:
         (Array.isArray(scanResult.works) ? scanResult.works.map((w: any) => typeof w?.description === "string" ? w.description.trim() : "").filter(Boolean).join(", ") : ""),
       laborCost: laborCost,
       parts: parts,
       totalCost,
-      serviceCenter: scanResult.merchantName || "Автосервис",
+      serviceCenter: scanResult.merchantName.trim(),
       receiptImages: imagePreview ? [imagePreview] : [],
       notes: scanResult.notes || "Распознано через AI-сканер чеков Garage AI.",
     };
@@ -225,26 +284,24 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   const handleApplyToFuel = () => {
     if (!scanResult) return;
 
-    const liters = Number(scanResult.fuelDetails?.liters);
-    const pricePerLiter = Number(scanResult.fuelDetails?.pricePerLiter);
-    const totalCost = Number(scanResult.totalAmount);
-    if (!Number.isFinite(liters) || liters <= 0 || !Number.isFinite(pricePerLiter) || pricePerLiter < 0 || !Number.isFinite(totalCost) || totalCost < 0) {
-      setScanError("Не удалось распознать объём, цену за литр или итоговую сумму. Проверьте чек и повторите сканирование.");
+    const liters = normalizeReceiptAmount(scanResult.fuelDetails?.liters);
+    const pricePerLiter = normalizeReceiptAmount(scanResult.fuelDetails?.pricePerLiter);
+    const totalCost = normalizeReceiptAmount(scanResult.totalAmount);
+    const date = normalizeReceiptDate(scanResult.date);
+    const fuelType = typeof scanResult.fuelDetails?.fuelType === "string" ? scanResult.fuelDetails.fuelType.trim() : "";
+    if (!date || !liters || !pricePerLiter || !totalCost || !fuelType) {
+      setScanError("Укажите дату, сумму, тип топлива, объём и цену за литр.");
       return;
     }
-    const date = typeof scanResult.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scanResult.date) && !Number.isNaN(Date.parse(scanResult.date))
-      ? scanResult.date
-      : new Date().toISOString().split("T")[0];
-
-    const fuelData: Partial<FuelRecord> = {
+    const fuelData: Omit<FuelRecord, "id" | "vehicleId"> = {
       date,
       mileage: vehicle.currentMileage,
       liters,
       pricePerLiter,
       totalCost,
-      fuelType: scanResult.fuelDetails?.fuelType || "АИ-95",
-      isFullTank: true,
-      station: scanResult.merchantName || "АЗС",
+      fuelType,
+      isFullTank: false,
+      station: scanResult.merchantName.trim(),
     };
 
     onApplyFuel(fuelData);
@@ -298,11 +355,13 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                 <button
                   key={i}
                   type="button"
+                  disabled={isScanning}
                   onClick={() => {
                     setImagePreview(preset.dataUrl);
                     setSampleFallbackResult(preset.fallbackResult);
                     setScanResult(null);
                     setScanError(null);
+                    setAiAuditState({ loading: false, data: null, error: null });
                   }}
                   className={`p-2.5 rounded-2xl border text-left text-xs transition cursor-pointer ${
                     imagePreview === preset.dataUrl
@@ -337,6 +396,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                       type="file"
                       accept="image/*"
                       capture="environment"
+                      disabled={isScanning}
                       onChange={handleFileUpload}
                       className="hidden"
                     />
@@ -376,6 +436,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                     type="file"
                     accept="image/*"
                     capture="environment"
+                    disabled={isScanning}
                     onChange={handleFileUpload}
                     className="hidden"
                   />
@@ -386,7 +447,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
 
           {/* Scan Error */}
           {scanError && (
-            <div className="p-3 bg-brand-soft border border-brand-border rounded-2xl flex items-center gap-2 text-xs text-brand-hover">
+            <div role="alert" className="p-3 bg-brand-soft border border-brand-border rounded-2xl flex items-center gap-2 text-xs text-brand-hover">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{scanError}</span>
             </div>
@@ -398,26 +459,27 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Чек успешно распознан!</span>
+                  <span>{scanResult._source === "local-tesseract" ? "Распознано локально, проверьте поля" : "Чек успешно распознан"}</span>
                 </div>
-                <span className="text-sm font-extrabold font-mono text-emerald-900">
-                  {Number(scanResult.totalAmount || 0).toLocaleString("ru-RU")} ₽
-                </span>
+                {Number.isFinite(Number(scanResult.totalAmount)) && Number(scanResult.totalAmount) > 0 && (
+                  <span className="text-sm font-extrabold font-mono text-emerald-900">
+                    {Number(scanResult.totalAmount).toLocaleString("ru-RU")} {scanResult.currency || "₽"}
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <span className="text-neutral-500">Организация:</span>{" "}
-                  <strong className="text-neutral-900">
-                    {scanResult.merchantName || "Не указана"}
-                  </strong>
-                </div>
-                <div>
-                  <span className="text-neutral-500">Дата:</span>{" "}
-                  <strong className="text-neutral-900 font-mono">
-                    {scanResult.date || "Сегодня"}
-                  </strong>
-                </div>
+                {([["Организация", "merchantName", "text"], ["Дата операции", "date", "date"], ["Сумма, ₽", "totalAmount", "number"]] as const).map(([label, key, type]) => (
+                  <label key={key} className="block text-neutral-600">{label}
+                    <input type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} value={scanResult[key]} onChange={e => setScanResult({ ...scanResult, [key]: e.target.value })} className="w-full mt-1 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-neutral-900" />
+                  </label>
+                ))}
+                <label className="block text-neutral-600">Запись
+                  <select value={scanResult.category === "fuel" ? "fuel" : "other"} onChange={e => setScanResult({ ...scanResult, category: e.target.value })} className="w-full mt-1 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-neutral-900">
+                    <option value="other">Журнал обслуживания</option>
+                    <option value="fuel">Расходы на топливо</option>
+                  </select>
+                </label>
                 <div className="col-span-2">
                   <span className="text-neutral-500">Назначение:</span>{" "}
                   <strong className="text-neutral-900">
@@ -456,12 +518,113 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
               )}
 
               {/* Parsed Fuel details */}
-              {scanResult.fuelDetails && scanResult.fuelDetails.liters && (
-                <div className="p-2 bg-white rounded-xl border border-emerald-100 text-xs flex items-center justify-between">
-                  <span>
-                    Топливо: <strong>{scanResult.fuelDetails.fuelType || "Бензин"}</strong>,{" "}
-                    <strong>{scanResult.fuelDetails.liters} л</strong> по {scanResult.fuelDetails.pricePerLiter} ₽/л
-                  </span>
+              {scanResult.category === "fuel" && (
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  {([["Тип топлива", "fuelType", "text"], ["Объём, л", "liters", "number"], ["Цена за литр, ₽", "pricePerLiter", "number"]] as const).map(([label, key, type]) => (
+                    <label key={key} className="block text-neutral-600">{label}
+                      <input type={type} min={type === "number" ? 0 : undefined} step={type === "number" ? "any" : undefined} value={scanResult.fuelDetails?.[key] ?? ""} onChange={e => setScanResult({ ...scanResult, fuelDetails: { ...scanResult.fuelDetails, [key]: e.target.value } })} className="w-full mt-1 rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-neutral-900" />
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {modalEstimateAudit && (
+                <div
+                  className={`rounded-2xl border p-3.5 space-y-2.5 ${
+                    modalEstimateAudit.status === "attention"
+                      ? "bg-amber-50 border-amber-300 text-neutral-900"
+                      : "bg-white border-emerald-200 text-neutral-900"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                      {modalEstimateAudit.status === "attention" ? (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      )}
+                      <span>AI-Аудит заказ-наряда СТО</span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        modalEstimateAudit.status === "attention"
+                          ? "bg-amber-200/80 text-amber-900"
+                          : "bg-emerald-100 text-emerald-900"
+                      }`}
+                    >
+                      {modalEstimateAudit.status === "attention"
+                        ? `Спорных позиций: ${(modalEstimateAudit.flaggedUpsellRub + modalEstimateAudit.unexplainedDiffRub).toLocaleString("ru-RU")} ₽`
+                        : "Навязанных услуг не обнаружено"}
+                    </span>
+                  </div>
+
+                  {modalEstimateAudit.findings.length > 0 && (
+                    <div className="space-y-1.5">
+                      {modalEstimateAudit.findings.map((finding) => (
+                        <div key={finding.id} className="rounded-xl bg-white border border-amber-200/80 p-2 text-xs">
+                          <div className="flex items-start justify-between gap-2 font-bold text-neutral-900">
+                            <span>{finding.title}</span>
+                            {finding.amountRub ? (
+                              <span className="font-mono text-brand-strong shrink-0">
+                                {finding.amountRub.toLocaleString("ru-RU")} ₽
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="text-[11px] text-neutral-600 mt-0.5">{finding.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="text-xs bg-white/80 rounded-xl border border-neutral-200/80 p-2.5">
+                    <div className="font-bold text-neutral-800 mb-1">Вопросы мастеру-приёмщику:</div>
+                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-neutral-700">
+                      {modalEstimateAudit.questionsForAdvisor.map((q, idx) => (
+                        <li key={idx}>{q}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={aiAuditState.loading}
+                      onClick={() => void runDeepModalAudit()}
+                      className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {aiAuditState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      <span>{aiAuditState.loading ? "Сверяем с мануалом…" : "Углублённый AI-аудит по мануалу"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(modalEstimateAudit.summaryText);
+                        setCopiedAudit(true);
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedAudit ? "Отчёт скопирован!" : "Скопировать разбор сметы"}</span>
+                    </button>
+                  </div>
+                  <AiEstimateAuditResult data={aiAuditState.data} error={aiAuditState.error} />
+                </div>
+              )}
+
+              {Array.isArray(scanResult.recommendations) && scanResult.recommendations.length > 0 && (
+                <div className="rounded-2xl border border-brand-200 bg-brand-50 p-3">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-bold text-brand-strong">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    Рекомендации по инструкции
+                  </div>
+                  <div className="space-y-2">
+                    {scanResult.recommendations.map((item: any) => (
+                      <div key={item.id} className="text-xs leading-relaxed text-neutral-700">
+                        <strong>{item.title}:</strong> {item.text}
+                        <span className="ml-1 text-[10px] text-neutral-500">({item.confidence === "high" ? "подтверждено руководством" : "сверьте с руководством"})</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -474,7 +637,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                     className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
                   >
                     <Fuel className="w-4 h-4" />
-                    <span>Записать в журнал заправок ({scanResult.totalAmount} ₽)</span>
+                    <span>Записать в журнал заправок</span>
                   </button>
                 ) : (
                   <button
@@ -483,7 +646,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                     className="w-full py-2.5 bg-brand-strong hover:bg-brand text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-md active:scale-95"
                   >
                     <Wrench className="w-4 h-4" />
-                    <span>Создать запись ремонта с запчастями ({scanResult.totalAmount} ₽)</span>
+                    <span>Перенести в журнал обслуживания</span>
                   </button>
                 )}
               </div>

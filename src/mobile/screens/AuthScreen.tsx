@@ -31,17 +31,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="flex flex-col justify-between h-full w-full bg-neutral-950 text-white p-6 pb-8 select-none">
+    <div className="flex flex-col justify-between h-full w-full bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white p-6 pb-8 select-none">
       {/* Header */}
       <div className="flex items-center justify-between pt-4">
         <div className="flex items-center gap-2">
           <img src="/garage-ai-mark.png" alt="" className="w-8 h-8 rounded-lg" />
           <div>
-            <div className="text-xs font-bold text-white tracking-tight">Garage AI ID</div>
-            <div className="text-[10px] text-neutral-400">Демо-доступ к авто</div>
+            <div className="text-xs font-bold text-neutral-900 dark:text-white tracking-tight">Garage AI ID</div>
+            <div className="text-[10px] text-neutral-500 dark:text-slate-400">Демо-доступ к авто</div>
           </div>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-[10px] font-mono flex items-center gap-1">
           <ShieldCheck className="w-3 h-3" />
           Демо-режим
         </span>
@@ -49,16 +49,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       {/* Center PIN pad */}
       <div className="flex flex-col items-center my-auto">
-        <div className="w-14 h-14 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-brand-on-dark mb-4 shadow-lg">
+        <div className="w-14 h-14 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200 dark:border-[#243044] flex items-center justify-center text-brand-strong dark:text-brand-on-dark mb-4 shadow-sm">
           <KeyRound className="w-7 h-7" />
         </div>
 
-        <h2 className="text-xl font-black text-white tracking-tight mb-1">
+        <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight mb-1">
           Введите PIN-код
         </h2>
-        <p className="text-xs text-neutral-400 mb-6 text-center max-w-xs">
+        <p className="text-xs text-neutral-500 dark:text-slate-400 mb-6 text-center max-w-xs">
           Демонстрационный экран: принимается любой 4-значный PIN. <br />
-          <span className="text-neutral-300 font-mono">{userEmail}</span>
+          <span className="text-neutral-700 dark:text-slate-300 font-mono">{userEmail}</span>
         </p>
 
         {/* PIN Indicators */}
@@ -71,7 +71,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 className={`w-3.5 h-3.5 rounded-full transition-all duration-200 ${
                   isFilled
                     ? "bg-brand scale-110 shadow-sm shadow-brand/80"
-                    : "bg-neutral-800 border border-neutral-700"
+                    : "bg-neutral-200 dark:bg-[#17202e] border border-neutral-300 dark:border-[#243044]"
                 }`}
               />
             );
@@ -84,25 +84,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <button
               key={num}
               onClick={() => handleDigit(String(num))}
-              className="w-16 h-16 rounded-2xl bg-neutral-900/80 hover:bg-neutral-800 active:bg-neutral-700 border border-neutral-800/80 text-xl font-bold text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-sm mx-auto"
+              className="w-16 h-16 rounded-2xl bg-white dark:bg-[#17202e] hover:bg-neutral-100 dark:hover:bg-[#1c2637] active:bg-neutral-200 border border-neutral-200 dark:border-[#243044] text-xl font-bold text-neutral-900 dark:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-xs mx-auto"
             >
               {num}
             </button>
           ))}
           <button
             onClick={() => onSuccess?.()}
-            className="w-16 h-16 rounded-2xl text-[11px] font-bold text-neutral-400 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer mx-auto"
+            className="w-16 h-16 rounded-2xl text-[11px] font-bold text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer mx-auto"
           >
             Гость
           </button>
           <button
-            onClick={() => handleDigit("0")}            className="w-16 h-16 rounded-2xl bg-neutral-900/80 hover:bg-neutral-800 active:bg-neutral-700 border border-neutral-800/80 text-xl font-bold text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-sm mx-auto"
+            onClick={() => handleDigit("0")}
+            className="w-16 h-16 rounded-2xl bg-white dark:bg-[#17202e] hover:bg-neutral-100 dark:hover:bg-[#1c2637] active:bg-neutral-200 border border-neutral-200 dark:border-[#243044] text-xl font-bold text-neutral-900 dark:text-white flex items-center justify-center transition active:scale-95 cursor-pointer shadow-xs mx-auto"
           >
             0
           </button>
           <button
             onClick={handleDelete}
-            className="w-16 h-16 rounded-2xl text-xs font-semibold text-neutral-400 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer mx-auto"
+            className="w-16 h-16 rounded-2xl text-xs font-semibold text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer mx-auto"
           >
             ⌫
           </button>
@@ -113,7 +114,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       <div className="flex flex-col items-center gap-2">
         <button
           onClick={onSuccess}
-          className="text-xs font-medium text-brand-on-dark hover:text-brand-light flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-neutral-900 transition cursor-pointer"
+          className="text-xs font-medium text-brand-strong dark:text-brand-on-dark hover:text-brand flex items-center gap-1.5 py-1 px-3 rounded-lg hover:bg-neutral-200/60 dark:hover:bg-[#17202e] transition cursor-pointer"
         >
           <Smartphone className="w-3.5 h-3.5" />
           Гостевой вход (демо, без биометрии)

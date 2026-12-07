@@ -60,7 +60,8 @@ export type QuickActionType =
   | "problem"
   | "photo"
   | "scan_receipt"
-  | "scan_barcode";
+  | "scan_barcode"
+  | "ai_diagnostics";
 
 export interface PrefilledScanData {
   targetType: "service" | "part";

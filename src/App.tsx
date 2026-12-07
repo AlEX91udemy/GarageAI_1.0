@@ -62,6 +62,7 @@ import {
   restoreSession,
 } from "./api";
 import { CarHeader } from "./components/CarHeader";
+import { EmptyGarageState } from "./components/EmptyGarageState";
 import { confirmVehicleCommand } from "./utils/vehicleCommandConfirmation";
 import { Dashboard } from "./components/Dashboard";
 import { ServiceLogView } from "./components/ServiceLogView";
@@ -72,6 +73,15 @@ import { TuningProjectView } from "./components/TuningProjectView";
 import { readThemePreference, saveThemePreference, applyThemePreference, type ThemePreference } from "./themePreference";
 import { Smartphone } from "lucide-react";
 import type { SyncStatus } from "./mobile/types";
+import {
+  INITIAL_VEHICLES,
+  INITIAL_SERVICE_RECORDS,
+  INITIAL_FUEL_RECORDS,
+  INITIAL_OEM_SCHEDULES,
+  INITIAL_GARAGE_PARTS,
+  INITIAL_TO_FIX_TASKS,
+  INITIAL_TUNING_STAGES,
+} from "./mockData";
 
 type ActiveView =
   | "dashboard"
@@ -281,9 +291,12 @@ export default function App() {
   const [showAddServiceModal, setShowAddServiceModal] = useState(false);
   const [showScanReceiptModal, setShowScanReceiptModal] = useState(false);
   const [showAiMechanicModal, setShowAiMechanicModal] = useState(false);
+  const [aiMechanicServiceRecord, setAiMechanicServiceRecord] = useState<ServiceRecord | undefined>();
   const [showServiceBookModal, setShowServiceBookModal] = useState(false);
   const [showVehicleModal, setShowVehicleModal] = useState(false);
   const [vehicleModalMode, setVehicleModalMode] = useState<"edit" | "add">("edit");
+  const [initialVehicleVin, setInitialVehicleVin] = useState<string | undefined>(undefined);
+  const [autoOpenStsScanner, setAutoOpenStsScanner] = useState(false);
   const [showRemindersModal, setShowRemindersModal] = useState(false);
   const [showInstallPcModal, setShowInstallPcModal] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
@@ -684,6 +697,26 @@ export default function App() {
     });
   };
 
+  // Quick update vehicle driving conditions
+  const handleUpdateDrivingConditions = (vehicleId: string, drivingConditions: "normal" | "severe") => {
+    setVehicles((prev) => prev.map((v) => (v.id === vehicleId ? { ...v, drivingConditions } : v)));
+    if (hasGarageAccess && cacheOwnerRef.current !== "guest") {
+      apiUpdateVehicle(vehicleId, { drivingConditions }).catch(handleMutationError);
+    }
+  };
+
+  const handleLoadDemoGarage = () => {
+    if (hasGarageAccess && cacheOwnerRef.current !== "guest") return;
+    setVehicles(INITIAL_VEHICLES);
+    setServiceRecords(INITIAL_SERVICE_RECORDS);
+    setFuelRecords(INITIAL_FUEL_RECORDS);
+    setOemSchedules(INITIAL_OEM_SCHEDULES);
+    setGarageParts(INITIAL_GARAGE_PARTS);
+    setToFixTasks(INITIAL_TO_FIX_TASKS);
+    setTuningStages(INITIAL_TUNING_STAGES);
+    setActiveVehicleId(INITIAL_VEHICLES[0]?.id || "empty-garage");
+  };
+
   // Delete vehicle
   const handleDeleteVehicle = (vehicleId: string): boolean => {
     const vehicleToDelete = vehicles.find((vehicle) => vehicle.id === vehicleId);
@@ -957,6 +990,7 @@ export default function App() {
       {showScanReceiptModal && (
         <ReceiptScannerModal
           vehicle={currentVehicle}
+          serviceRecords={serviceRecords}
           onClose={() => setShowScanReceiptModal(false)}
           onApplyService={(serviceData) => {
             setServiceModalInitialData(serviceData);
@@ -964,16 +998,9 @@ export default function App() {
           }}
           onApplyFuel={(fuelData) => {
             handleAddFuelRecord({
+              ...fuelData,
               id: "fuel-" + crypto.randomUUID(),
               vehicleId: currentVehicle.id,
-              date: fuelData.date || new Date().toISOString().split("T")[0],
-              mileage: fuelData.mileage || currentVehicle.currentMileage,
-              liters: fuelData.liters || 50,
-              pricePerLiter: fuelData.pricePerLiter || 60,
-              totalCost: fuelData.totalCost || 3000,
-              fuelType: fuelData.fuelType || "АИ-95",
-              isFullTank: true,
-              station: fuelData.station || "АЗС",
             });
             setActiveView("expenses");
           }}
@@ -984,6 +1011,7 @@ export default function App() {
         <AiMechanicModal
           vehicle={currentVehicle}
           serviceRecords={serviceRecords}
+          selectedServiceRecord={aiMechanicServiceRecord}
           onClose={() => setShowAiMechanicModal(false)}
           onAddTaskToFix={(task) => {
             // Сохраняем задачу на сервере, иначе она теряется после перезагрузки.
@@ -1008,7 +1036,13 @@ export default function App() {
           currentVehicle={currentVehicle}
           allVehicles={vehicles}
           initialMode={vehicleModalMode}
-          onClose={() => setShowVehicleModal(false)}
+          initialVin={initialVehicleVin}
+          initialOpenStsScanner={autoOpenStsScanner}
+          onClose={() => {
+            setShowVehicleModal(false);
+            setInitialVehicleVin(undefined);
+            setAutoOpenStsScanner(false);
+          }}
           onSaveVehicle={handleSaveVehicle}
           onAddVehicle={handleAddVehicle}
           onDeleteVehicle={handleDeleteVehicle}
@@ -1054,11 +1088,17 @@ export default function App() {
       )}
     </>
   );
+  const loadingShell = (
+    <main aria-busy="true" className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0D131D] text-slate-500 text-sm font-medium">
+      Загрузка GarageAI…
+    </main>
+  );
+
   // Professional WebApp for desktop, MobileApp for mobile preview
   // below is intentionally unreachable while the product finishes migrating.
   if (appPlatform === "web") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <Suspense fallback={loadingShell}>
         <WebApp
           vehicles={vehicles}
           activeVehicleId={activeVehicleId}
@@ -1082,6 +1122,9 @@ export default function App() {
           onDeleteVehicle={handleDeleteVehicle}
           onUpdateVehicleColor={handleUpdateVehicleColor}
           onUpdateVehicleModel3d={handleUpdateVehicleModel3d}
+          onUpdateDrivingConditions={handleUpdateDrivingConditions}
+          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
+          onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onSaveOemScheduleItems={handleSaveOemScheduleItems}
           onAddOemScheduleItem={handleAddOemScheduleItem}
@@ -1116,7 +1159,10 @@ export default function App() {
           }}
           onOpenAddService={() => setShowAddServiceModal(true)}
           onOpenScanReceipt={() => setShowScanReceiptModal(true)}
-          onOpenAiMechanic={() => setShowAiMechanicModal(true)}
+          onOpenAiMechanic={(record) => {
+            setAiMechanicServiceRecord(record);
+            setShowAiMechanicModal(true);
+          }}
           onOpenServiceBook={handleOpenServiceBook}
           onOpenReminders={() => setShowRemindersModal(true)}
           onOpenAddVehicle={() => {
@@ -1141,7 +1187,7 @@ export default function App() {
   // Mobile preview mode
   if (appPlatform === "mobile") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <Suspense fallback={loadingShell}>
         <MobileApp
           variant="preview"
           vehicles={vehicles}
@@ -1153,37 +1199,62 @@ export default function App() {
           oemSchedules={oemSchedules}
           toFixTasks={toFixTasks}
           garageParts={garageParts}
+          tuningStages={tuningStages}
           onAddServiceRecord={handleAddServiceRecord}
           onDeleteServiceRecord={handleDeleteServiceRecord}
           onAddFuelRecord={handleAddFuelRecord}
           onAddGaragePart={handleAddGaragePart}
           onDeleteGaragePart={handleDeleteGaragePart}
           onUpdateGaragePart={handleUpdateGaragePart}
+          onCreateTuningStage={handleCreateTuningStage}
+          onUpdateTuningStage={handleUpdateTuningStage}
+          onDeleteTuningStage={handleDeleteTuningStage}
           onAddToFixTask={handleCreateToFixTask}
           onToggleToFixStatus={handleToggleToFixStatus}
           onUpdateMileage={handleUpdateMileage}
           onOpenAddVehicleModal={() => {
             setVehicleModalMode("add");
+            setInitialVehicleVin(undefined);
             setShowVehicleModal(true);
           }}
           onOpenEditVehicleModal={() => {
             setVehicleModalMode("edit");
+            setInitialVehicleVin(undefined);
+            setShowVehicleModal(true);
+          }}
+          onApplyVinToVehicle={(vin, matchingVehicleId) => {
+            const matchingVehicle = vehicles.find((vehicle) => vehicle.id === matchingVehicleId);
+            if (matchingVehicle) setActiveVehicleId(matchingVehicle.id);
+            setVehicleModalMode(matchingVehicle ? "edit" : "add");
+            setInitialVehicleVin(vin);
             setShowVehicleModal(true);
           }}
           onOpenDataBackupModal={() => setShowBackupModal(true)}
           onSwitchToWebView={() => handleSetPlatform("web")}
           onOpenServiceBookModal={handleOpenServiceBook}
           onOpenRemindersModal={() => setShowRemindersModal(true)}
-          onOpenAiMechanicModal={() => setShowAiMechanicModal(true)}
+          onOpenAiMechanicModal={(record) => {
+            setAiMechanicServiceRecord(record);
+            setShowAiMechanicModal(true);
+          }}
           onOpenScanReceiptModal={() => setShowScanReceiptModal(true)}
+          onOpenScanStsModal={() => {
+            setVehicleModalMode(currentVehicle ? "edit" : "add");
+            setInitialVehicleVin(undefined);
+            setAutoOpenStsScanner(true);
+            setShowVehicleModal(true);
+          }}
           onOpenAddServiceModal={(data) => {
             setServiceModalInitialData(data);
             setShowAddServiceModal(true);
           }}
           onUpdateVehicleColor={(_vehicleId, color) => handleUpdateVehicleColor(color)}
+          onUpdateDrivingConditions={handleUpdateDrivingConditions}
+          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
+          onLoadDemoGarage={handleLoadDemoGarage}
           onLogout={() => {
             handleLogout();
           }}
@@ -1343,7 +1414,7 @@ export default function App() {
               <span
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   syncStatus === "error"
-                    ? "bg-red-500"
+                    ? "bg-brand"
                     : isOnline
                     ? "bg-emerald-500 shadow-sm shadow-emerald-500/80 animate-pulse"
                     : "bg-amber-500"
@@ -1498,7 +1569,19 @@ export default function App() {
 
         {/* Dynamic View Rendering */}
         <div className="mt-5">
-          {activeView === "dashboard" && (
+          {activeView === "dashboard" && vehicles.length === 0 && currentVehicle.id === "empty-garage" ? (
+            <EmptyGarageState
+              isDark={theme === "dark"}
+              className="rounded-3xl border border-neutral-200/80 dark:border-[#243044] min-h-[420px]"
+              onAddVehicle={() => {
+                setVehicleModalMode("add");
+                setShowVehicleModal(true);
+              }}
+              onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
+              onOpenScanReceipt={() => setShowScanReceiptModal(true)}
+              onOpenAiDiagnostics={() => setShowAiMechanicModal(true)}
+            />
+          ) : activeView === "dashboard" && (
             <Dashboard
               vehicle={currentVehicle}
               serviceRecords={serviceRecords}
@@ -1516,6 +1599,8 @@ export default function App() {
               onOpenOemSchedule={() => setActiveView("oem_schedule")}
               onOpenInventoryToFix={() => setActiveView("garage_inventory")}
               onOpenServiceBook={handleOpenServiceBook}
+              onUpdateDrivingConditions={(conditions) => handleUpdateDrivingConditions(currentVehicle.id, conditions)}
+              allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
             />
           )}
 
@@ -1529,6 +1614,10 @@ export default function App() {
               }}
               onScanReceipt={() => setShowScanReceiptModal(true)}
               onDeleteRecord={handleDeleteServiceRecord}
+              onAskMechanic={(record) => {
+                setAiMechanicServiceRecord(record);
+                setShowAiMechanicModal(true);
+              }}
             />
           )}
 

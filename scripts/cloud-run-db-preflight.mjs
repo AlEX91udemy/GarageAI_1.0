@@ -26,10 +26,11 @@ try {
     db.unsafe(`SELECT count(*)::integer AS count FROM garageai_sessions WHERE revoked_at_ms IS NULL AND expires_at_ms > ${Date.now()}`),
   ]);
   const version = Number(schema[0]?.version ?? 0);
-  if (version !== 3) throw new Error(`Expected schema version 3, got ${version}`);
+  if (version < 3) throw new Error(`Expected schema version >= 3, got ${version}`);
   console.log(JSON.stringify({
     status: "database-ready-for-review",
     schemaVersion: version,
+    manualRagMigrationApplied: version >= 4,
     users: Number(users[0]?.count ?? 0),
     garages: Number(garages[0]?.count ?? 0),
     activeSessions: Number(sessions[0]?.count ?? 0),

@@ -8,6 +8,7 @@ export interface AgentServiceEnvironment {
 export interface AgentServiceRequest {
   task: string;
   agents?: string[];
+  model?: string;
 }
 
 export interface AgentServiceResponse {

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { lazy, Suspense, useLayoutEffect, useState } from "react";
 import {
   Vehicle,
   ServiceRecord,
@@ -7,6 +7,7 @@ import {
   ToFixTask,
   GaragePart,
   ReminderRecord,
+  TuningStage,
 } from "../types";
 import { MobileTab, MobileScreenId, QuickActionType, SyncStatus } from "./types";
 import { DarkVariant, ThemeMode, readDarkVariant, saveDarkVariant } from "./theme";
@@ -14,32 +15,34 @@ import { readThemePreference, saveThemePreference, applyThemePreference } from "
 import { MobileBottomBar } from "./navigation/MobileBottomBar";
 import { QuickActionSheet } from "./navigation/QuickActionSheet";
 
-// Screens
+// Core eager screens (first paint & instant tab/profile navigation)
 import { SplashScreen } from "./screens/SplashScreen";
-import { OnboardingScreen } from "./screens/OnboardingScreen";
-import { AuthScreen } from "./screens/AuthScreen";
 import { HomeScreen } from "./screens/HomeScreen";
-import { GarageScreen } from "./screens/GarageScreen";
 import { VehicleProfileScreen } from "./screens/VehicleProfileScreen";
 import { ServiceScreen } from "./screens/ServiceScreen";
-import { ServiceDetailScreen } from "./screens/ServiceDetailScreen";
-import { RepairScreen } from "./screens/RepairScreen";
-import { ExpensesScreen } from "./screens/ExpensesScreen";
-import { ToFixScreen } from "./screens/ToFixScreen";
-import { ProblemDetailScreen } from "./screens/ProblemDetailScreen";
-import { AiDiagnosticsScreen } from "./screens/AiDiagnosticsScreen";
-import { FuelScreen } from "./screens/FuelScreen";
-import { PartsScreen } from "./screens/PartsScreen";
-import { PartDetailScreen } from "./screens/PartDetailScreen";
 import { ProjectsScreen, TuningProject } from "./screens/ProjectsScreen";
 import { ProjectDetailScreen } from "./screens/ProjectDetailScreen";
-import { BeforeAfterScreen } from "./screens/BeforeAfterScreen";
-import { AddEventScreen } from "./screens/AddEventScreen";
-import { ScanReceiptScreen } from "./screens/ScanReceiptScreen";
-import { BarcodeScannerScreen } from "./screens/BarcodeScannerScreen";
-import { NotificationsScreen } from "./screens/NotificationsScreen";
-import { ProfileScreen } from "./screens/ProfileScreen";
-import { SettingsScreen } from "./screens/SettingsScreen";
+
+// Secondary screens code-split with React.lazy to shrink initial MobileApp bundle
+const OnboardingScreen = lazy(() => import("./screens/OnboardingScreen").then((m) => ({ default: m.OnboardingScreen })));
+const AuthScreen = lazy(() => import("./screens/AuthScreen").then((m) => ({ default: m.AuthScreen })));
+const GarageScreen = lazy(() => import("./screens/GarageScreen").then((m) => ({ default: m.GarageScreen })));
+const ServiceDetailScreen = lazy(() => import("./screens/ServiceDetailScreen").then((m) => ({ default: m.ServiceDetailScreen })));
+const RepairScreen = lazy(() => import("./screens/RepairScreen").then((m) => ({ default: m.RepairScreen })));
+const ExpensesScreen = lazy(() => import("./screens/ExpensesScreen").then((m) => ({ default: m.ExpensesScreen })));
+const ToFixScreen = lazy(() => import("./screens/ToFixScreen").then((m) => ({ default: m.ToFixScreen })));
+const ProblemDetailScreen = lazy(() => import("./screens/ProblemDetailScreen").then((m) => ({ default: m.ProblemDetailScreen })));
+const AiDiagnosticsScreen = lazy(() => import("./screens/AiDiagnosticsScreen").then((m) => ({ default: m.AiDiagnosticsScreen })));
+const FuelScreen = lazy(() => import("./screens/FuelScreen").then((m) => ({ default: m.FuelScreen })));
+const PartsScreen = lazy(() => import("./screens/PartsScreen").then((m) => ({ default: m.PartsScreen })));
+const PartDetailScreen = lazy(() => import("./screens/PartDetailScreen").then((m) => ({ default: m.PartDetailScreen })));
+const BeforeAfterScreen = lazy(() => import("./screens/BeforeAfterScreen").then((m) => ({ default: m.BeforeAfterScreen })));
+const AddEventScreen = lazy(() => import("./screens/AddEventScreen").then((m) => ({ default: m.AddEventScreen })));
+const ScanReceiptScreen = lazy(() => import("./screens/ScanReceiptScreen").then((m) => ({ default: m.ScanReceiptScreen })));
+const BarcodeScannerScreen = lazy(() => import("./screens/BarcodeScannerScreen").then((m) => ({ default: m.BarcodeScannerScreen })));
+const NotificationsScreen = lazy(() => import("./screens/NotificationsScreen").then((m) => ({ default: m.NotificationsScreen })));
+const ProfileScreen = lazy(() => import("./screens/ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
+const SettingsScreen = lazy(() => import("./screens/SettingsScreen").then((m) => ({ default: m.SettingsScreen })));
 import { PrefilledScanData } from "./types";
 import { buildNotifications } from "../notifications";
 import {
@@ -50,7 +53,8 @@ import {
 } from "./settings";
 
 // Web modals we can trigger if needed or re-use
-import { Smartphone, Monitor, Sparkles, Car } from "lucide-react";
+import { Smartphone, Monitor } from "lucide-react";
+import { EmptyGarageState } from "../components/EmptyGarageState";
 
 interface MobileAppProps {
   variant?: "preview" | "web";
@@ -63,12 +67,16 @@ interface MobileAppProps {
   oemSchedules: OemScheduleItem[];
   toFixTasks: ToFixTask[];
   garageParts: GaragePart[];
+  tuningStages: TuningStage[];
   onAddServiceRecord: (record: ServiceRecord) => void;
   onDeleteServiceRecord: (id: string) => void;
   onAddFuelRecord: (record: FuelRecord) => void;
   onAddGaragePart: (part: GaragePart) => void;
   onDeleteGaragePart: (id: string) => void;
   onUpdateGaragePart: (part: GaragePart) => void;
+  onCreateTuningStage: (stage: TuningStage) => void;
+  onUpdateTuningStage: (stage: TuningStage) => void;
+  onDeleteTuningStage: (stageId: string) => void;
   onAddToFixTask: (task: ToFixTask) => void;
   onToggleToFixStatus: (id: string, currentStatus: string) => void;
   onUpdateMileage: (mileage: number) => void;
@@ -77,15 +85,20 @@ interface MobileAppProps {
   onSwitchToWebView?: () => void;
   onOpenServiceBookModal?: () => void;
   onOpenRemindersModal?: () => void;
-  onOpenAiMechanicModal?: () => void;
+  onOpenAiMechanicModal?: (record?: ServiceRecord) => void;
   onOpenScanReceiptModal?: () => void;
+  onOpenScanStsModal?: () => void;
   onOpenAddServiceModal?: (data?: Partial<ServiceRecord>) => void;
   onOpenEditVehicleModal?: () => void;
+  onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
   onUpdateVehicleColor?: (vehicleId: string, color: string) => void;
+  onUpdateDrivingConditions?: (vehicleId: string, conditions: "normal" | "severe") => void;
+  allowServerManuals?: boolean;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
   onLogout?: () => void;
   onDeleteFuelRecord?: (id: string) => void;
+  onLoadDemoGarage?: () => void;
 }
 
 export const MobileApp: React.FC<MobileAppProps> = ({
@@ -99,12 +112,16 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   oemSchedules,
   toFixTasks,
   garageParts,
+  tuningStages,
   onAddServiceRecord,
   onDeleteServiceRecord,
   onAddFuelRecord,
   onAddGaragePart,
   onDeleteGaragePart,
   onUpdateGaragePart,
+  onCreateTuningStage,
+  onUpdateTuningStage,
+  onDeleteTuningStage,
   onAddToFixTask,
   onToggleToFixStatus,
   onUpdateMileage,
@@ -115,13 +132,18 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onOpenRemindersModal,
   onOpenAiMechanicModal,
   onOpenScanReceiptModal,
+  onOpenScanStsModal,
   onOpenAddServiceModal,
   onOpenEditVehicleModal,
+  onApplyVinToVehicle,
   onUpdateVehicleColor,
+  onUpdateDrivingConditions,
+  allowServerManuals = true,
   onAuthSuccess,
   syncStatus = "loading",
   onLogout,
   onDeleteFuelRecord,
+  onLoadDemoGarage,
 }) => {
   const isWeb = variant === "web";
   // Navigation state
@@ -143,7 +165,19 @@ export const MobileApp: React.FC<MobileAppProps> = ({
     .filter((notification) => notification.category === "service" ? notificationPreferences.service : notification.category === "ai" ? notificationPreferences.ai : true);
   const unreadNotifications = generatedNotifications.filter((notification) => !readNotificationIds.includes(notification.id));
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
-  const [deviceFrameMode, setDeviceFrameMode] = useState<"frame" | "full">("frame");
+  const [deviceFrameMode, setDeviceFrameMode] = useState<"frame" | "full">(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("frame") === "1" || params.get("preview") === "device") {
+          return "frame";
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return "full";
+  });
 
   // App color theme state. Light is the default (Photo 2); dark stays a toggle.
   const [themeMode, setThemeMode] = useState<ThemeMode>(readThemePreference);
@@ -179,38 +213,27 @@ export const MobileApp: React.FC<MobileAppProps> = ({
     setCurrentScreen("add_event");
   };
 
-  // Tuning projects state
-  const [projects, setProjects] = useState<TuningProject[]>([
-    {
-      id: "proj-1",
-      vehicleId: currentVehicle.id,
-      title: "Экспедиционная подготовка & Доп. Свет",
-      category: "Overland / Off-Road",
-      status: "in_progress",
-      progressPct: 72,
-      spent: 28000,
-      budget: 45000,
-      stagesCount: 3,
-      completedStages: 2,
-      description: "Лифт-комплект +30мм, диодные балки в рейлинги и броня картера.",
-      updatedAt: "2024-09-02",
-    },
-    {
-      id: "proj-2",
-      vehicleId: currentVehicle.id,
-      title: "Stage 1 ЭБУ & Оптимизация вариатора CVT",
-      category: "Performance / Chiptuning",
-      status: "planning",
-      progressPct: 20,
-      spent: 5000,
-      budget: 35000,
-      stagesCount: 4,
-      completedStages: 0,
-      description: "Прошивка блока управления двигателем, снижение температуры включения вентиляторов.",
-      updatedAt: "2024-08-20",
-    },
-  ]);
-  const [selectedProject, setSelectedProject] = useState<TuningProject>(projects[0]);
+  // Mobile tuning views use the same persisted, per-vehicle stages as the web garage.
+  const projectStages = tuningStages.filter((stage) => stage.vehicleId === currentVehicle.id);
+  const completedStages = projectStages.filter((stage) => stage.status === "completed").length;
+  const mobileProject: TuningProject = {
+    id: `tuning-${currentVehicle.id}`,
+    vehicleId: currentVehicle.id,
+    title: "План доработок",
+    category: "Этапы автомобиля",
+    status: projectStages.length > 0 && completedStages === projectStages.length
+      ? "completed"
+      : projectStages.some((stage) => stage.status === "in_progress")
+      ? "in_progress"
+      : "planning",
+    progressPct: projectStages.length > 0 ? Math.round((completedStages / projectStages.length) * 100) : 0,
+    spent: projectStages.reduce((total, stage) => total + (stage.actualCost || (stage.status === "completed" ? stage.estimatedBudget : 0)), 0),
+    budget: projectStages.reduce((total, stage) => total + stage.estimatedBudget, 0),
+    stagesCount: projectStages.length,
+    completedStages,
+    description: "Этапы тюнинга и запланированные доработки этого автомобиля.",
+    updatedAt: "",
+  };
 
   // Handle Bottom Bar Tab changes
   const handleTabChange = (tab: MobileTab) => {
@@ -263,6 +286,8 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       setCurrentScreen("scan_receipt");
     } else if (action === "scan_barcode") {
       setCurrentScreen("scan_barcode");
+    } else if (action === "ai_diagnostics") {
+      setCurrentScreen("ai_diagnostics");
     } else if (action === "photo") {
       setCurrentScreen("before_after");
     } else {
@@ -303,18 +328,13 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       case "home":
         if (vehicles.length === 0 && currentVehicle.id === "empty-garage") {
           return (
-            <div
-              className={`h-full w-full flex flex-col items-center justify-center px-6 text-center transition-colors ${
-                themeMode === "dark"
-                  ? "bg-[#0d131d] text-white"
-                  : "bg-[#F4F5F8] text-[#0F172A]"
-              }`}
-            >
-              <div className="w-16 h-16 rounded-2xl bg-brand-strong/15 text-brand-strong dark:text-brand-on-dark flex items-center justify-center mb-4"><Car className="w-8 h-8" /></div>
-              <h2 className="text-xl font-black">Гараж пока пуст</h2>
-              <p className={`text-sm mt-2 max-w-xs ${themeMode === "dark" ? "text-slate-400" : "text-slate-500"}`}>Добавьте первый автомобиль, чтобы вести историю обслуживания и расходы.</p>
-              <button type="button" onClick={onOpenAddVehicleModal} className="mt-5 rounded-xl bg-brand-strong px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-hover active:scale-95">Добавить автомобиль</button>
-            </div>
+            <EmptyGarageState
+              isDark={themeMode === "dark"}
+              onAddVehicle={onOpenAddVehicleModal}
+              onLoadDemoGarage={onLoadDemoGarage}
+              onOpenScanReceipt={() => setCurrentScreen("scan_receipt")}
+              onOpenAiDiagnostics={() => setCurrentScreen("ai_diagnostics")}
+            />
           );
         }
         return (
@@ -466,6 +486,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               setInitialQuickActionType("service");
               setCurrentScreen("add_event");
             }}
+            onOpenScanReceipt={() => setCurrentScreen("scan_receipt")}
+            onOpenScanSts={() => {
+              if (typeof onOpenScanStsModal === "function") {
+                onOpenScanStsModal();
+              } else if (typeof onOpenEditVehicleModal === "function") {
+                onOpenEditVehicleModal();
+              }
+            }}
             onEditVehicle={() => {
               if (typeof onOpenEditVehicleModal === "function") {
                 onOpenEditVehicleModal();
@@ -490,6 +518,10 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               setInitialQuickActionType("service");
               setCurrentScreen("add_event");
             }}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
+            allowServerManuals={allowServerManuals}
           />
         );
 
@@ -538,6 +570,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             vehicle={currentVehicle}
             onBack={() => setCurrentScreen("service")}
             onDelete={onDeleteServiceRecord}
+            onAskMechanic={(record) => onOpenAiMechanicModal?.(record)}
           />
         ) : (
           <div className="p-8 text-center text-white">Запись не найдена</div>
@@ -589,6 +622,10 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             toFixTasks={toFixTasks}
             onBack={() => setCurrentScreen("home")}
             onAddTask={(t) => onAddToFixTask(t)}
+            onUpdateDrivingConditions={(conditions) => {
+              onUpdateDrivingConditions?.(currentVehicle.id, conditions);
+            }}
+            allowServerManuals={allowServerManuals}
           />
         );
 
@@ -668,38 +705,20 @@ export const MobileApp: React.FC<MobileAppProps> = ({
         return (
           <ProjectsScreen
             vehicle={currentVehicle}
-            projects={projects}
-            onSelectProject={(p) => {
-              setSelectedProject(p);
-              setCurrentScreen("project_detail");
-            }}
-            onAddProject={() => {
-              const newProj: TuningProject = {
-                id: `proj-${Date.now()}`,
-                vehicleId: currentVehicle.id,
-                title: "Новый проект доработки",
-                category: "Тюнинг",
-                status: "planning",
-                progressPct: 10,
-                spent: 0,
-                budget: 50000,
-                stagesCount: 3,
-                completedStages: 0,
-                description: "Запланированы работы по дооснащению.",
-                updatedAt: new Date().toISOString().slice(0, 10),
-              };
-              setProjects((prev) => [newProj, ...prev]);
-              setSelectedProject(newProj);
-              setCurrentScreen("project_detail");
-            }}
+            projects={[mobileProject]}
+            onSelectProject={() => setCurrentScreen("project_detail")}
+            onAddProject={() => setCurrentScreen("project_detail")}
           />
         );
 
       case "project_detail":
         return (
           <ProjectDetailScreen
-            project={selectedProject}
             vehicle={currentVehicle}
+            stages={projectStages}
+            onCreateStage={onCreateTuningStage}
+            onUpdateStage={onUpdateTuningStage}
+            onDeleteStage={onDeleteTuningStage}
             onBack={() => setCurrentScreen("projects")}
             onOpenBeforeAfter={() => setCurrentScreen("before_after")}
           />
@@ -708,6 +727,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       case "before_after":
         return (
           <BeforeAfterScreen
+            key={currentVehicle.id}
             vehicle={currentVehicle}
             onBack={() => setCurrentScreen("vehicle_profile")}
           />
@@ -787,7 +807,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
                 partNumber: part.partNumber || "SKU-100",
                 category: (part.category as any) || "ТО и замена жидкостей",
                 quantity: part.quantity || 1,
-                purchasePrice: part.purchasePrice || 1000,
+                purchasePrice: typeof part.purchasePrice === "number" ? part.purchasePrice : 0,
                 purchaseDate: new Date().toISOString().slice(0, 10),
                 status: "in_stock",
                 location: part.location || "Полка A1",
@@ -807,6 +827,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               setCurrentScreen(initialQuickActionType === "part" ? "parts" : "home")
             }
             onApplyResult={handleApplyScanResult}
+            onApplyVin={onApplyVinToVehicle}
           />
         );
 
@@ -814,35 +835,18 @@ export const MobileApp: React.FC<MobileAppProps> = ({
         return (
           <ScanReceiptScreen
             vehicle={currentVehicle}
+            serviceRecords={serviceRecords}
             onBack={() => setCurrentScreen("service")}
             onConfirmFuel={(fuel) => {
               onAddFuelRecord?.({
-                id: `fuel-scan-${Date.now()}`,
-                vehicleId: currentVehicle.id,
-                date: fuel.date || new Date().toISOString().slice(0, 10),
-                mileage: currentVehicle.currentMileage,
-                liters: fuel.liters || 0,
-                pricePerLiter: fuel.pricePerLiter || 0,
-                totalCost: fuel.totalCost || 0,
-                fuelType: fuel.fuelType || "АИ-95",
-                isFullTank: true,
-                station: fuel.station || "АЗС",
+                ...fuel,
+                id: `fuel-scan-${crypto.randomUUID()}`,
               });
             }}
             onConfirmRecord={(rec) => {
               onAddServiceRecord?.({
-                id: `srv-scan-${Date.now()}`,
-                vehicleId: currentVehicle.id,
-                title: rec.title || "Заказ-наряд",
-                category: rec.category || "ТО и замена жидкостей",
-                date: rec.date || new Date().toISOString().slice(0, 10),
-                mileage: currentVehicle.currentMileage,
-                totalCost: rec.totalCost || 0,
-                laborCost: rec.laborCost || 0,
-                description: rec.description || "Распознано AI OCR",
-                serviceCenter: rec.serviceCenter || "Сервис",
-                parts: rec.parts || [],
-                receiptImages: rec.receiptImages || [],
+                ...rec,
+                id: `srv-scan-${crypto.randomUUID()}`,
               });
             }}
           />
@@ -906,17 +910,35 @@ export const MobileApp: React.FC<MobileAppProps> = ({
 
   return (
     <div
-      className={`h-[100dvh] w-full text-neutral-100 flex flex-col items-center justify-start p-0 overflow-hidden ${
-        isWeb ? "bg-[#0D131D]" : "bg-neutral-950 sm:py-6"
+      className={`garage-mobile h-[100dvh] w-full flex flex-col items-center justify-start p-0 overflow-hidden transition-colors ${
+        themeMode === "dark"
+          ? isWeb
+            ? "bg-[#0D131D] text-neutral-100"
+            : "bg-[#090d14] text-neutral-100 sm:py-6"
+          : isWeb
+          ? "bg-[#F4F5F8] text-neutral-900"
+          : "bg-[#E6EAF0] text-neutral-900 sm:py-6"
       }`}
     >
       {/* Top Floating Control Bar (Desktop/Preview mode toggle) */}
       {!isWeb && (
-      <header className="mobile-preview-controls w-full max-w-[430px] shrink-0 px-3 sm:px-4 py-2 flex items-center justify-between z-40 bg-neutral-900/90 backdrop-blur-md rounded-2xl mb-2 sm:mb-3 border border-neutral-800 text-xs shadow-xl">
+      <header
+        className={`mobile-preview-controls w-full max-w-[430px] shrink-0 px-3 sm:px-4 py-2 flex items-center justify-between z-40 backdrop-blur-md rounded-2xl mb-2 sm:mb-3 border text-xs transition-colors ${
+          themeMode === "dark"
+            ? "bg-neutral-900/90 border-neutral-800 text-white shadow-xl"
+            : "bg-white/95 border-neutral-200/90 text-neutral-900 shadow-lg shadow-slate-900/5"
+        }`}
+      >
         <div className="flex items-center gap-2">
           <img src="/garage-ai-mark.png" alt="GarageAI" className="w-6 h-6 rounded-lg object-contain" />
-          <span className="font-bold text-white tracking-tight text-xs">GarageAI</span>
-          <span className="text-[10px] font-mono text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded hidden xs:inline">
+          <span className={`font-bold tracking-tight text-xs ${themeMode === "dark" ? "text-white" : "text-neutral-900"}`}>GarageAI</span>
+          <span
+            className={`text-[10px] font-mono px-1.5 py-0.5 rounded hidden xs:inline ${
+              themeMode === "dark"
+                ? "text-neutral-400 bg-neutral-800"
+                : "text-neutral-600 bg-neutral-100 border border-neutral-200/80"
+            }`}
+          >
             iOS / Android
           </span>
         </div>
@@ -926,10 +948,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
           {onSwitchToWebView && (
             <button
               onClick={onSwitchToWebView}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer font-semibold text-[11px]"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-xl transition cursor-pointer font-semibold text-[11px] ${
+                themeMode === "dark"
+                  ? "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white"
+                  : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border border-neutral-200/80"
+              }`}
               title="Переключиться на Web-версию"
             >
-              <Monitor className="w-3.5 h-3.5 text-neutral-400" />
+              <Monitor className={`w-3.5 h-3.5 ${themeMode === "dark" ? "text-neutral-400" : "text-neutral-500"}`} />
               <span>Web</span>
             </button>
           )}
@@ -939,10 +965,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onClick={() =>
               setDeviceFrameMode(deviceFrameMode === "frame" ? "full" : "frame")
             }
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition cursor-pointer font-semibold text-[11px]"
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl transition cursor-pointer font-semibold text-[11px] ${
+              themeMode === "dark"
+                ? "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white"
+                : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-neutral-950 border border-neutral-200/80"
+            }`}
             title="Переключить рамку смартфона"
           >
-            <Smartphone className="w-3.5 h-3.5 text-neutral-400" />
+            <Smartphone className={`w-3.5 h-3.5 ${themeMode === "dark" ? "text-neutral-400" : "text-neutral-500"}`} />
             <span>{deviceFrameMode === "frame" ? "Без рамки" : "В рамке"}</span>
           </button>
         </div>
@@ -952,20 +982,22 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       {/* Main Mobile Device Container (Matches 360-430px mobile specs) */}
       <div
         data-theme-variant={themeMode === "dark" ? darkVariant : "light"}
-        className={`w-full mx-auto relative flex flex-1 min-h-0 flex-col justify-between overflow-hidden shadow-2xl transition-all ${
+        className={`w-full mx-auto relative flex flex-1 min-h-0 flex-col justify-between overflow-hidden transition-all ${
           isWeb ? "max-w-[820px]" : "max-w-[430px]"
         } ${
           themeMode === "dark"
-            ? "bg-[#0d131d] text-white"
-            : "bg-[#F4F5F8] text-[#0F172A]"
+            ? "bg-[#0d131d] text-white shadow-2xl"
+            : "bg-[#F4F5F8] text-[#0F172A] shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)]"
         } ${
           !isWeb && deviceFrameMode === "frame"
-            ? "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-neutral-800 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-neutral-700"
+            ? themeMode === "dark"
+              ? "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-neutral-800 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-neutral-700"
+              : "sm:flex-none sm:rounded-[44px] sm:border-[8px] sm:border-slate-300/90 sm:h-[840px] sm:max-h-[calc(100vh-60px)] sm:min-h-[640px] sm:ring-1 sm:ring-slate-300/70"
             : ""
         }`}
       >
         {/* Dynamic Island / Native Notch Simulation */}
-        {!isWeb && (
+        {!isWeb && deviceFrameMode === "frame" && (
         <div
           className={`w-full pt-3 pb-1 px-7 flex items-center justify-between z-30 pointer-events-none transition-colors ${
             themeMode === "dark"
@@ -998,7 +1030,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               : "bg-[#F4F5F8] text-[#0F172A]"
           }`}
         >
-          {renderScreen()}
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center p-6 text-xs text-slate-400">Загрузка…</div>}>
+            {renderScreen()}
+          </Suspense>
         </main>
 
         {/* Persistent Native Mobile Bottom Bar */}
@@ -1023,7 +1057,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
         )}
 
         {/* Native Home Indicator Bar */}
-        {!isWeb && (
+        {!isWeb && deviceFrameMode === "frame" && (
         <div
           className={`w-full py-2 flex items-center justify-center pointer-events-none border-t transition-colors ${
             themeMode === "dark"

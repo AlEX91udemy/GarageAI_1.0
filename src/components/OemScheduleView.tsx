@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Calendar,
   Sparkles,
@@ -17,9 +17,10 @@ import {
   Filter,
   RotateCcw,
   TrendingUp,
+  BookOpen,
 } from "lucide-react";
 import { Vehicle, OemScheduleItem, MaintenanceCategory } from "../types";
-import { authenticatedFetch } from "../api";
+import { requestOemScheduleAi, OemScheduleAiResponse } from "../api";
 
 interface OemScheduleViewProps {
   vehicle: Vehicle;
@@ -39,8 +40,14 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
   const [isAiGenerating, setIsAiGenerating] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiScheduleMeta, setAiScheduleMeta] = useState<OemScheduleAiResponse | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "overdue" | "soon" | "ok">("all");
   const [isScheduleListCollapsed, setIsScheduleListCollapsed] = useState(false);
+
+  useEffect(() => {
+    setAiScheduleMeta(null);
+    setAiError(null);
+  }, [vehicle.id]);
 
   // New item form state
   const [newTitle, setNewTitle] = useState("");
@@ -83,55 +90,53 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
   const overdueCount = scheduleStatuses.filter((s) => s.status === "overdue").length;
   const soonCount = scheduleStatuses.filter((s) => s.status === "soon").length;
 
-  // Request OEM schedule from Gemini 3.8 Flash via /api/ai/oem-schedule
+  // Request OEM schedule from Gemini / OpenRouter via /api/ai/oem-schedule
   const handleAiGenerateOem = async () => {
     setIsAiGenerating(true);
     setAiError(null);
     try {
-      const response = await authenticatedFetch("/api/ai/oem-schedule", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          make: vehicle.make,
-          model: vehicle.model,
-          year: vehicle.year,
-          engine: vehicle.engine,
-          currentMileage: vehicle.currentMileage,
-        }),
+      const data = await requestOemScheduleAi({
+        make: vehicle.make,
+        model: vehicle.model,
+        generation: vehicle.generation,
+        year: vehicle.year,
+        engine: vehicle.engine,
+        fuelType: vehicle.fuelType,
+        transmission: vehicle.transmission,
       });
 
-      if (!response.ok) {
-        throw new Error("Ошибка связи с сервером AI");
-      }
-
-      const data = await response.json();
-      if (!data || !Array.isArray(data.items)) {
-        throw new Error("Сервис AI вернул некорректный формат регламента");
-      }
-
+      const isGrounded = data.confidence === "manual_grounded";
       const generatedItems: OemScheduleItem[] = data.items
         .slice(0, 100)
-        .flatMap((aiItem: unknown, idx: number) => {
+        .flatMap((aiItem, idx: number) => {
           if (!aiItem || typeof aiItem !== "object") return [];
-          const item = aiItem as Record<string, unknown>;
-          const title = typeof item.title === "string" ? item.title.trim() : "";
-          const intervalKm = Number(item.intervalKm);
-          const intervalMonths = Number(item.intervalMonths);
+          const title = typeof aiItem.title === "string" ? aiItem.title.trim() : "";
+          const intervalKm = Number(aiItem.intervalKm);
+          const intervalMonths = Number(aiItem.intervalMonths);
           if (!title || !Number.isFinite(intervalKm) || intervalKm <= 0 || !Number.isFinite(intervalMonths) || intervalMonths <= 0) {
             return [];
           }
+          const description = typeof aiItem.description === "string" && aiItem.description.trim()
+            ? aiItem.description.trim()
+            : undefined;
+          const oemPartHint = typeof aiItem.oemPartHint === "string" && aiItem.oemPartHint.trim()
+            ? aiItem.oemPartHint.trim()
+            : undefined;
+          const notes = typeof aiItem.notes === "string" && aiItem.notes.trim()
+            ? aiItem.notes.trim()
+            : description || (isGrounded ? "Сформировано по загруженной инструкции OEM" : "Сгенерировано по регламенту завода");
           return [{
             id: `oem-${vehicle.id}-${Date.now()}-${idx}`,
             vehicleId: vehicle.id,
             title,
-            category: typeof item.category === "string" ? item.category as MaintenanceCategory : "ТО и замена жидкостей",
+            category: typeof aiItem.category === "string" ? aiItem.category as MaintenanceCategory : "ТО и замена жидкостей",
             intervalKm: Math.round(intervalKm),
             intervalMonths: Math.round(intervalMonths),
             lastDoneKm: Math.max(0, vehicle.currentMileage - Math.round(intervalKm / 2)),
             lastDoneDate: new Date().toISOString().split("T")[0],
-            notes: typeof item.notes === "string" && item.notes.trim()
-              ? item.notes.trim()
-              : "Сгенерировано по регламенту завода",
+            description,
+            oemPartHint,
+            notes,
           }];
         });
 
@@ -139,6 +144,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
         throw new Error("Сервис AI не вернул ни одного корректного пункта регламента");
       }
 
+      setAiScheduleMeta(data);
       // Replace or merge with existing
       onUpdateSchedules(generatedItems);
     } catch (err) {
@@ -234,6 +240,60 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
           >
             ✕
           </button>
+        </div>
+      )}
+
+      {aiScheduleMeta && (
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-neutral-200/80 shadow-sm space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="text-xs font-extrabold text-neutral-900">
+                Сводка AI по регламенту {vehicle.make} {vehicle.model}
+              </span>
+            </div>
+            <span
+              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${
+                aiScheduleMeta.confidence === "manual_grounded"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {aiScheduleMeta.confidence === "manual_grounded" ? "По инструкции OEM" : "Общая оценка AI"}
+            </span>
+          </div>
+
+          {aiScheduleMeta.recommendationSummary && (
+            <p className="text-xs text-neutral-700 leading-relaxed">{aiScheduleMeta.recommendationSummary}</p>
+          )}
+
+          {(aiScheduleMeta.oilSpec || aiScheduleMeta.oilVolumeLiters !== undefined) && (
+            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-mono bg-neutral-100 text-neutral-800 px-3 py-1.5 rounded-xl">
+              {aiScheduleMeta.oilSpec && <span>Масло: {aiScheduleMeta.oilSpec}</span>}
+              {aiScheduleMeta.oilVolumeLiters !== undefined && <span>· {aiScheduleMeta.oilVolumeLiters} л</span>}
+            </div>
+          )}
+
+          {aiScheduleMeta.criticalWeakPoints && aiScheduleMeta.criticalWeakPoints.length > 0 && (
+            <ul className="text-[11px] text-neutral-600 list-disc pl-4 space-y-0.5">
+              {aiScheduleMeta.criticalWeakPoints.map((point, idx) => (
+                <li key={idx}>{point}</li>
+              ))}
+            </ul>
+          )}
+
+          {aiScheduleMeta.knowledgeSources && aiScheduleMeta.knowledgeSources.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {aiScheduleMeta.knowledgeSources.map((src, idx) => (
+                <span
+                  key={`${src.documentName || src.title}-${idx}`}
+                  className="text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg"
+                >
+                  {(src.documentName || src.title)}{src.locator ? ` · ${src.locator}` : ""}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -472,12 +532,12 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`bg-white rounded-3xl p-4 sm:p-5 border transition-all duration-200 shadow-sm flex flex-col gap-3 ${
+                      className={`bg-white rounded-3xl p-4 sm:p-5 border transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 flex flex-col gap-3 ${
                         isOverdue
-                          ? "border-brand-light bg-brand-soft/20"
+                          ? "border-brand-light bg-brand-soft/20 hover:border-brand hover:bg-brand-soft/35"
                           : isSoon
-                          ? "border-amber-300 bg-amber-50/10"
-                          : "border-emerald-300 bg-emerald-50/10 hover:border-emerald-400"
+                          ? "border-amber-300 bg-amber-50/10 hover:border-amber-400 hover:bg-amber-50/35"
+                          : "border-emerald-300 bg-emerald-50/10 hover:border-emerald-400 hover:bg-emerald-50/30"
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -510,9 +570,14 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
                             {item.title}
                           </h4>
 
-                          {item.notes && (
+                          {(item.description || item.notes) && (
                             <p className="text-xs text-neutral-600 mt-0.5">
-                              {item.notes}
+                              {item.description || item.notes}
+                            </p>
+                          )}
+                          {item.oemPartHint && (
+                            <p className="text-[11px] font-mono text-emerald-700 mt-1">
+                              OEM / допуск: {item.oemPartHint}
                             </p>
                           )}
                         </div>
@@ -594,11 +659,11 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
 
       {/* Modal to add manual schedule item */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-neutral-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-sm overflow-hidden" onClick={(event) => { if (event.target === event.currentTarget) setShowAddModal(false); }}>
+          <div role="dialog" aria-modal="true" aria-label="Добавить пункт в регламент ТО" className="bg-white dark:bg-neutral-900 rounded-3xl p-4 sm:p-6 w-full max-w-md shadow-2xl border border-neutral-200 dark:border-neutral-700 space-y-4 max-h-[92dvh] overflow-y-auto">
+            <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white leading-tight">
               Добавить пункт в регламент ТО
-            </h3>
+            </h2>
 
             <form onSubmit={handleAddNewItem} className="space-y-3 text-xs">
               <div>
@@ -676,13 +741,13 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-xl"
+                  className="min-h-11 px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 text-neutral-700 dark:text-neutral-200 text-xs font-semibold rounded-xl transition"
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-brand-strong hover:bg-brand text-white font-bold rounded-xl"
+                  className="min-h-11 px-5 py-2.5 bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold rounded-xl transition"
                 >
                   Сохранить
                 </button>

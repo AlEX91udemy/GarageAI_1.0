@@ -1,24 +1,24 @@
 import { useModalFocus } from "./useModalFocus";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   X,
   FileText,
-  Printer,
   Download,
   Upload,
   CheckCircle2,
   ShieldCheck,
   QrCode,
-  Calendar,
-  Gauge,
-  Car,
   FileDown,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Vehicle, ServiceRecord } from "../types";
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import {
   exportServiceBookToPdf,
   downloadServiceBookHtml,
+  buildServiceBookShareText,
+  summarizeVehicleServiceBook,
 } from "../utils/serviceBookPdfExport";
 
 interface ServiceBookModalProps {
@@ -37,20 +37,35 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
   const [activeTab, setActiveTab] = useState<"book" | "backup">("book");
   const [importJsonText, setImportJsonText] = useState("");
   const [importStatus, setImportStatus] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
-  const vehicleRecords = [...serviceRecords]
-    .filter((r) => r.vehicleId === vehicle.id)
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
-  const totalSpent = vehicleRecords.reduce((sum, r) => sum + r.totalCost, 0);
+  const { records: vehicleRecords, totalSpent } = summarizeVehicleServiceBook(
+    vehicle.id,
+    serviceRecords,
+    "asc"
+  );
 
-  const handlePrint = () => {
+  const handleCopySummary = async () => {
+    const text = buildServiceBookShareText(vehicle, serviceRecords);
+    if (!navigator.clipboard?.writeText) {
+      return;
+    }
     try {
-      if (typeof window !== "undefined" && typeof window.print === "function") {
-        window.print();
-      }
-    } catch (e) {
-      console.warn("Print not supported in current environment", e);
+      await navigator.clipboard.writeText(text);
+      setCopiedSummary(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedSummary(false), 3000);
+    } catch {
+      setCopiedSummary(false);
     }
   };
 
@@ -78,10 +93,11 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
       JSON.parse(importJsonText);
       onImportBackup(importJsonText);
       setImportStatus({ type: "success", message: "Данные успешно импортированы!" });
-      setTimeout(() => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = window.setTimeout(() => {
         onClose();
       }, 1000);
-    } catch (err) {
+    } catch {
       setImportStatus({ type: "error", message: "Ошибка: некорректный формат JSON." });
     }
   };
@@ -130,6 +146,17 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
               >
                 <Download className="w-3.5 h-3.5 text-neutral-500" />
                 <span>HTML</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopySummary();
+                }}
+                className="p-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-xl transition cursor-pointer flex items-center gap-1 text-xs font-semibold"
+                title="Скопировать сводку истории обслуживания для Авито, Авто.ру или Telegram"
+              >
+                {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-neutral-500" />}
+                <span className="hidden sm:inline">{copiedSummary ? "Скопировано!" : "Текст"}</span>
               </button>
               <button
                 onClick={onClose}
