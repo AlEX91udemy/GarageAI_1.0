@@ -376,5 +376,248 @@
       "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
       "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
     }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-engine-oil",
+    "text": "Для двигателя Smartstream G 2.5 GDI (Hyundai Tucson NX4, США, 2022) заправочный объём моторного масла при сливе и заливке составляет 6.13 US qt (~5.8 л). Допуски: полностью синтетическое масло SAE 0W-20 (API SN PLUS/SP или ILSAC GF-6). Нормальный интервал замены — каждые 8 000 миль (13 000 км) или 12 мес; при тяжёлых условиях — каждые 5 000 миль (8 000 км) или 6 мес. Уровень проверяют щупом через 15 минут после остановки прогретого двигателя.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены Smartstream G2.5 GDI (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 2-16, 2-17, 9-8, 9-12 & 9-17 (PDF pp. 29, 30, 572, 576, 581)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-transmission-awd",
+    "text": "Для автоматической трансмиссии Hyundai Tucson NX4 (США, 2022, 2.5 GDI) заправочный объём ATF составляет 6.87 US qt (~6.5 л); применяйте только одобренную жидкость Hyundai Genuine ATF SP-IV (MICHANG / SK / NOCA ATF SP-IV). В нормальных условиях проверка и замена ATF не требуются; при тяжёлых условиях — замена каждые 60 000 миль (96 000 км). Для AWD: масло заднего дифференциала 0.56–0.67 US qt и раздаточной коробки 0.65–0.71 US qt (API GL-5 SAE 75W/85, SK HCT-5 75W/85); при тяжёлых условиях замена каждые 72 000 миль (120 000 км).",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы полного привода (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 2-16, 9-11 & 9-13 (PDF pp. 29, 575, 577)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-coolant-brake-tires",
+    "text": "Для Hyundai Tucson NX4 (США, 2022, 2.5 GDI) объём охлаждающей жидкости составляет 10.11 US qt (~9.6 л; фосфатный этиленгликолевый антифриз для алюминиевого радиатора), первая замена через 120 000 миль (200 000 км) или 120 мес, далее каждые 24 000 миль (39 000 км) или 24 мес. Тормозная жидкость — SAE J1704 DOT-4 LV (FMVSS 116 DOT-4 / ISO 4925 Class-6), замена каждые 48 000 миль (78 000 км) или 48 мес. Свечи зажигания — каждые 96 000 миль (156 000 км); шины 235/65 R17 или 235/55 R19, давление 35 psi (240 кПа), затяжка гаек 107–127 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, тормозная жидкость, свечи и шины (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Tires, Capacities & Maintenance Schedule, pp. 2-14, 2-16, 9-9 & 9-10 (PDF pp. 27, 29, 573, 574)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-engine-oil",
+    "text": "Для двигателя Smartstream G 2.5 GDI (Hyundai Tucson NX4, США, 2023) заправочный объём моторного масла при сливе и заливке составляет 6.13 US qt (~5.8 л). Допуски: полностью синтетическое масло SAE 0W-20 (API SN PLUS/SP или ILSAC GF-6). Нормальный интервал замены — каждые 8 000 миль (13 000 км) или 12 мес; при тяжёлых условиях — каждые 5 000 миль (8 000 км) или 6 мес. Уровень проверяют щупом через 15 минут после остановки прогретого двигателя.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены Smartstream G2.5 GDI (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 9-9, 9-13, 9-17, 10-6 & 10-7 (PDF pp. 469, 473, 477, 541, 542)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-transmission-awd",
+    "text": "Для автоматической трансмиссии Hyundai Tucson NX4 (США, 2023, 2.5 GDI) заправочный объём ATF составляет 6.87 US qt (~6.5 л); применяйте только одобренную жидкость Hyundai Genuine ATF SP-IV (MICHANG / SK / NOCA ATF SP-IV). В нормальных условиях проверка и замена ATF не требуются; при тяжёлых условиях — замена каждые 60 000 миль (96 000 км). Для AWD: масло заднего дифференциала 0.56–0.67 US qt и раздаточной коробки 0.65–0.71 US qt (API GL-5 SAE 75W/85, SK HCT-5 75W/85); при тяжёлых условиях замена каждые 72 000 миль (120 000 км).",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы полного привода (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 9-12, 9-14, 9-16 & 10-6 (PDF pp. 472, 474, 476, 541)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-coolant-brake-tires",
+    "text": "Для Hyundai Tucson NX4 (США, 2023, 2.5 GDI) объём охлаждающей жидкости составляет 10.11 US qt (~9.6 л; фосфатный этиленгликолевый антифриз для алюминиевого радиатора), первая замена через 120 000 миль (200 000 км) или 120 мес, далее каждые 24 000 миль (39 000 км) или 24 мес. Тормозная жидкость — SAE J1704 DOT-4 LV (FMVSS 116 DOT-4 / ISO 4925 Class-6), замена каждые 48 000 миль (78 000 км) или 48 мес. Свечи зажигания — каждые 96 000 миль (156 000 км); шины 235/65 R17 или 235/55 R19, давление 35 psi (240 кПа), затяжка гаек 107–127 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, тормозная жидкость, свечи и шины (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Tires, Capacities & Maintenance Schedule, pp. 9-10, 9-11, 10-4 & 10-6 (PDF pp. 470, 471, 539, 541)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda6 GJ/GL, США и Канада, 2021) заправочный объём моторного масла составляет 4.5 л (4.8 US qt) с заменой фильтра и 4.3 л (4.5 US qt) без замены фильтра. Предписана вязкость SAE 0W-20 с сертификацией API / ILSAC; максимальный интервал замены по гибкому счётчику (Schedule 1) — 12 000 км (7 500 миль) или 12 месяцев.",
+    "metadata": {
+      "heading": "Моторное масло SKYACTIV-G 2.5 и регламент ТО (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 6-22 & 9-5 (PDF pp. 439, 456, 617)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-atf-coolant-brake",
+    "text": "Для Mazda6 GJ/GL 2021 (США, SKYACTIV-G 2.5, АКПП) применяется только жидкость Mazda Genuine ATF FZ (объём 7.8–8.0 л), охлаждающая жидкость FL-22 (7.0–7.1 л; первая замена через 192 000 км или 10 лет, далее каждые 96 000 км или 5 лет) и тормозная жидкость SAE J1703 / FMVSS 116 DOT-3.",
+    "metadata": {
+      "heading": "ATF-FZ, антифриз FL-22 и тормозная жидкость (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-5 (PDF pp. 439, 617)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-sparks-battery",
+    "text": "Для Mazda6 GJ/GL 2021 (США, SKYACTIV-G 2.5 без турбонаддува) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль), АКБ 12V-60Ah/20HR или 12V-65Ah/20HR и топливный бак 62.0 л (FWD).",
+    "metadata": {
+      "heading": "Свечи зажигания, АКБ и топливный бак (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 9-4 & 9-6 (PDF pp. 439, 616, 618)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
   }
 ]
