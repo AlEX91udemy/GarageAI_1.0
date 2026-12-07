@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 11, rejected: 0 });
+    expect(result).toEqual({ loaded: 14, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -45,6 +45,14 @@ describe("reviewed vehicle knowledge corpus", () => {
     expect(cx5Kf.find((item) => item.id === "kb-mazda-cx5-kf-us-engine-oil")?.text).toContain("4.5 л");
     expect(getVehicleRecommendations({
       make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "RU", year: 2021, engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const t33Epower = getVehicleRecommendations({
+      make: "Nissan", model: "X-Trail", generation: "T33 (2021–н.в.)", market: "EU", year: 2023, engine: "1.5 VC-Turbo e-POWER (204 л.с.)", transmission: "Редуктор e-4ORCE",
+    }, "масла", target);
+    expect(t33Epower.find((item) => item.id === "kb-nissan-xtrail-ht33-eu-engine-oil")?.text).toContain("5.1 л");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "X-Trail", generation: "T33 (2021–н.в.)", market: "EU", year: 2023, engine: "2.5L PR25DD (184 л.с.)", transmission: "Вариатор Xtronic",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

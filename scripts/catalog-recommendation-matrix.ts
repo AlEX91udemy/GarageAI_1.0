@@ -137,16 +137,21 @@ const exactMazdaKf = getVehicleRecommendations({
   make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2021,
   engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 11 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactNissanT33 = getVehicleRecommendations({
+  make: "Nissan", model: "X-Trail", generation: "T33 (2021–н.в.)", market: "EU", year: 2023,
+  engine: "1.5 VC-Turbo e-POWER (204 л.с.)", transmission: "Редуктор e-4ORCE",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 14 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
+if (exactNissanT33.length !== 3) errors.push("Exact Nissan T33 positive control expected 3 excerpts, got " + exactNissanT33.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

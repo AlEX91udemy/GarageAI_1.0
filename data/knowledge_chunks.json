@@ -295,5 +295,86 @@
       "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
       "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
     }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-engine-oil",
+    "text": "Для силовой установки KR15DDT e-POWER (Nissan X-Trail HT33, Европа, 2023) заправочный объём моторного масла составляет 5.1 л с заменой фильтра и 5.0 л без замены фильтра. Предписано оригинальное NISSAN Motor Oil 0W-20 SP (допуски API SN или SP, ILSAC GF-5 или GF-6); бензин не ниже 95 RON (допустимо 91 RON со снижением характеристик), бак 55 л.",
+    "metadata": {
+      "heading": "Моторное масло и топливо KR15DDT e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "fluids",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 480 & 482 (PDF pp. 486, 488)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-gear-cooling-brake",
+    "text": "Для Nissan X-Trail HT33 e-POWER (Европа, 2023) в редукторе применяется только оригинальная жидкость Genuine NISSAN Matic S ATF; антифриз двигателя — 8.4 л (бачок 0.83 л), антифриз контура инвертора — 5.4 л для 2WD или 7.7 л для 4WD e-4ORCE (бачок 0.55 л); тормозная жидкость — DOT3 или DOT4 без смешивания типов; кондиционер — HFO-1234yf или HFC-134a с маслом RB100EV (POE).",
+    "metadata": {
+      "heading": "Редуктор Matic S, охлаждение инвертора и жидкости e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "transmission",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 480–481 (PDF pp. 486–487)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-sparks-tyres",
+    "text": "Для 3-цилиндрового двигателя KR15DDT (Nissan X-Trail HT33 e-POWER, 2023, цепной привод ГРМ) предписаны свечи зажигания ILMAR8G8GS с зазором 0.8 мм. Заводские размерности шин: 235/60 R18, 235/55 R19 и 255/45 R20; колёсная база 2 705 мм.",
+    "metadata": {
+      "heading": "Свечи зажигания KR15DDT и шины e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "ignition",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 484–485 (PDF pp. 490–491)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
   }
 ]

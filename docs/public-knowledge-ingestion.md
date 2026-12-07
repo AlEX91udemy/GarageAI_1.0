@@ -41,12 +41,13 @@ GET /api/knowledge/sources отдаёт реестр источников и п�
 
 ## Фактически загруженные материалы (обновлено 2026-12-07)
 
-- 3 локальных PDF (исключены из Git):
+- 4 локальных PDF (исключены из Git):
   1. `data/manuals/nissan-x-trail-thailand-owner-manual-en.pdf` — Nissan X-Trail T32-A, Nissan Motor (Thailand), редакция 2014 года, рынок TH (`SHA-256: 00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9`; не соответствует X-Trail T31 2008).
-  2. `data/manuals/mazda-cx-5-2016-us-owners-manual.pdf` — Mazda CX-5 KE, Mazda Motor Corporation / Mazda USA, Print 7 Dec 2016, рынок US (`SHA-256: 9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a`).
-  3. `data/manuals/mazda-cx-5-2021-us-owners-manual.pdf` — Mazda CX-5 KF, Mazda Motor Corporation / Mazda USA, Print 1 July 2020, рынок US (`SHA-256: 539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54`).
-- 11 проверенных выдержек в `data/knowledge_chunks.json`: 5 для Nissan X-Trail T32-A (TH, 2014, MR20DD/CVT), 3 для Mazda CX-5 KE (US, 2016, 2.0L SkyActiv-G/АКПП) и 3 для Mazda CX-5 KF Рестайлинг (US, 2021, 2.5L SkyActiv-G/АКПП).
-- 31 запись в `src/catalog/publicSources.ts` (3 с подтверждённым документом `document_verified`, остальные — точки входа/селекторы производителя или справочные базы без загруженного конкретного PDF).
+  2. `data/manuals/nissan-x-trail-ht33-epower-2023-eur-en.pdf` — Nissan X-Trail HT33 e-POWER, Nissan Automotive Europe SAS, Aug 2023 (`OM23EN-HT33E1EUR`), рынок EU (`SHA-256: 93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d`).
+  3. `data/manuals/mazda-cx-5-2016-us-owners-manual.pdf` — Mazda CX-5 KE, Mazda Motor Corporation / Mazda USA, Print 7 Dec 2016, рынок US (`SHA-256: 9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a`).
+  4. `data/manuals/mazda-cx-5-2021-us-owners-manual.pdf` — Mazda CX-5 KF, Mazda Motor Corporation / Mazda USA, Print 1 July 2020, рынок US (`SHA-256: 539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54`).
+- 14 проверенных выдержек в `data/knowledge_chunks.json`: 5 для Nissan X-Trail T32-A (TH, 2014, MR20DD/CVT), 3 для Nissan X-Trail HT33 e-POWER (EU, 2023, 1.5 VC-Turbo e-POWER/Редуктор e-4ORCE), 3 для Mazda CX-5 KE (US, 2016, 2.0L SkyActiv-G/АКПП) и 3 для Mazda CX-5 KF Рестайлинг (US, 2021, 2.5L SkyActiv-G/АКПП).
+- 32 записи в `src/catalog/publicSources.ts` (4 с подтверждённым документом `document_verified`, остальные — точки входа/селекторы производителя или справочные базы без загруженного конкретного PDF).
 - T31 2008: официальное руководство нужного рынка и двигателя в текущем окружении не найдено. Сторонние копии Scribd, агрегаторов и платных сервис-мануалов не включались из-за неподтверждённого происхождения и прав использования.
 
 Кнопка «Источники» в блоке советов запускает такую проверку вручную. Для production следует перенести статусы в PostgreSQL и добавить планировщик с ограничением частоты, чтобы регулярная актуализация не создавала лишний трафик и не обходила правила сайтов.
