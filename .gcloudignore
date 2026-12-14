@@ -16,6 +16,7 @@ data/users.json
 data/*.jsonl
 data/ocr
 data/uploads
+data/manuals
 eng.traineddata
 rus.traineddata
 *.sqlite
