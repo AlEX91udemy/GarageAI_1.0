@@ -172,4 +172,22 @@ describe("classifyReceiptText", () => {
       totalAmount: 3222.18,
     });
   });
+
+  it("handles spaced dates and currency-terminated totals with dropped decimal separator", () => {
+    expect(
+      parseLocalReceiptText(
+        "СМЕТА РЕМОНТА\nБокс «Медный профиль»\nДата: 18.05. 2026\nИтого: 23 200 50 руб",
+      ),
+    ).toMatchObject({
+      date: "2026-05-18",
+      totalAmount: 23200.5,
+    });
+
+    expect(
+      parseLocalReceiptText("АКТ ВЫПОЛНЕННЫХ РАБОТ\nДата: 18.05. 2026\nИтого: 23 200 00 руб"),
+    ).toMatchObject({
+      date: "2026-05-18",
+      totalAmount: 23200,
+    });
+  });
 });

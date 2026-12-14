@@ -38,8 +38,8 @@ function parseRussianNumber(value: string): number | null {
 }
 
 function parseDate(value: string): string | null {
-  for (const match of value.matchAll(/(?<!\d)(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2}|\d{1,2}[.\-/]\d{1,2}[.\-/](?:20\d{2}|\d{2}))(?!\d)/g)) {
-    const candidate = normalizeReceiptDate(match[1]);
+  for (const match of value.matchAll(/(?<!\d)(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2}|\d{1,2}[.\-/][ \t]*\d{1,2}[.\-/][ \t]*20\d{2}|\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2})(?!\d)/g)) {
+    const candidate = normalizeReceiptDate(match[1].replace(/[ \t]+/g, ""));
     if (candidate) return candidate;
   }
   return null;
@@ -112,9 +112,12 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
   const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const classification = classifyReceiptText(rawText);
   const fuelDisplay = classification.category === "fuel" ? parseFuelDisplay(rawText) : { liters: null, pricePerLiter: null, currency: null };
+  const spacedKopeckMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*)[ \u00a0]+(\d{2})(?![\d.,])[ \t]*(?:₽|руб(?:\.|лей)?|rub\b)/im);
   const totalMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im)
     ?? rawText.match(/(?:^|\n)\s*сумма\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im);
-  const totalAmount = normalizeReceiptAmount(totalMatch?.[1]);
+  const totalAmount = normalizeReceiptAmount(
+    spacedKopeckMatch ? `${spacedKopeckMatch[1]}.${spacedKopeckMatch[2]}` : totalMatch?.[1],
+  );
   const date = parseDate(rawText);
   const vin = extractVinFromText(rawText);
   const licensePlate = extractRussianPlateFromText(rawText);

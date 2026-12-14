@@ -205,10 +205,11 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
 
   // Dates (B = date of first registration, I = issue date)
   const dateBMatch = rawText.match(/(?:^|\s)[BВ]\s+(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/);
-  const dateIMatch = rawText.match(/(?:^|\s)(?:I|дата\s+выдачи)\s*[:.-]?\s*(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/i);
+  const dateIMatch = rawText.match(/(?:^|\s)(?:I|дата\s+выдачи)\s*[:.-]?\s*(\d)[ \t\r\n]*(\d)\.[ \t]*(\d{2})\.[ \t]*((?:19|20)\d{2})\b/i);
+  const rawIssueDate = dateIMatch ? `${dateIMatch[1]}${dateIMatch[2]}.${dateIMatch[3]}.${dateIMatch[4]}` : undefined;
   const anyDateMatch = rawText.match(/\b(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/);
   const registrationDate = normalizeReceiptDate(dateBMatch?.[1] || anyDateMatch?.[1]) ?? null;
-  const stsIssueDate = normalizeReceiptDate(dateIMatch?.[1]) ?? null;
+  const stsIssueDate = normalizeReceiptDate(rawIssueDate) ?? null;
 
   // Mass (G / F.1) & seats (S.1), allowing Latin/Cyrillic homoglyphs like "Macca"
   const maxMassMatch = rawText.match(/(?:F\.?\s*[12](?:\s*[мm][аa][сc][сc][аa](?:\s*(?:max|макс\.?))?)?|разреш[её]нная\s*(?:max|макс\.?)\s*[мm][аa][сc][сc][аa])\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);

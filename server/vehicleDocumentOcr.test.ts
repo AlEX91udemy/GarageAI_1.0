@@ -86,4 +86,13 @@ describe("vehicleDocumentOcr", () => {
     expect(normalized.massKg).toBe(1150);
     expect(normalized.seats).toBe(5);
   });
+
+  it("extracts stsIssueDate across OCR line-splits in the day digits", () => {
+    const normalized = normalizeVehicleDocumentResult(
+      { documentType: "sts" },
+      "СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС\nI Дата выдачи: 1\n\n2.05.2025\nНомер СТС: 00 00 900009",
+    );
+
+    expect(normalized.stsIssueDate).toBe("2025-05-12");
+  });
 });

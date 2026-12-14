@@ -1,4 +1,20 @@
-# Release evidence: 2026-11-14 (updated 2026-12-07)
+# Release evidence: 2026-11-14 (updated 2026-12-14)
+
+## 7-day post-rollout observation, OEM corpus (23 excerpts) & UI unification — 2026-12-14
+
+- **7-day (168h > 48h) GCP production observation window (`2026-12-07` → `2026-12-14`) on Cloud Run image `dff9f5c`:**
+  - `garageai-web-canary`: revision `garageai-web-canary-dff9f5c` (`release-dff9f5c`) serving `100%` traffic; `garageai-web-canary-receipt-e8dd97e` retained at `0%` for rollback.
+  - `garageai-agents`: `garageai-agents-00061-jus` at `100%` traffic; `0` logs/errors in 7d; paid-agent allowlist remains empty.
+  - `garageai-postgres`: `RUNNABLE` (`POSTGRES_16`, automated backups enabled), `0` `ERROR`-level logs in 7d, daily `AUTOMATED` backups `SUCCESSFUL` (`2026-12-10` through `2026-12-14`).
+  - Temporary Cloud Run Jobs: `0` active/lingering jobs (`gcloud run jobs list` empty).
+  - Web logs (`2026-12-08`–`2026-12-14`, `--freshness=7d`): `0` `ERROR` logs and `0` HTTP `5xx` responses across `24` logged HTTP requests (`2` HTTP `200`, `22` expected anonymous HTTP `401`). Warm request latencies (`17` requests): `2.97–7.51 ms`; scale-from-zero cold starts (`7` requests): `2.69–3.31 s` (noted transparently alongside the 2s API p95 target, as low-traffic scale-to-zero instances incur cold-start latency).
+  - Live public smoke (`2026-12-14`): `https://garageai.site/` and `/api/health` returned HTTP `200`, `/api/data` returned HTTP `401`; `https://garageai-1-0.sambur91.workers.dev/` and `/api/health` returned HTTP `200`, `/api/data` returned HTTP `401`.
+- **PR #56 (`codex/docs-sync-verification-counts` → `main`) & workspace changes since `dff9f5c`:**
+  - **UI/design-system & dark-mode parity (`b48d49e`, `5a1f4b6`):** Verified in browser (`1280×800` & `390×844`) and published to Cloudflare Worker `3362ae95-baff-41d3-8096-393918b58f82`.
+  - **OEM knowledge corpus expanded to `23` accepted / `0` rejected excerpts (`c040639`, `e331e98`, `3cee081`):** Covers 7 verified official PDFs (`Nissan X-Trail T32-A` TH 5, `Nissan X-Trail HT33 e-POWER` EU 3, `Mazda CX-5 KE` US 3, `Mazda CX-5 KF` US 3, `Hyundai Tucson NX4 2022` US 3, `Hyundai Tucson NX4 2023` US 3, `Mazda 6 GJ/GL 2021` US 3), passing `23/23` exact positive controls in `npm run catalog:recommendations`.
+  - **Local OCR parser hardening (`server/vehicleDocumentOcr.ts`, `server/receiptClassification.ts`):** Added OCR line-split `stsIssueDate` handling, spaced date normalization, and currency-terminated kopeck fallback with unit tests. On the 30-sample synthetic `ocr-regression-30` set: `vehicle` `84%` (`63/75`, avg `1468 ms`), `receipt` `90%` (`54/60`, avg `1258 ms`), `document` `81.25%` (`39/48`, avg `576 ms`).
+  - **PR #56 CI run [`47816168588`](https://github.com/AlEX91udemy/GarageAI_1.0/actions/runs/47816168588):** Passed all 3 GitHub Actions checks (`Node.js tests, typecheck and build`, `Python dependency security audit`, `Secret scanning`); `Workers Builds: garageai-1-0` remains the known dashboard CI follow-up (`d24c2beb-6013-45e7-9bfe-ac15107831eb`).
+- **Still pending owner gates:** PR #56 merge + Cloud Run rollout approval, live mailbox email-auth smoke, physical iOS/Android test, 30+ real anonymized photos for OCR ≥ 95%, GCP billing/spend verification, GitHub Support ticket status, Cloudflare Workers Builds dashboard log, and legacy provenance/privacy sign-off.
 
 ## OCR parser, Mazda CX-5 OEM corpus & production telemetry — 2026-12-07 (post-dff9f5c branch follow-up)
 
