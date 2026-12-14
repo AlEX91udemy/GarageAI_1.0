@@ -41,7 +41,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <div className="text-[10px] text-neutral-500 dark:text-slate-400">Демо-доступ к авто</div>
           </div>
         </div>
-        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-[10px] font-mono flex items-center gap-1">
+        <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-400 text-[10px] font-semibold flex items-center gap-1">
           <ShieldCheck className="w-3 h-3" />
           Демо-режим
         </span>

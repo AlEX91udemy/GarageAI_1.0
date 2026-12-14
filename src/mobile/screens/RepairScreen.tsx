@@ -73,12 +73,12 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
   return (
     <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
       {/* Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-neutral-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-xs">
+      <div className="px-4 pt-4 pb-3 border-b border-neutral-200/80 dark:border-[#243044] bg-white/90 dark:bg-[#17202e]/95 backdrop-blur-md sticky top-0 z-20 shadow-xs">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
+            <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight flex items-center gap-2">
               <span>Ремонт</span>
-              <span className="text-xs font-mono text-neutral-500 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-lg">
+              <span className="text-xs font-medium text-neutral-500 dark:text-slate-400 bg-neutral-100 dark:bg-[#1E293B] border border-neutral-200 dark:border-[#243044] px-2 py-0.5 rounded-lg">
                 Регламент ТО
               </span>
             </h2>
@@ -110,8 +110,8 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
               onClick={() => setStatusFilter(f.id as any)}
               className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                 statusFilter === f.id
-                  ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
-                  : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
+                  ? "bg-brand-strong text-white border-brand-strong shadow-xs"
+                  : "bg-white dark:bg-[#17202e] text-neutral-600 dark:text-slate-300 border-neutral-200 dark:border-[#243044] hover:bg-neutral-50 dark:hover:bg-[#1E293B]"
               }`}
             >
               <span>{f.label}</span>
@@ -119,10 +119,10 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold ${
                     f.id === "overdue"
-                      ? "bg-brand-soft-strong text-brand-hover"
+                      ? "bg-brand-soft-strong dark:bg-brand/20 text-brand-hover dark:text-brand-on-dark"
                       : f.id === "soon"
-                      ? "bg-amber-100 text-amber-800"
-                      : "bg-neutral-100 text-neutral-700"
+                      ? "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300"
+                      : "bg-neutral-100 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300"
                   }`}
                 >
                   {f.count}
@@ -136,13 +136,13 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
       <div className="p-4 space-y-3.5">
         {/* Urgent alert if overdue */}
         {overdueCount > 0 && (
-          <div className="p-3.5 rounded-2xl bg-brand-soft border border-brand-border flex items-center gap-3">
-            <AlertTriangle className="w-5 h-5 text-brand-strong shrink-0" />
+          <div className="p-3.5 rounded-2xl bg-brand-soft dark:bg-brand/10 border border-brand-border dark:border-brand/30 flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-brand-strong dark:text-brand-on-dark shrink-0" />
             <div className="text-xs">
-              <span className="font-bold text-brand-hover">
+              <span className="font-bold text-brand-hover dark:text-brand-on-dark">
                 Требуется техническое обслуживание!
               </span>
-              <p className="text-[11px] text-brand-hover mt-0.5">
+              <p className="text-[11px] text-brand-hover dark:text-brand-on-dark/90 mt-0.5">
                 {overdueCount} {overdueCount === 1 ? "процедура" : "процедуры"} превысили рекомендованный заводом интервал.
               </p>
             </div>
@@ -213,7 +213,7 @@ export const RepairScreen: React.FC<RepairScreenProps> = ({
 
                     <button
                       onClick={() => onMarkDone(item)}
-                      className="px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-emerald-600 hover:text-white text-neutral-800 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer active:scale-95 border border-neutral-200"
+                      className="px-2.5 py-1.5 rounded-xl bg-neutral-100 dark:bg-[#1E293B] hover:bg-emerald-600 hover:text-white text-neutral-800 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer active:scale-95 border border-neutral-200 dark:border-[#243044]"
                       title="Отметить выполненным"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />

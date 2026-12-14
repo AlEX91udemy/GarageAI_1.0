@@ -25,6 +25,7 @@
 
 /* Theme variables */
 :root {
+  color-scheme: light;
   --app-font-family: "Segoe UI", Arial, sans-serif;
   --app-font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
   --font-sans: var(--app-font-family);
@@ -63,6 +64,7 @@
 }
 
 html.dark, :root.dark, .dark {
+  color-scheme: dark;
   --app-bg: #0d131d;
   --app-card: #17202e;
   --app-subcard: #0d131d;
@@ -145,6 +147,8 @@ body {
 
 .dark .theme-subcard,
 .dark .bg-neutral-50:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-50/80"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-50/50"]:not([class*="dark:bg-"]),
 .dark .bg-slate-50:not([class*="dark:bg-"]),
 .dark .bg-gray-50:not([class*="dark:bg-"]),
 .dark [class~="bg-[#F8FAFC]"]:not([class*="dark:bg-"]) {
@@ -152,16 +156,20 @@ body {
 }
 
 .dark .bg-neutral-100:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-100/90"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-100/80"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-100/70"]:not([class*="dark:bg-"]),
 .dark .bg-slate-100:not([class*="dark:bg-"]),
-.dark .bg-gray-100:not([class*="dark:bg-"]),
-.dark [class~="bg-neutral-100/90"]:not([class*="dark:bg-"]) {
+.dark .bg-gray-100:not([class*="dark:bg-"]) {
   background-color: #243044 !important;
 }
 
 .dark .bg-neutral-200:not([class*="dark:bg-"]),
-.dark [class~="bg-neutral-200/70"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/90"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/85"]:not([class*="dark:bg-"]),
 .dark [class~="bg-neutral-200/80"]:not([class*="dark:bg-"]),
-.dark [class~="bg-neutral-200/85"]:not([class*="dark:bg-"]) {
+.dark [class~="bg-neutral-200/70"]:not([class*="dark:bg-"]),
+.dark [class~="bg-neutral-200/60"]:not([class*="dark:bg-"]) {
   background-color: #1c2637 !important;
 }
 
@@ -169,13 +177,13 @@ body {
   background-color: var(--app-bg) !important;
 }
 
-.dark .bg-neutral-900,
-.dark .bg-slate-900 {
+.dark .bg-neutral-900:not([class*="dark:bg-"]),
+.dark .bg-slate-900:not([class*="dark:bg-"]) {
   background-color: var(--app-card) !important;
 }
 
-.dark .bg-neutral-950,
-.dark .bg-slate-950 {
+.dark .bg-neutral-950:not([class*="dark:bg-"]),
+.dark .bg-slate-950:not([class*="dark:bg-"]) {
   background-color: var(--app-bg) !important;
 }
 

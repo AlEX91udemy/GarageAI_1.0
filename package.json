@@ -19,6 +19,7 @@
     "catalog:recommendations": "tsx scripts/catalog-recommendation-matrix.ts",
     "config:check": "node scripts/check-env-example.mjs",
     "production:config-check": "node scripts/production-config-check.mjs",
+    "db:migrate": "node scripts/migrate-postgres.mjs",
     "release:verify-health": "tsx scripts/verify-public-health.ts",
     "release:readiness": "node scripts/release-readiness.mjs",
     "revoke:sessions": "tsx scripts/revoke-all-sessions.ts",

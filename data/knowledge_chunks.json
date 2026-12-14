@@ -52,5 +52,896 @@
       "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
       "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
     }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-engine-oil-spec",
+    "text": "Для двигателя MR20DD (Nissan X-Trail T32-A, рынок Таиланд) заправочный объём моторного масла составляет 3.8 л с заменой масляного фильтра и 3.6 л без замены фильтра. Допуски по руководству: API SL, SM или SN; ILSAC GF-3, GF-4 или GF-5; для Таиланда предпочтительна вязкость SAE 0W-20.",
+    "metadata": {
+      "heading": "Моторное масло и объём заправки MR20DD",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-2 & 9-4 (PDF pages 378, 381)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-coolant-spec",
+    "text": "Для двигателя MR20DD с вариатором (CVT) объём системы охлаждения с расширительным бачком составляет 8.7 л (бачок 0.85 л). Завод предписывает использовать только оригинальный антифриз Genuine NISSAN Engine Coolant (blue) или эквивалент по качеству; применение герметиков и неподходящих составов запрещено.",
+    "metadata": {
+      "heading": "Антифриз и объём системы охлаждения MR20DD",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "cooling",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-2 (PDF page 378)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-th-spark-plugs-brake-fluid",
+    "text": "Для двигателя MR20DD (1 997 см³, цепной привод ГРМ) заводские свечи зажигания — DILKAR7D11H с зазором 1.1 мм, обороты холостого хода для CVT — 650±50 об/мин. Для тормозной системы (Таиланд) применяется Genuine NISSAN Brake Fluid или эквивалент DOT3.",
+    "metadata": {
+      "heading": "Свечи зажигания MR20DD и тормозная жидкость",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32-A",
+      "market": "TH",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "ignition",
+      "source": "Nissan X-Trail T32-A Owner Manual (Thailand, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-thailand-t32",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-3 & 9-6 (PDF pages 379, 382)",
+      "documentHash": "00936a546890987087bcd85b6c66ef4217f6fda2ab88ef1c849099989d6513b9",
+      "documentName": "Nissan X-Trail T32-A Owner Manual, Edit 2014/11/7",
+      "sourceUrl": "https://en.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/X-Trail%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda CX-5 KE, рынок США/Канада, 2016) предписано моторное масло SAE 0W-20 с допуском API/ILSAC. Заправочный объём моторного масла составляет 4.2 л с заменой масляного фильтра и 4.0 л без замены фильтра; по Schedule 1 (Flexible) максимальный интервал замены — 12 месяцев или 16 000 км (10 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и интервал ТО SKYACTIV-G 2.0 (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Owner Maintenance, pp. 6-5, 6-27 & 9-5 (PDF pp. 437, 459, 601)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-atf-coolant-brake",
+    "text": "Для Mazda CX-5 KE (2.0L SKYACTIV-G, АКПП, США/Канада, 2016) применяются: жидкость АКПП Mazda Genuine ATF FZ (7.8 л), охлаждающая жидкость FL-22 (7.5 л; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), масло раздатки и заднего дифференциала Mazda Long Life Hypoid Gear Oil SG1 (по 0.45 л) и тормозная жидкость SAE J1703 / FMVSS116 DOT-3.",
+    "metadata": {
+      "heading": "АКПП ATF FZ, антифриз FL-22 и трансмиссия (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 9-4 & 9-5 (PDF pp. 437, 600, 601)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-ke-us-spark-battery",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda CX-5 KE, США, 2016) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с интервалом замены каждые 120 000 км (75 000 миль) и аккумуляторная батарея 12V-60Ah/20HR или 12V-65Ah/20HR.",
+    "metadata": {
+      "heading": "Свечи зажигания и АКБ SKYACTIV-G 2.0 (KE, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KE",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda CX-5 Owner's Manual (KE, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-ke",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-4 (PDF pp. 437, 600)",
+      "documentHash": "9c31b5be3ab549035affc540a12f677c7a17e4a32cc65b936fb689f44e84179a",
+      "documentName": "2016 Mazda CX-5 Owner's Manual (Print 7, Dec 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/cx5/2016-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, рынок США/Канада, 2021) предписано моторное масло SAE 0W-20 с допуском API/ILSAC. Заправочный объём моторного масла составляет 4.5 л с заменой фильтра и 4.3 л без фильтра; максимальный интервал по Schedule 1 (Flexible) — 12 месяцев или 12 000 км (7 500 миль), а при тяжёлых условиях (Schedule 2) — каждые 6 месяцев или 8 000 км (5 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и регламент ТО SKYACTIV-G 2.5 (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Owner Maintenance, pp. 6-5..6-7, 6-22 & 9-5 (PDF pp. 521–523, 538, 689)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-atf-coolant-brake",
+    "text": "Для Mazda CX-5 KF (2.5L SKYACTIV-G, АКПП, США/Канада, 2021) применяются: жидкость АКПП Mazda Genuine ATF-FZ (7.8–8.0 л), антифриз FL-22 (7.5 л; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), масло раздатки (0.45 л) и заднего дифференциала (0.35 л) Mazda Long Life Hypoid Gear Oil SG1, а также тормозная жидкость SAE J1703 / FMVSS116 DOT-3.",
+    "metadata": {
+      "heading": "АКПП ATF-FZ, антифриз FL-22 и трансмиссия (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-5 (PDF pp. 521, 689)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-us-spark-battery",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, США, 2021) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль) и аккумуляторная батарея 12V-60Ah/20HR или 12V-65Ah/20HR.",
+    "metadata": {
+      "heading": "Свечи зажигания и АКБ SKYACTIV-G 2.5 (KF, US)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-4 (PDF pp. 521, 688)",
+      "documentHash": "539bbe48c9e75f70bf5dc27bf0594e2dcc52a3fe4810925e2d0c9ef59390df54",
+      "documentName": "2021 Mazda CX-5 Owner's Manual (Print 1, July 2020)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/cx-5/2021-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-engine-oil",
+    "text": "Для силовой установки KR15DDT e-POWER (Nissan X-Trail HT33, Европа, 2023) заправочный объём моторного масла составляет 5.1 л с заменой фильтра и 5.0 л без замены фильтра. Предписано оригинальное NISSAN Motor Oil 0W-20 SP (допуски API SN или SP, ILSAC GF-5 или GF-6); бензин не ниже 95 RON (допустимо 91 RON со снижением характеристик), бак 55 л.",
+    "metadata": {
+      "heading": "Моторное масло и топливо KR15DDT e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "fluids",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 480 & 482 (PDF pp. 486, 488)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-gear-cooling-brake",
+    "text": "Для Nissan X-Trail HT33 e-POWER (Европа, 2023) в редукторе применяется только оригинальная жидкость Genuine NISSAN Matic S ATF; антифриз двигателя — 8.4 л (бачок 0.83 л), антифриз контура инвертора — 5.4 л для 2WD или 7.7 л для 4WD e-4ORCE (бачок 0.55 л); тормозная жидкость — DOT3 или DOT4 без смешивания типов; кондиционер — HFO-1234yf или HFC-134a с маслом RB100EV (POE).",
+    "metadata": {
+      "heading": "Редуктор Matic S, охлаждение инвертора и жидкости e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "transmission",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 480–481 (PDF pp. 486–487)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-ht33-eu-sparks-tyres",
+    "text": "Для 3-цилиндрового двигателя KR15DDT (Nissan X-Trail HT33 e-POWER, 2023, цепной привод ГРМ) предписаны свечи зажигания ILMAR8G8GS с зазором 0.8 мм. Заводские размерности шин: 235/60 R18, 235/55 R19 и 255/45 R20; колёсная база 2 705 мм.",
+    "metadata": {
+      "heading": "Свечи зажигания KR15DDT и шины e-POWER (HT33, EU)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T33",
+      "market": "EU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "1.5 VC-Turbo e-POWER",
+      "engineCode": "e-POWER",
+      "transmission": "Редуктор e-4ORCE",
+      "category": "ignition",
+      "source": "Nissan X-Trail e-POWER Owner's Manual (HT33, Europe, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-ht33",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 484–485 (PDF pp. 490–491)",
+      "documentHash": "93302f8782b8ac1fa4636104af4416a3c35e346db999186170069c77dd2f620d",
+      "documentName": "Nissan X-Trail HT33 e-POWER Owner's Manual (OM23EN-HT33E1EUR, Aug 2023)",
+      "sourceUrl": "https://libs-europe.nissan-cdn.net/nissan-prod-iom/gb/en/xtrailepower_ht33_e1_2023/pdf/om23en-ht33e1eur.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-engine-oil",
+    "text": "Для двигателя Smartstream G 2.5 GDI (Hyundai Tucson NX4, США, 2022) заправочный объём моторного масла при сливе и заливке составляет 6.13 US qt (~5.8 л). Допуски: полностью синтетическое масло SAE 0W-20 (API SN PLUS/SP или ILSAC GF-6). Нормальный интервал замены — каждые 8 000 миль (13 000 км) или 12 мес; при тяжёлых условиях — каждые 5 000 миль (8 000 км) или 6 мес. Уровень проверяют щупом через 15 минут после остановки прогретого двигателя.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены Smartstream G2.5 GDI (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 2-16, 2-17, 9-8, 9-12 & 9-17 (PDF pp. 29, 30, 572, 576, 581)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-transmission-awd",
+    "text": "Для автоматической трансмиссии Hyundai Tucson NX4 (США, 2022, 2.5 GDI) заправочный объём ATF составляет 6.87 US qt (~6.5 л); применяйте только одобренную жидкость Hyundai Genuine ATF SP-IV (MICHANG / SK / NOCA ATF SP-IV). В нормальных условиях проверка и замена ATF не требуются; при тяжёлых условиях — замена каждые 60 000 миль (96 000 км). Для AWD: масло заднего дифференциала 0.56–0.67 US qt и раздаточной коробки 0.65–0.71 US qt (API GL-5 SAE 75W/85, SK HCT-5 75W/85); при тяжёлых условиях замена каждые 72 000 миль (120 000 км).",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы полного привода (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 2-16, 9-11 & 9-13 (PDF pp. 29, 575, 577)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2022-us-coolant-brake-tires",
+    "text": "Для Hyundai Tucson NX4 (США, 2022, 2.5 GDI) объём охлаждающей жидкости составляет 10.11 US qt (~9.6 л; фосфатный этиленгликолевый антифриз для алюминиевого радиатора), первая замена через 120 000 миль (200 000 км) или 120 мес, далее каждые 24 000 миль (39 000 км) или 24 мес. Тормозная жидкость — SAE J1704 DOT-4 LV (FMVSS 116 DOT-4 / ISO 4925 Class-6), замена каждые 48 000 миль (78 000 км) или 48 мес. Свечи зажигания — каждые 96 000 миль (156 000 км); шины 235/65 R17 или 235/55 R19, давление 35 psi (240 кПа), затяжка гаек 107–127 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, тормозная жидкость, свечи и шины (NX4, US, 2022)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2022)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2022",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Tires, Capacities & Maintenance Schedule, pp. 2-14, 2-16, 9-9 & 9-10 (PDF pp. 27, 29, 573, 574)",
+      "documentHash": "bda0ecc3b9cd7f7ceceb8ceefe0fcd08c74973ef4bb504389e0e6f2732611b2c",
+      "documentName": "2022 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2022/tucson/2022-Tucson-Owners-Manual1.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-engine-oil",
+    "text": "Для двигателя Smartstream G 2.5 GDI (Hyundai Tucson NX4, США, 2023) заправочный объём моторного масла при сливе и заливке составляет 6.13 US qt (~5.8 л). Допуски: полностью синтетическое масло SAE 0W-20 (API SN PLUS/SP или ILSAC GF-6). Нормальный интервал замены — каждые 8 000 миль (13 000 км) или 12 мес; при тяжёлых условиях — каждые 5 000 миль (8 000 км) или 6 мес. Уровень проверяют щупом через 15 минут после остановки прогретого двигателя.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены Smartstream G2.5 GDI (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 9-9, 9-13, 9-17, 10-6 & 10-7 (PDF pp. 469, 473, 477, 541, 542)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-transmission-awd",
+    "text": "Для автоматической трансмиссии Hyundai Tucson NX4 (США, 2023, 2.5 GDI) заправочный объём ATF составляет 6.87 US qt (~6.5 л); применяйте только одобренную жидкость Hyundai Genuine ATF SP-IV (MICHANG / SK / NOCA ATF SP-IV). В нормальных условиях проверка и замена ATF не требуются; при тяжёлых условиях — замена каждые 60 000 миль (96 000 км). Для AWD: масло заднего дифференциала 0.56–0.67 US qt и раздаточной коробки 0.65–0.71 US qt (API GL-5 SAE 75W/85, SK HCT-5 75W/85); при тяжёлых условиях замена каждые 72 000 миль (120 000 км).",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы полного привода (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants and Capacities & Maintenance Schedule, pp. 9-12, 9-14, 9-16 & 10-6 (PDF pp. 472, 474, 476, 541)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-nx4-2023-us-coolant-brake-tires",
+    "text": "Для Hyundai Tucson NX4 (США, 2023, 2.5 GDI) объём охлаждающей жидкости составляет 10.11 US qt (~9.6 л; фосфатный этиленгликолевый антифриз для алюминиевого радиатора), первая замена через 120 000 миль (200 000 км) или 120 мес, далее каждые 24 000 миль (39 000 км) или 24 мес. Тормозная жидкость — SAE J1704 DOT-4 LV (FMVSS 116 DOT-4 / ISO 4925 Class-6), замена каждые 48 000 миль (78 000 км) или 48 мес. Свечи зажигания — каждые 96 000 миль (156 000 км); шины 235/65 R17 или 235/55 R19, давление 35 psi (240 кПа), затяжка гаек 107–127 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, тормозная жидкость, свечи и шины (NX4, US, 2023)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "NX4",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G4KN",
+      "engineCode": "G4KN",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Hyundai Tucson Owner's Manual (NX4, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-nx4-2023",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Tires, Capacities & Maintenance Schedule, pp. 9-10, 9-11, 10-4 & 10-6 (PDF pp. 470, 471, 539, 541)",
+      "documentHash": "5b6911d31655aaedaef18cc17bd21cf8093b1f220472d1b4299fc1155f01a0a6",
+      "documentName": "2023 Hyundai Tucson Owner's Manual (Smartstream G 2.5 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/tucson/2023-Tucson-Owners-Manual-Full.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda6 GJ/GL, США и Канада, 2021) заправочный объём моторного масла составляет 4.5 л (4.8 US qt) с заменой фильтра и 4.3 л (4.5 US qt) без замены фильтра. Предписана вязкость SAE 0W-20 с сертификацией API / ILSAC; максимальный интервал замены по гибкому счётчику (Schedule 1) — 12 000 км (7 500 миль) или 12 месяцев.",
+    "metadata": {
+      "heading": "Моторное масло SKYACTIV-G 2.5 и регламент ТО (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 6-22 & 9-5 (PDF pp. 439, 456, 617)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-atf-coolant-brake",
+    "text": "Для Mazda6 GJ/GL 2021 (США, SKYACTIV-G 2.5, АКПП) применяется только жидкость Mazda Genuine ATF FZ (объём 7.8–8.0 л), охлаждающая жидкость FL-22 (7.0–7.1 л; первая замена через 192 000 км или 10 лет, далее каждые 96 000 км или 5 лет) и тормозная жидкость SAE J1703 / FMVSS 116 DOT-3.",
+    "metadata": {
+      "heading": "ATF-FZ, антифриз FL-22 и тормозная жидкость (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5 & 9-5 (PDF pp. 439, 617)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-6-gl-2021-us-sparks-battery",
+    "text": "Для Mazda6 GJ/GL 2021 (США, SKYACTIV-G 2.5 без турбонаддува) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль), АКБ 12V-60Ah/20HR или 12V-65Ah/20HR и топливный бак 62.0 л (FWD).",
+    "metadata": {
+      "heading": "Свечи зажигания, АКБ и топливный бак (GJ/GL, US, 2021)",
+      "brand": "Mazda",
+      "model": "6",
+      "generation": "GJ / GL",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "ignition",
+      "source": "Mazda6 Owner's Manual (GJ / GL, US, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-6-us-gl-2021",
+      "reviewedAt": "2026-12-07"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Specifications, pp. 6-5, 9-4 & 9-6 (PDF pp. 439, 616, 618)",
+      "documentHash": "55c30dd964963db35c5c4c5fe2c33f5b3beee4fd22c2a7ecfc97b3ed48a99a89",
+      "documentName": "2021 Mazda6 Owner's Manual",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2021/mazda6/2021-mazda6-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2020-us-engine-oil",
+    "text": "Для двигателя 3.5L V6 VQ35DE (Nissan Murano Z52, США, 2020) заправочный объём моторного масла составляет 4.8 L (5-1/8 qt) с заменой масляного фильтра и 4.5 L (4-3/4 qt) без замены фильтра. Предписано Genuine NISSAN Motor Oil 0W-20 SN или синтетическое SAE 0W-20 API SN / ILSAC GF-5. Момент затяжки фильтра — 14.7–20.6 Н·м (11–15 ft-lb), сливной пробки — 29.4–39.2 Н·м (22–29 ft-lb); уровень проверяют щупом более чем через 15 минут после остановки двигателя. Регламент замены: Standard — каждые 7 500 миль (12 000 км) или 6 мес, Severe — каждые 5 000 миль (8 000 км) или 6 мес.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены VQ35DE (Z52, US, 2020)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2020",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance and schedules & Technical information, pp. 8-10, 9-8, 9-10 & 10-2 (PDF pp. 428, 466, 468, 474)",
+      "documentHash": "e57f2e79d23f3483b7926eb6b3d811e6de8cef2ce0c8bc941a1ee96d5eb31787",
+      "documentName": "2020 Nissan Murano Owner's Manual (OM20EA 0Z52U2, Apr 2020)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2020/2020-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2020-us-cvt-awd-brake",
+    "text": "Для вариатора Xtronic CVT (Nissan Murano Z52, США, 2020) применяйте только Genuine NISSAN CVT Fluid NS-3 (или эквивалент); в тяжёлых условиях (прицеп/грязь/бездорожье) либо при показателе старения CONSULT >210000 заменяйте жидкость CVT каждые 60 000 миль (96 000 км). Для AWD: масло дифференциала и раздаточной коробки — Genuine NISSAN Differential Oil Hypoid Super GL-5 80W-90 (в тяжёлых условиях замена каждые 20 000 миль / 32 000 км или 24 мес). Тормозная жидкость — Genuine NISSAN Super Heavy Duty Brake Fluid DOT 3 (замена: Standard — 30 000 миль / 24 мес, Severe — 10 000 миль / 12 мес); кондиционер — HFC-134a с маслом ND-OIL8.",
+    "metadata": {
+      "heading": "Жидкость CVT NS-3, AWD-масла и тормозная жидкость (Z52, US, 2020)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2020",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance and schedules & Technical information, pp. 8-10, 9-6..9-10, 10-2 & 10-3 (PDF pp. 428, 464–468, 474, 475)",
+      "documentHash": "e57f2e79d23f3483b7926eb6b3d811e6de8cef2ce0c8bc941a1ee96d5eb31787",
+      "documentName": "2020 Nissan Murano Owner's Manual (OM20EA 0Z52U2, Apr 2020)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2020/2020-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2020-us-coolant-sparks-tires",
+    "text": "Для Nissan Murano Z52 (3.5L VQ35DE, США, 2020) объём охлаждающей жидкости с бачком составляет 8.7 L (2-1/4 gal), тип — Pre-diluted Genuine NISSAN Long Life Antifreeze/Coolant (blue); первая замена — 105 000 миль (168 000 км) или 84 мес, далее каждые 75 000 миль (120 000 км) или 60 мес. Свечи зажигания — иридиевые FXE22HR-11 (зазор 1.1 мм / 0.043 in), замена каждые 105 000 миль (168 000 км); привод ГРМ — цепь. Топливный бак — 71.9 L (19 gal), бензин от 87 AKI (91 RON); шины — 235/65R18 и 235/55R20 (цепи противоскольжения допустимы только на 235/65R18), докатка T165/90D18.",
+    "metadata": {
+      "heading": "Антифриз, свечи зажигания и шины VQ35DE (Z52, US, 2020)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2020",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance and schedules & Technical information, pp. 8-34, 9-8, 9-9, 10-2, 10-4, 10-9 & 10-10 (PDF pp. 452, 466, 467, 474, 476, 481, 482)",
+      "documentHash": "e57f2e79d23f3483b7926eb6b3d811e6de8cef2ce0c8bc941a1ee96d5eb31787",
+      "documentName": "2020 Nissan Murano Owner's Manual (OM20EA 0Z52U2, Apr 2020)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2020/2020-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2023-us-engine-oil",
+    "text": "Для двигателя 3.5L V6 VQ35DE (Nissan Murano Z52, США, 2023) заправочный объём моторного масла составляет 4.8 L (5-1/8 qt) с заменой масляного фильтра и 4.5 L (4-3/4 qt) без замены фильтра. Предписано Genuine NISSAN Motor Oil 0W-20 SP или синтетическое SAE 0W-20 ILSAC GF-6 / API SP. Момент затяжки фильтра — 14.7–20.6 Н·м (11–15 ft-lb), сливной пробки — 29.4–39.2 Н·м (22–29 ft-lb); уровень проверяют щупом более чем через 15 минут после остановки двигателя. Регламент замены: Standard — каждые 7 500 миль (12 000 км) или 6 мес, Severe — каждые 5 000 миль (8 000 км) или 6 мес.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены VQ35DE (Z52, US, 2023)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance and schedules & Technical information, pp. 8-10, 9-9, 9-10 & 10-2 (PDF pp. 412, 451, 452, 476)",
+      "documentHash": "c5dc2f628dfcd5ca4729adc7d0d56c6c807247457e782a91c35ffe32e446dfd5",
+      "documentName": "2023 Nissan Murano Owner's Manual (OM23EA 0Z52U1, Oct 2022)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2023/2023-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2023-us-cvt-awd-brake",
+    "text": "Для вариатора Xtronic CVT (Nissan Murano Z52, США, 2023) применяйте только Genuine NISSAN CVT Fluid NS-3 (или эквивалент); использование ATF или МКПП-масла запрещено. В тяжёлых условиях (Severe) замена жидкости CVT выполняется каждые 60 000 миль (96 000 км). Для AWD: масло дифференциала и раздаточной коробки — Genuine NISSAN Differential Oil Hypoid Super GL-5 80W-90 (в тяжёлых условиях замена каждые 20 000 миль / 32 000 км или 24 мес). Тормозная жидкость — Genuine NISSAN Super Heavy Duty Brake Fluid DOT 3 (замена: Standard — 30 000 миль / 24 мес, Severe — 10 000 миль / 12 мес); кондиционер — HFO1234yf (R1234yf) с маслом ND-OIL12.",
+    "metadata": {
+      "heading": "Жидкость CVT NS-3, AWD-масла и тормозная жидкость (Z52, US, 2023)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance and schedules & Technical information, pp. 8-10, 9-10, 9-12, 9-14, 9-21, 10-2 & 10-3 (PDF pp. 412, 452, 454, 456, 463, 476, 477)",
+      "documentHash": "c5dc2f628dfcd5ca4729adc7d0d56c6c807247457e782a91c35ffe32e446dfd5",
+      "documentName": "2023 Nissan Murano Owner's Manual (OM23EA 0Z52U1, Oct 2022)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2023/2023-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z52-2023-us-coolant-sparks-tires",
+    "text": "Для Nissan Murano Z52 (3.5L VQ35DE, США, 2023) объём охлаждающей жидкости с бачком составляет 8.7 L (2-1/4 gal), тип — Pre-diluted Genuine NISSAN Long Life Antifreeze/Coolant (blue); первая замена — 105 000 миль (168 000 км) или 84 мес, далее каждые 75 000 миль (120 000 км) или 60 мес. Свечи зажигания — FXE22HR-11 (номинальный зазор 1.1 мм / 0.043 in), замена каждые 105 000 миль (168 000 км); привод ГРМ — цепь. Топливный бак — 71.9 L (19 gal), неэтилированный бензин от 87 AKI (91 RON); штатные шины — 235/65R18 и 235/55R20, докатка T165/90D18.",
+    "metadata": {
+      "heading": "Антифриз, свечи зажигания и шины VQ35DE (Z52, US, 2023)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z52",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Murano Owner's Manual (Z52, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z52-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and schedules & Technical information, pp. 9-29, 10-2, 10-4, 10-9 & 10-10 (PDF pp. 471, 476, 478, 483, 484)",
+      "documentHash": "c5dc2f628dfcd5ca4729adc7d0d56c6c807247457e782a91c35ffe32e446dfd5",
+      "documentName": "2023 Nissan Murano Owner's Manual (OM23EA 0Z52U1, Oct 2022)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2023/2023-nissan-murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-2023-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, США и Канада, 2023) предписано моторное масло SAE 0W-20 с сертификацией API / ILSAC. Заправочный объём масла составляет 4.5 L (4.8 US qt) с заменой масляного фильтра и 4.3 L (4.5 US qt) без замены фильтра; уровень проверяют щупом не менее чем через 5 минут после остановки прогретого двигателя. Максимальный интервал замены по Schedule 1 (Flexible) — 12 месяцев или 12 000 км (7 500 миль); при тяжёлых условиях (Schedule 2 Fixed) — каждые 6 месяцев или 8 000 км (5 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и регламент ТО SKYACTIV-G 2.5 (KF, US, 2023)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5..6-7, 6-20, 6-21 & 9-5 (PDF pp. 548–550, 563, 564, 714)",
+      "documentHash": "0449c85f28dc129ba9f93f2e6d0020b48ee96e6af8fe467e33f3e6e92a244abb",
+      "documentName": "2023 Mazda CX-5 Owner's Manual (Print 1, April 2022)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-5/2023-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-2023-us-atf-coolant-brake",
+    "text": "Для Mazda CX-5 KF (2.5L SKYACTIV-G, АКПП, США и Канада, 2023) применяются: жидкость АКПП Mazda Genuine ATF-FZ (7.8 L / 8.0 L; периодическая замена не требуется), охлаждающая жидкость FL-22 (7.5 L; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), масло раздаточной коробки (0.45 L) и заднего дифференциала (0.35 L) Mazda Long Life Hypoid Gear Oil SG1, а также тормозная жидкость SAE J1703 / FMVSS116 DOT-3; топливный бак — 56.0 L (FWD) или 58.0 L (AWD).",
+    "metadata": {
+      "heading": "АКПП ATF-FZ, антифриз FL-22 и трансмиссия (KF, US, 2023)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5, 9-4 & 9-5 (PDF pp. 548, 713, 714)",
+      "documentHash": "0449c85f28dc129ba9f93f2e6d0020b48ee96e6af8fe467e33f3e6e92a244abb",
+      "documentName": "2023 Mazda CX-5 Owner's Manual (Print 1, April 2022)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-5/2023-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx5-kf-2023-us-sparks-battery-tires",
+    "text": "Для двигателя SKYACTIV-G 2.5 (Mazda CX-5 KF, США и Канада, 2023) предписаны свечи зажигания Mazda Genuine PE5R-18-110-A или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль) и АКБ 12V-60Ah/20HR или 12V-65Ah/20HR. Штатные шины (США/Канада): P225/65R17 100H (230 кПа / 34 psi) и P225/55R19 99V (240 кПа / 35 psi), докатка T145/90D16 106M (420 кПа / 60 psi), момент затяжки гаек колёс — 108–147 Н·м (80–108 ft·lbf).",
+    "metadata": {
+      "heading": "Свечи зажигания, АКБ и шины SKYACTIV-G 2.5 (KF, US, 2023)",
+      "brand": "Mazda",
+      "model": "CX-5",
+      "generation": "KF Рестайлинг",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.5L SkyActiv-G",
+      "engineCode": "2.5L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Mazda CX-5 Owner's Manual (KF, US, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx5-us-kf-2023",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5, 9-4, 9-7 & 9-8 (PDF pp. 548, 713, 716, 717)",
+      "documentHash": "0449c85f28dc129ba9f93f2e6d0020b48ee96e6af8fe467e33f3e6e92a244abb",
+      "documentName": "2023 Mazda CX-5 Owner's Manual (Print 1, April 2022)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-5/2023-cx-5-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-3-bm-2016-us-engine-oil",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda3 BM, США и Канада, 2016) предписано моторное масло SAE 0W-20 с сертификацией API / ILSAC (Mazda Genuine 0W-20 или Castrol 0W-20). Заправочный объём моторного масла составляет 4.2 L (4.4 US qt) с заменой масляного фильтра и 4.0 L (4.2 US qt) без замены фильтра; уровень проверяют щупом не менее чем через 5 минут после остановки прогретого двигателя. Максимальный интервал замены по Schedule 1 (Flexible) — 12 месяцев или 16 000 км (10 000 миль), по Fixed — 6 месяцев или 12 000 км (7 500 миль), при тяжёлых условиях (Schedule 2 Fixed) — 4 месяца или 8 000 км (5 000 миль).",
+    "metadata": {
+      "heading": "Моторное масло и регламент ТО SKYACTIV-G 2.0 (BM, US, 2016)",
+      "brand": "Mazda",
+      "model": "3",
+      "generation": "BM",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Mazda3 Owner's Manual (BM, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-3-us-bm-2016",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5..6-9, 6-27, 6-30 & 9-5 (PDF pp. 409–413, 431, 434, 579)",
+      "documentHash": "cd1cba83e76bfb9d15afba4dee16d69624588d2e0611ac9c408d140865f0708f",
+      "documentName": "2016 Mazda3 Owner's Manual (Print 3, Jan 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/mazda3-4door/2016-mazda3-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-3-bm-2016-us-atf-coolant-brake",
+    "text": "Для Mazda3 BM (2.0L SKYACTIV-G, АКПП, США и Канада, 2016) применяются: жидкость автоматической трансмиссии Mazda Genuine ATF FZ (объём 7.8 L / 8.2 US qt), охлаждающая жидкость FL-22 (с АКПП: 6.5 L для VIN JM1 или 6.9 L для VIN 3MZ; первая замена на 192 000 км / 10 лет, далее каждые 96 000 км / 5 лет), тормозная жидкость SAE J1703 / FMVSS116 DOT-3 и топливный бак 50.0 L (13.2 US gal).",
+    "metadata": {
+      "heading": "АКПП ATF FZ, антифриз FL-22 и тормозная жидкость (BM, US, 2016)",
+      "brand": "Mazda",
+      "model": "3",
+      "generation": "BM",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Mazda3 Owner's Manual (BM, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-3-us-bm-2016",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5, 6-6 & 9-5 (PDF pp. 409, 410, 579)",
+      "documentHash": "cd1cba83e76bfb9d15afba4dee16d69624588d2e0611ac9c408d140865f0708f",
+      "documentName": "2016 Mazda3 Owner's Manual (Print 3, Jan 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/mazda3-4door/2016-mazda3-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-3-bm-2016-us-sparks-battery-tires",
+    "text": "Для двигателя SKYACTIV-G 2.0 (Mazda3 BM, 1 997.6 см³, США и Канада, 2016) предписаны свечи зажигания Mazda Genuine PE5R-18-110 или PE5S-18-110 с заменой каждые 120 000 км (75 000 миль), АКБ 12V-60Ah/20HR или 12V-65Ah/20HR (для i-ELOOP — только Q-85). Штатные шины (США/Канада): P205/60R16 91H и 215/45R18 89W — давление 250 кПа (36 psi) спереди и сзади, докатка T125/70D16 96M (420 кПа / 60 psi), момент затяжки гаек колёс — 108–147 Н·м (80–108 ft·lbf).",
+    "metadata": {
+      "heading": "Свечи зажигания, АКБ и шины SKYACTIV-G 2.0 (BM, US, 2016)",
+      "brand": "Mazda",
+      "model": "3",
+      "generation": "BM",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2016,
+      "engine": "2.0L SkyActiv-G",
+      "engineCode": "2.0L SkyActiv-G",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Mazda3 Owner's Manual (BM, US, 2016)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-3-us-bm-2016",
+      "reviewedAt": "2026-12-14"
+    },
+    "citation": {
+      "locator": "Maintenance and Care & Specifications, pp. 6-5, 9-4 & 9-11 (PDF pp. 409, 578, 585)",
+      "documentHash": "cd1cba83e76bfb9d15afba4dee16d69624588d2e0611ac9c408d140865f0708f",
+      "documentName": "2016 Mazda3 Owner's Manual (Print 3, Jan 2016)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/mazda3-4door/2016-mazda3-owners-manual.pdf"
+    }
   }
 ]

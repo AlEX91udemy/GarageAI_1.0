@@ -22,6 +22,12 @@ export interface DiagnosticFallbackInput {
     sourceUrl?: string;
     applicability: string;
   }>;
+  nhtsaSafetyContext?: {
+    recallsCount: number;
+    recalls: Array<{ campaignNumber: string; component: string; summary: string; parkIt: boolean }>;
+    complaintsCount: number;
+    topComplaintComponents: Array<{ component: string; count: number; sampleSummary: string }>;
+  } | null;
   fallbackReason: "missing_config" | "provider_error";
 }
 
@@ -30,7 +36,10 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
   const lowerProblem = `${input.problemDescription} ${input.conditionTags.join(" ")}`.toLowerCase();
   const isCriticalSymptom = /(тормоз|abs|esp|перегрев|кипит|давлени.*масл|airbag|подушк|рулев|течет топлив|бензин)/i.test(lowerProblem);
   const hasHighObd = obdEntries.some((item) => item.urgency === "high");
-  const urgency: "high" | "medium" | "low" = isCriticalSymptom || hasHighObd
+  const safetyContext = input.nhtsaSafetyContext ?? null;
+  const hasRecalls = Boolean(safetyContext && safetyContext.recallsCount > 0);
+  const hasParkItRecall = Boolean(hasRecalls && safetyContext?.recalls.some((recall) => recall.parkIt));
+  const urgency: "high" | "medium" | "low" = isCriticalSymptom || hasHighObd || hasParkItRecall
     ? "high"
     : obdEntries.length > 0 || /(стук|гул|вибрац|троит|рывки|пинки|чек|check)/i.test(lowerProblem)
       ? "medium"
@@ -43,6 +52,16 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     likelyCauses.push({
       cause: "Требуется инструментальная проверка узла по симптомам и состоянию расходников",
     });
+  }
+
+  let recallNote = "";
+  if (hasRecalls && safetyContext) {
+    const firstRecall = safetyContext.recalls[0];
+    const parkItPrefix = hasParkItRecall ? "[STOP / Park It] " : "";
+    const campaignDetail = firstRecall
+      ? ` (${firstRecall.campaignNumber}: ${firstRecall.component})`
+      : "";
+    recallNote = `${parkItPrefix}NHTSA: зафиксировано отзывных кампаний (${safetyContext.recallsCount})${campaignDetail}. Проверьте VIN на открытые отзывы у дилера.`;
   }
 
   const diagnosticSteps: string[] = [
@@ -58,6 +77,9 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
       "Сверить интервалы замены узла с регламентом в сервисной книжке",
     );
   }
+  if (recallNote) {
+    diagnosticSteps.unshift(recallNote);
+  }
 
   const carLabel = [input.vehicleMake, input.vehicleModel, input.vehicleYear].filter(Boolean).join(" ") || "автомобиля";
   const primaryDiagnosis = obdEntries.length > 0
@@ -72,15 +94,17 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     ? ` Найдено фрагментов в загруженной инструкции: ${input.uploadedManualChunks.length}.`
     : " Загрузите PDF-инструкцию авто в карточке рекомендаций для точных заводских допусков.";
 
+  const baseSafetyAssessment = obdEntries[0]?.safetyNote || (
+    urgency === "high"
+      ? "Признаки указывают на критичный узел (тормоза, охлаждение, рулевое управление или пропуски). Перед поездкой проведите осмотр."
+      : "Критических аварийных кодов в явном виде не обнаружено, но при ухудшении симптомов обратитесь на СТО."
+  );
+
   return {
     primaryDiagnosis,
     summary: `${summaryPrefix}${manualHint}`,
     urgency,
-    safetyAssessment: obdEntries[0]?.safetyNote || (
-      urgency === "high"
-        ? "Признаки указывают на критичный узел (тормоза, охлаждение, рулевое управление или пропуски). Перед поездкой проведите осмотр."
-        : "Критических аварийных кодов в явном виде не обнаружено, но при ухудшении симптомов обратитесь на СТО."
-    ),
+    safetyAssessment: recallNote ? `${baseSafetyAssessment} ${recallNote}` : baseSafetyAssessment,
     likelyCauses: likelyCauses.slice(0, 6),
     possibleCauses: obdEntries.slice(0, 4).map((entry) => ({
       cause: `${entry.code} — ${entry.system}`,
@@ -91,6 +115,7 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     mechanicTip: "Для полноценного диалогового анализа LLM настройте GEMINI_API_KEY, Vertex AI или OPENROUTER_API_KEY на сервере.",
     proTip: "Сохраните стоп-кадр ошибок и историю замен перед визитом в сервис.",
     knowledgeSources: input.knowledgeSources,
+    ...(safetyContext ? { nhtsaSafetyContext: safetyContext } : {}),
     detectedObdCodes: input.obdCodes,
     analysisMode: "knowledge_fallback" as const,
   };

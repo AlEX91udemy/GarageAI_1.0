@@ -209,7 +209,7 @@ export const GarageInventoryToFixView: React.FC<GarageInventoryToFixViewProps> =
           onClick={() => setActiveTab("to_fix")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
             activeTab === "to_fix"
-              ? "bg-neutral-900 text-white shadow-sm"
+              ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-sm"
               : "text-neutral-600 hover:bg-neutral-100"
           }`}
         >
@@ -221,7 +221,7 @@ export const GarageInventoryToFixView: React.FC<GarageInventoryToFixViewProps> =
           onClick={() => setActiveTab("inventory")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
             activeTab === "inventory"
-              ? "bg-neutral-900 text-white shadow-sm"
+              ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-sm"
               : "text-neutral-600 hover:bg-neutral-100"
           }`}
         >
@@ -478,7 +478,7 @@ export const GarageInventoryToFixView: React.FC<GarageInventoryToFixViewProps> =
 
                           <button
                             onClick={() => onCompleteTask(task.id)}
-                            className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+                            className="px-3.5 py-2 bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 border border-transparent dark:border-[#243044]"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                             <span>Выполнено</span>
@@ -487,11 +487,11 @@ export const GarageInventoryToFixView: React.FC<GarageInventoryToFixViewProps> =
                       </div>
 
                       {/* Work Hint Callout for this task */}
-                      <div className="mt-1 pt-2.5 border-t border-neutral-100/90 flex items-start gap-2 bg-blue-50/70 border border-blue-200/50 rounded-2xl p-2.5 sm:p-3 text-xs">
-                        <Lightbulb className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                      <div className="mt-1 pt-2.5 border-t border-neutral-100/90 dark:border-[#243044] flex items-start gap-2 bg-blue-50/70 dark:bg-[#1E293B] border border-blue-200/50 dark:border-[#243044] rounded-2xl p-2.5 sm:p-3 text-xs">
+                        <Lightbulb className="w-4 h-4 text-blue-600 dark:text-slate-300 shrink-0 mt-0.5" />
                         <div className="min-w-0">
-                          <span className="font-bold text-blue-950">Подсказка по работам: </span>
-                          <span className="text-neutral-700 leading-relaxed">
+                          <span className="font-bold text-blue-950 dark:text-slate-100">Подсказка по работам: </span>
+                          <span className="text-neutral-700 dark:text-slate-300 leading-relaxed">
                             {hintText}
                           </span>
                         </div>

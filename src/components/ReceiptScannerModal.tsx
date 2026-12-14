@@ -430,7 +430,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                 <p className="text-[11px] text-neutral-400 mt-1">
                   Поддерживаются фото чеков СТО, квитанции, накладные, чеки АЗС
                 </p>
-                <label className="mt-3 inline-block px-4 py-2 bg-neutral-900 text-white text-xs font-bold rounded-xl cursor-pointer hover:bg-neutral-800 transition">
+                <label className="mt-3 inline-block px-4 py-2 bg-neutral-900 dark:bg-brand-strong text-white text-xs font-bold rounded-xl cursor-pointer hover:bg-neutral-800 dark:hover:bg-brand transition">
                   Сканировать чек / открыть камеру
                   <input
                     type="file"
@@ -601,7 +601,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                         void navigator.clipboard?.writeText(modalEstimateAudit.summaryText);
                         setCopiedAudit(true);
                       }}
-                      className="w-full py-2 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                      className="w-full py-2 px-3 rounded-xl bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border border-transparent dark:border-[#243044]"
                     >
                       <Copy className="w-3.5 h-3.5" />
                       <span>{copiedAudit ? "Отчёт скопирован!" : "Скопировать разбор сметы"}</span>

@@ -189,7 +189,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
         {/* Scrollable Body */}
         <div className="overflow-y-auto p-4 sm:p-6 flex-1 space-y-4">
         {selectedServiceRecord && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+          <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-950 dark:text-amber-200">
             Совет по ремонту от {selectedServiceRecord.date}: <strong>{selectedServiceRecord.title}</strong>
           </div>
         )}
@@ -248,7 +248,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
               {instantObdPreview.length > 0 && (
                 <div className="mt-1.5 space-y-1">
                   {instantObdPreview.slice(0, 3).map((entry) => (
-                    <div key={entry.code} className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] text-amber-950">
+                    <div key={entry.code} className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-950 dark:text-amber-200">
                       <span className="font-mono font-bold">{entry.code}</span> · <span className="font-semibold">{entry.system}:</span> {entry.meaning}
                     </div>
                   ))}
@@ -338,14 +338,14 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] bg-neutral-200/80 text-neutral-700 font-bold px-2 py-0.5 rounded-full uppercase">
+                    <span className="text-[10px] bg-neutral-200/80 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded-full uppercase">
                       Вероятный диагноз
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044]">
                       {diagnosticResult.analysisMode === "knowledge_fallback" ? "Справочник OBD-II + Мануал" : "AI-анализ"}
                     </span>
                     {(diagnosticResult.detectedObdCodes?.length ?? 0) > 0 && diagnosticResult.detectedObdCodes!.map((code) => (
-                      <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                      <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
                         {code}
                       </span>
                     ))}
@@ -358,8 +358,8 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                 <span
                   className={`text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
                     diagnosticResult.urgency === "high"
-                      ? "bg-brand-soft-strong text-brand-hover"
-                      : "bg-amber-100 text-amber-700"
+                      ? "bg-brand-soft-strong dark:bg-brand/20 text-brand-hover dark:text-brand-on-dark"
+                      : "bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300"
                   }`}
                 >
                   {diagnosticResult.urgency === "high" ? "Срочный ремонт" : "Плановый осмотр"}
@@ -369,8 +369,8 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
               {diagnosticResult.safetyAssessment && (
                 <div className={`flex items-start gap-2 rounded-xl border p-3 text-xs ${
                   diagnosticResult.urgency === "high"
-                    ? "border-brand-border bg-brand-soft text-brand-deep"
-                    : "border-amber-200 bg-amber-50 text-amber-900"
+                    ? "border-brand-border dark:border-brand/30 bg-brand-soft dark:bg-brand/10 text-brand-deep dark:text-brand-on-dark"
+                    : "border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200"
                 }`}>
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <div>
@@ -417,8 +417,8 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
 
               {/* Mechanic Tip */}
               {diagnosticResult.mechanicTip && (
-                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2 text-xs text-amber-900">
-                  <Lightbulb className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="p-3 bg-amber-50 dark:bg-amber-500/10 rounded-xl border border-amber-200 dark:border-amber-500/30 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                  <Lightbulb className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                   <span className="leading-relaxed">{diagnosticResult.mechanicTip}</span>
                 </div>
               )}
@@ -464,7 +464,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                     setFollowUpInput("");
                     void handleDiagnose(undefined, note);
                   }}
-                  className="px-3.5 py-1.5 bg-neutral-200 hover:bg-neutral-300 text-neutral-800 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-1.5 bg-neutral-200 dark:bg-[#243044] hover:bg-neutral-300 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-100 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
                 >
                   Уточнить диагноз
                 </button>
@@ -496,11 +496,11 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
       </div>
 
       {/* Fixed Footer */}
-      <div className="flex justify-end p-3.5 sm:px-6 border-t border-neutral-100 shrink-0 bg-neutral-50/80">
+      <div className="flex justify-end p-3.5 sm:px-6 border-t border-neutral-100 dark:border-[#243044] shrink-0 bg-neutral-50/80 dark:bg-[#17202e]">
         <button
           type="button"
           onClick={onClose}
-          className="px-5 py-2 text-xs font-semibold text-neutral-700 hover:text-neutral-900 bg-neutral-200/80 hover:bg-neutral-200 rounded-xl transition cursor-pointer"
+          className="px-5 py-2 text-xs font-semibold text-neutral-700 dark:text-slate-200 hover:text-neutral-900 dark:hover:text-white bg-neutral-200/80 dark:bg-[#243044] hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-xl transition cursor-pointer"
         >
           Закрыть
         </button>

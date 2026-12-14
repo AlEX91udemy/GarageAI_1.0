@@ -174,7 +174,7 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
               onClick={() => setActiveTab("book")}
               className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
                 activeTab === "book"
-                  ? "bg-neutral-900 text-white shadow-xs"
+                  ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-xs"
                   : "text-neutral-600 hover:bg-neutral-100"
               }`}
             >
@@ -184,7 +184,7 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
               onClick={() => setActiveTab("backup")}
               className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
                 activeTab === "backup"
-                  ? "bg-neutral-900 text-white shadow-xs"
+                  ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-xs"
                   : "text-neutral-600 hover:bg-neutral-100"
               }`}
             >
@@ -232,7 +232,7 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
                     <CheckCircle2 className="w-3.5 h-3.5" /> Проверено
                   </div>
                   <div className="text-neutral-400">Garage AI Cloud</div>
-                  <div className="text-neutral-400 font-mono text-[10px]">
+                  <div className="text-neutral-400 text-[10px]">
                     {vehicleRecords.length} записей
                   </div>
                 </div>
@@ -352,7 +352,7 @@ export const ServiceBookModal: React.FC<ServiceBookModalProps> = ({
               </p>
               <button
                 onClick={handleExportJson}
-                className="px-4 py-2 bg-neutral-900 text-white font-bold rounded-xl hover:bg-neutral-800 transition cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 bg-neutral-900 dark:bg-brand-strong text-white font-bold rounded-xl hover:bg-neutral-800 dark:hover:bg-brand transition cursor-pointer flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Скачать бэкап (.json)</span>

@@ -7,8 +7,11 @@ export interface InternetArchiveManual {
   title: string;
   year: string | null;
   url: string;
-  source: "Internet Archive";
+  source: "Internet Archive" | "Toyota Official";
+  importable?: boolean;
 }
+
+export type ExternalManualLink = InternetArchiveManual;
 
 export interface ManualRecommendationItem {
   title: string;
@@ -44,26 +47,39 @@ function sanitizeSearchTerm(value: string): string {
   return value.replace(/["()\\:*?<>|]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export async function searchInternetArchiveManuals(
-  params: { make: string; model: string; year?: number | null },
-  fetchImpl: typeof fetch = fetch,
-): Promise<InternetArchiveManual[]> {
-  const safeMake = sanitizeSearchTerm(sanitizeText(params.make, 60));
-  const safeModel = sanitizeSearchTerm(sanitizeText(params.model, 80));
-  if (!safeMake || !safeModel) return [];
+const IA_NOISE_PATTERN = /cia-readingroom|extrasensory|paranormal|jprs|magazine|driver_march/i;
 
-  const yearPart =
-    typeof params.year === "number" && Number.isInteger(params.year) && params.year >= 1950 && params.year <= 2100
-      ? ` ${params.year}`
-      : "";
-  const query = `(${safeMake} ${safeModel}${yearPart}) AND mediatype:texts AND (manual OR owners OR service OR руководство)`;
+const TOYOTA_TCOM_MODELS: Record<string, string> = {
+  camry: "CAMRY",
+  rav4: "RAV4",
+  "rav 4": "RAV4",
+  corolla: "COROLLA",
+  highlander: "HIGHLANDER",
+  prius: "PRIUS",
+  "land cruiser": "LANDCRUISER",
+  "4runner": "4RUNNER",
+  tacoma: "TACOMA",
+  tundra: "TUNDRA",
+  sienna: "SIENNA",
+  avalon: "AVALON",
+  "c-hr": "C-HR",
+  chr: "C-HR",
+  venza: "VENZA",
+  sequoia: "SEQUOIA",
+  yaris: "YARIS",
+};
+
+async function runInternetArchiveSearch(
+  query: string,
+  fetchImpl: typeof fetch,
+): Promise<InternetArchiveManual[] | null> {
   const url =
     "https://archive.org/advancedsearch.php?" +
     new URLSearchParams({
       q: query,
       "fl[]": "identifier,title,year",
       sort: "downloads desc",
-      rows: "5",
+      rows: "10",
       page: "1",
       output: "json",
     }).toString();
@@ -76,7 +92,7 @@ export async function searchInternetArchiveManuals(
       headers: { Accept: "application/json" },
       signal: controller.signal,
     });
-    if (!response.ok) return [];
+    if (!response.ok) return null;
     const data = (await response.json()) as {
       response?: { docs?: Array<{ identifier?: unknown; title?: unknown; year?: unknown }> };
     };
@@ -86,21 +102,163 @@ export async function searchInternetArchiveManuals(
       const identifier = sanitizeText(doc?.identifier, 120);
       const title = sanitizeText(doc?.title, 180);
       if (!identifier || !title || !/^[a-zA-Z0-9._-]+$/.test(identifier)) continue;
+      if (IA_NOISE_PATTERN.test(identifier) || IA_NOISE_PATTERN.test(title)) continue;
       results.push({
         identifier,
         title,
         year: typeof doc?.year === "string" || typeof doc?.year === "number" ? String(doc.year).slice(0, 10) : null,
         url: `https://archive.org/details/${encodeURIComponent(identifier)}`,
         source: "Internet Archive",
+        importable: true,
       });
       if (results.length >= 3) break;
     }
+    return results;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function searchInternetArchiveManuals(
+  params: { make: string; model: string; year?: number | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<InternetArchiveManual[]> {
+  const safeMake = sanitizeSearchTerm(sanitizeText(params.make, 60));
+  const safeModel = sanitizeSearchTerm(sanitizeText(params.model, 80));
+  if (!safeMake || !safeModel) return [];
+
+  const yearPart =
+    typeof params.year === "number" && Number.isInteger(params.year) && params.year >= 1950 && params.year <= 2100
+      ? ` ${params.year}`
+      : "";
+  const primaryQuery = `(title:("${safeMake}" AND "${safeModel}"${yearPart}) AND (collection:manuals_automotive OR identifier:car-service-manuals-* OR title:(manual OR owner OR owners OR service OR workshop OR руководство))) AND mediatype:texts`;
+
+  const primaryResults = await runInternetArchiveSearch(primaryQuery, fetchImpl);
+  if (primaryResults === null) return [];
+  if (primaryResults.length > 0) return primaryResults;
+
+  const fallbackQuery = `title:("${safeMake}" AND "${safeModel}") AND mediatype:texts AND (manual OR owners OR service)`;
+  const fallbackResults = await runInternetArchiveSearch(fallbackQuery, fetchImpl);
+  return fallbackResults ?? [];
+}
+
+/**
+ * Discovers official owner/warranty manual PDF links from Toyota's public TCOM JSON endpoint.
+ * Note: Does NOT download PDFs from assets.sipb.toyota.com (links are external-only, importable: false).
+ */
+export async function searchToyotaOfficialManuals(
+  params: { make: string; model: string; year?: number | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<InternetArchiveManual[]> {
+  if (sanitizeText(params.make, 40).toLowerCase() !== "toyota") return [];
+  if (typeof params.year !== "number" || !Number.isInteger(params.year) || params.year < 2000 || params.year > 2030) {
+    return [];
+  }
+
+  const normalizedModel = sanitizeText(params.model, 60).toLowerCase();
+  const code = TOYOTA_TCOM_MODELS[normalizedModel];
+  if (!code) return [];
+
+  const url = `https://www.toyota.com/service/tcom/cs/manuals/downloads/${code}/${params.year}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetchImpl(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as {
+      ownerManuals?: Array<{
+        pubTitle?: unknown;
+        pubNumber?: unknown;
+        documents?: Array<{ contentLink?: unknown }>;
+      }>;
+      warrantyGuides?: Array<{
+        pubTitle?: unknown;
+        pubNumber?: unknown;
+        documents?: Array<{ contentLink?: unknown }>;
+      }>;
+    };
+
+    const entries = [
+      ...(Array.isArray(data?.ownerManuals) ? data.ownerManuals : []),
+      ...(Array.isArray(data?.warrantyGuides) ? data.warrantyGuides : []),
+    ];
+
+    const results: InternetArchiveManual[] = [];
+    for (const entry of entries) {
+      const pubTitle = sanitizeText(entry?.pubTitle, 180);
+      const pubNumber = sanitizeText(entry?.pubNumber, 80);
+      const title = pubTitle || pubNumber;
+      const firstDoc = Array.isArray(entry?.documents) ? entry.documents[0] : undefined;
+      const contentLink = sanitizeText(firstDoc?.contentLink, 500);
+      if (!title || !contentLink) continue;
+
+      let isHttps = false;
+      try {
+        isHttps = new URL(contentLink).protocol === "https:";
+      } catch {
+        isHttps = false;
+      }
+      if (!isHttps) continue;
+
+      const slugSource = pubNumber || `${code.toLowerCase()}-${params.year}-${results.length + 1}`;
+      const cleanSlug = slugSource
+        .replace(/[^a-zA-Z0-9._-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 80);
+      if (!cleanSlug) continue;
+
+      results.push({
+        identifier: `toyota-${cleanSlug}`,
+        title,
+        year: String(params.year),
+        url: contentLink,
+        source: "Toyota Official",
+        importable: false,
+      });
+      if (results.length >= 2) break;
+    }
+
     return results;
   } catch {
     return [];
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Discovers vehicle manuals across official OEM endpoints and Internet Archive in parallel,
+ * prioritizing official manuals first and deduplicating by URL and identifier.
+ */
+export async function discoverVehicleManuals(
+  params: { make: string; model: string; year?: number | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<InternetArchiveManual[]> {
+  const isToyota = sanitizeText(params.make, 40).toLowerCase() === "toyota";
+  const [toyotaItems, archiveItems] = await Promise.all([
+    isToyota ? searchToyotaOfficialManuals(params, fetchImpl) : Promise.resolve([]),
+    searchInternetArchiveManuals(params, fetchImpl),
+  ]);
+
+  const seenUrls = new Set<string>();
+  const seenIdentifiers = new Set<string>();
+  const combined: InternetArchiveManual[] = [];
+
+  for (const item of [...toyotaItems, ...archiveItems]) {
+    if (seenUrls.has(item.url) || seenIdentifiers.has(item.identifier)) continue;
+    seenUrls.add(item.url);
+    seenIdentifiers.add(item.identifier);
+    combined.push(item);
+    if (combined.length >= 4) break;
+  }
+
+  return combined;
 }
 
 const ARCHIVE_ID_PATTERN = /^[a-zA-Z0-9._-]{2,120}$/;

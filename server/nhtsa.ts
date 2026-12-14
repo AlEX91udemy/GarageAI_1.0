@@ -45,6 +45,28 @@ export interface NhtsaRecallsResult {
   source: "nhtsa_recalls";
 }
 
+export interface NhtsaComplaintComponentSummary {
+  component: string;
+  count: number;
+  sampleSummary: string;
+}
+
+export interface NhtsaComplaintsResult {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  topComponents: NhtsaComplaintComponentSummary[];
+  source: "nhtsa_complaints";
+}
+
+export interface NhtsaSafetySnapshot {
+  recallsCount: number;
+  recalls: NhtsaRecallItem[];
+  complaintsCount: number;
+  topComplaintComponents: NhtsaComplaintComponentSummary[];
+}
+
 const VIN_REGEX = /^[A-HJ-NPR-Z0-9]{17}$/;
 const NHTSA_TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -57,10 +79,12 @@ interface CacheEntry<T> {
 
 const vinDecodeCache = new Map<string, CacheEntry<NhtsaVinDecodeResult>>();
 const recallsCache = new Map<string, CacheEntry<NhtsaRecallsResult>>();
+const complaintsCache = new Map<string, CacheEntry<NhtsaComplaintsResult>>();
 
 export function clearNhtsaCaches(): void {
   vinDecodeCache.clear();
   recallsCache.clear();
+  complaintsCache.clear();
 }
 
 export function normalizeVin(raw: unknown): string {
@@ -212,18 +236,32 @@ export async function decodeNhtsaVin(
   return result;
 }
 
-export async function fetchNhtsaRecalls(
-  params: { make: string; model: string; year: number },
-  fetchImpl: typeof fetch = fetch,
-): Promise<NhtsaRecallsResult> {
+function parseVehicleParams(params: { make: string; model: string; year: number }): {
+  make: string;
+  model: string;
+  year: number;
+  cacheKey: string;
+} {
   const make = cleanField(params.make, 80);
   const model = cleanField(params.model, 80);
   const year = Number(params.year);
   if (!make || !model || !Number.isInteger(year) || year < 1950 || year > 2035) {
     throw new Error("Укажите корректные марку, модель и год выпуска (1950–2035).");
   }
+  return {
+    make,
+    model,
+    year,
+    cacheKey: `${make.toLowerCase()}|${model.toLowerCase()}|${year}`,
+  };
+}
 
-  const cacheKey = `${make.toLowerCase()}|${model.toLowerCase()}|${year}`;
+export async function fetchNhtsaRecalls(
+  params: { make: string; model: string; year: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<NhtsaRecallsResult> {
+  const { make, model, year, cacheKey } = parseVehicleParams(params);
+
   const cached = getCached(recallsCache, cacheKey);
   if (cached) return cached;
 
@@ -266,4 +304,141 @@ export async function fetchNhtsaRecalls(
 
   setCached(recallsCache, cacheKey, result);
   return result;
+}
+
+/**
+ * Fetches and aggregates NHTSA owner complaints by component for a make/model/year.
+ */
+export async function fetchNhtsaComplaints(
+  params: { make: string; model: string; year: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<NhtsaComplaintsResult> {
+  const { make, model, year, cacheKey } = parseVehicleParams(params);
+
+  const cached = getCached(complaintsCache, cacheKey);
+  if (cached) return cached;
+
+  const url = new URL("https://api.nhtsa.gov/complaints/complaintsByVehicle");
+  url.searchParams.set("make", make);
+  url.searchParams.set("model", model);
+  url.searchParams.set("modelYear", String(year));
+
+  const response = await fetchImpl(url.toString(), {
+    method: "GET",
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(NHTSA_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`NHTSA Complaints HTTP ${response.status}`);
+  }
+
+  const payload = (await response.json()) as {
+    count?: number;
+    results?: Array<Record<string, unknown>>;
+  };
+  const rawList = Array.isArray(payload?.results) ? payload.results : [];
+  const grouped = new Map<string, NhtsaComplaintComponentSummary>();
+
+  for (const item of rawList) {
+    const component = cleanField(item.components, 100) || "Прочее";
+    const normalizedKey = component.toLowerCase();
+    const summary = cleanField(item.summary, 220) || "";
+    const existing = grouped.get(normalizedKey);
+    if (existing) {
+      existing.count += 1;
+      if (!existing.sampleSummary && summary) {
+        existing.sampleSummary = summary;
+      }
+    } else {
+      grouped.set(normalizedKey, {
+        component,
+        count: 1,
+        sampleSummary: summary,
+      });
+    }
+  }
+
+  const topComponents = Array.from(grouped.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  const rawCount = payload?.count;
+  const count =
+    rawCount !== undefined && rawCount !== null && Number.isFinite(Number(rawCount))
+      ? Number(rawCount)
+      : rawList.length;
+
+  const result: NhtsaComplaintsResult = {
+    make,
+    model,
+    year,
+    count,
+    topComponents,
+    source: "nhtsa_complaints",
+  };
+
+  setCached(complaintsCache, cacheKey, result);
+  return result;
+}
+
+/**
+ * Fetches a fail-open NHTSA safety snapshot (recalls + complaints) within `timeoutMs`.
+ * Returns `null` when params are invalid, both requests fail or time out, or both counts are 0.
+ */
+export async function fetchNhtsaSafetySnapshot(
+  params: { make: string; model: string; year: number },
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = 2500,
+): Promise<NhtsaSafetySnapshot | null> {
+  let validParams: { make: string; model: string; year: number };
+  try {
+    validParams = parseVehicleParams(params);
+  } catch {
+    return null;
+  }
+
+  const effectiveTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 2500;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    const allSettledPromise = Promise.allSettled([
+      fetchNhtsaRecalls(validParams, fetchImpl),
+      fetchNhtsaComplaints(validParams, fetchImpl),
+    ]);
+
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), effectiveTimeoutMs);
+    });
+
+    const outcome = await Promise.race([allSettledPromise, timeoutPromise]);
+    if (!outcome) {
+      return null;
+    }
+
+    const [recallsOutcome, complaintsOutcome] = outcome;
+    if (recallsOutcome.status === "rejected" && complaintsOutcome.status === "rejected") {
+      return null;
+    }
+
+    const recallsCount = recallsOutcome.status === "fulfilled" ? recallsOutcome.value.count : 0;
+    const recalls = recallsOutcome.status === "fulfilled" ? recallsOutcome.value.recalls.slice(0, 3) : [];
+    const complaintsCount = complaintsOutcome.status === "fulfilled" ? complaintsOutcome.value.count : 0;
+    const topComplaintComponents =
+      complaintsOutcome.status === "fulfilled" ? complaintsOutcome.value.topComponents.slice(0, 4) : [];
+
+    if (recallsCount === 0 && complaintsCount === 0) {
+      return null;
+    }
+
+    return {
+      recallsCount,
+      recalls,
+      complaintsCount,
+      topComplaintComponents,
+    };
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }

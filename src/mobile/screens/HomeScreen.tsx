@@ -446,7 +446,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onOpenQuickAction?.("fuel")}
               className="flex flex-col items-center gap-1.5 text-center cursor-pointer group"
             >
-              <div className="w-13 h-13 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all">
+              <div className={`w-13 h-13 rounded-2xl flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all ${
+                isDark ? "bg-[#1c2637] text-slate-300" : "bg-neutral-100 text-slate-600"
+              }`}>
                 <Fuel className="w-6 h-6" />
               </div>
               <span className={`text-[10px] font-semibold leading-tight ${isDark ? "text-slate-300" : "text-slate-700"}`}>
@@ -459,7 +461,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onOpenQuickAction?.("expense")}
               className="flex flex-col items-center gap-1.5 text-center cursor-pointer group"
             >
-              <div className="w-13 h-13 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all">
+              <div className={`w-13 h-13 rounded-2xl flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all ${
+                isDark ? "bg-[#1c2637] text-slate-300" : "bg-neutral-100 text-slate-600"
+              }`}>
                 <Wallet className="w-6 h-6" />
               </div>
               <span className={`text-[10px] font-semibold leading-tight ${isDark ? "text-slate-300" : "text-slate-700"}`}>
@@ -472,7 +476,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onOpenQuickAction?.("problem")}
               className="flex flex-col items-center gap-1.5 text-center cursor-pointer group"
             >
-              <div className="w-13 h-13 rounded-2xl bg-brand/15 text-brand-strong flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all">
+              <div className={`w-13 h-13 rounded-2xl flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all ${
+                isDark ? "bg-[#1c2637] text-slate-300" : "bg-neutral-100 text-slate-600"
+              }`}>
                 <FileText className="w-6 h-6" />
               </div>
               <span className={`text-[10px] font-semibold leading-tight ${isDark ? "text-slate-300" : "text-slate-700"}`}>
@@ -486,7 +492,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="flex flex-col items-center gap-1.5 text-center cursor-pointer group"
             >
               <div className={`w-13 h-13 rounded-2xl flex items-center justify-center group-hover:scale-105 group-active:scale-95 transition-all ${
-                isDark ? "bg-[#1c2637] text-slate-300" : "bg-neutral-200 text-neutral-700"
+                isDark ? "bg-[#1c2637] text-slate-300" : "bg-neutral-100 text-slate-600"
               }`}>
                 <MoreHorizontal className="w-6 h-6" />
               </div>

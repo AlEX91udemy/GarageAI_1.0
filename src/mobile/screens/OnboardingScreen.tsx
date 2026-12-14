@@ -112,7 +112,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }
           </div>
         </div>
 
-        <div className="text-[11px] font-mono text-neutral-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">
+        <div className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-widest mb-1.5">
           {current.badge}
         </div>
 

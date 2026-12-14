@@ -78,7 +78,7 @@ export const WebSidebar: React.FC<WebSidebarProps> = ({
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group ${
                   isActive
                     ? isDark
-                      ? "bg-[#EF3038]/10 text-[#EF3038] font-semibold"
+                      ? "bg-[#EF3038]/15 text-[#F87171] font-semibold"
                       : "bg-slate-100 text-slate-900 font-semibold"
                     : isDark
                     ? "text-slate-400 hover:bg-[#1E293B] hover:text-slate-200"

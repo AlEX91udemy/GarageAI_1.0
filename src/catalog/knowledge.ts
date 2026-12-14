@@ -56,6 +56,10 @@ function matchesTransmission(documentTransmission: string, vehicleTransmission: 
   const expected = normalize(documentTransmission);
   const actual = normalize(vehicleTransmission);
   if (expected === actual) return true;
+  if (expected === "акпп" || expected === "автомат") {
+    return /^(?:автомат|акпп)/i.test(vehicleTransmission.trim())
+      && !/(?:cvt|вариатор|робот|dct|ркпп|dsg|мкпп|механ)/i.test(vehicleTransmission);
+  }
   if (expected !== "cvt") return false;
   return !/(^|[^a-z0-9])e[\s-]*cvt([^a-z0-9]|$)/i.test(vehicleTransmission)
     && /(^|[^a-z0-9])cvt([^a-z0-9]|$)/i.test(vehicleTransmission);

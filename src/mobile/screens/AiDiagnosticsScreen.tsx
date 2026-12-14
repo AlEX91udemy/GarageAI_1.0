@@ -114,22 +114,38 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
           <span>Garage AI Core</span>
         </div>
 
-        <span className="text-[10px] font-mono text-neutral-600 dark:text-neutral-300 bg-neutral-100 dark:bg-[#0d131d] px-2 py-0.5 rounded-full border border-neutral-200 dark:border-[#243044]">
+        <span className="text-[10px] text-neutral-600 dark:text-neutral-300 bg-neutral-100 dark:bg-[#0d131d] px-2 py-0.5 rounded-full border border-neutral-200 dark:border-[#243044]">
           Правила + данные
         </span>
       </div>
 
       <div className="p-4 space-y-4">
         {/* 1. SUMMARY HERO CARD */}
-        <div className="p-4 rounded-3xl bg-gradient-to-br from-white via-[#F8FAFC] to-amber-50/70 dark:from-[#17202e] dark:via-[#17202e] dark:to-amber-500/10 border border-neutral-200/90 dark:border-amber-500/30 shadow-sm">
+        <div className="p-4 rounded-3xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm">
           <div className="flex items-center justify-between mb-2 gap-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 dark:bg-amber-400" />
-              <span className="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  intelligence.riskLevel === "high"
+                    ? "bg-brand-strong"
+                    : intelligence.riskLevel === "medium"
+                    ? "bg-amber-500 dark:bg-amber-400"
+                    : "bg-emerald-500 dark:bg-emerald-400"
+                }`}
+              />
+              <span className="text-xs font-bold text-neutral-600 dark:text-slate-300 uppercase tracking-wider truncate">
                 Анализ состояния бортового журнала
               </span>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-500/30 shrink-0">
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                intelligence.riskLevel === "high"
+                  ? "bg-brand-soft dark:bg-brand/15 text-brand-strong dark:text-brand-on-dark border-brand-border dark:border-brand/30"
+                  : intelligence.riskLevel === "medium"
+                  ? "bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30"
+                  : "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
+              }`}
+            >
               Риск: {intelligence.riskLevel === "high" ? "ВЫСОКИЙ" : intelligence.riskLevel === "medium" ? "СРЕДНИЙ" : "НИЗКИЙ"}
             </span>
           </div>
@@ -379,7 +395,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
               <div key={item.category} className="p-3.5 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-1.5">
                 <div className="flex justify-between items-start">
                   <h4 className="text-xs font-bold text-neutral-900 dark:text-white">{item.category}</h4>
-                  <span className="text-[10px] font-mono text-amber-800 dark:text-amber-400 font-semibold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-500/10">
+                  <span className="text-[10px] text-neutral-700 dark:text-slate-300 font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] shrink-0">
                     {item.count} записей
                   </span>
                 </div>

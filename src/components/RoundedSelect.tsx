@@ -102,7 +102,7 @@ export const RoundedSelect: React.FC<RoundedSelectProps> = ({
               tabIndex={-1}
               onMouseMove={() => setActiveIndex(index)}
               onClick={() => { setActiveIndex(index); onChange(option.value); setOpen(false); buttonRef.current?.focus(); }}
-              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${value === option.value ? "bg-neutral-900 text-white" : "text-neutral-700 hover:bg-neutral-100"}`}
+              className={`w-full rounded-xl px-3 py-2 text-left text-xs transition ${value === option.value ? "bg-neutral-900 dark:bg-brand-strong text-white" : "text-neutral-700 dark:text-slate-200 hover:bg-neutral-100 dark:hover:bg-[#1E293B]"}`}
             >
               {option.label}
             </button>

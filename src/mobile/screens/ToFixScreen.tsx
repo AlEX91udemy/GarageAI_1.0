@@ -124,7 +124,7 @@ export const ToFixScreen: React.FC<ToFixScreenProps> = ({
                 <div className="flex items-start justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                         isHigh
                           ? "bg-brand-soft-strong dark:bg-brand/25 text-brand-hover dark:text-brand-light border border-brand-border dark:border-brand/40"
                           : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30"
@@ -132,7 +132,7 @@ export const ToFixScreen: React.FC<ToFixScreenProps> = ({
                     >
                       {task.priority.toUpperCase()}
                     </span>
-                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono">
+                    <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
                       {task.category}
                     </span>
                   </div>

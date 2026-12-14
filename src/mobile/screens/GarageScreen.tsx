@@ -78,12 +78,12 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
   return (
     <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
       {/* Top Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-neutral-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-xs">
+      <div className="px-4 pt-4 pb-3 border-b border-neutral-200/80 dark:border-[#243044] bg-white/90 dark:bg-[#17202e]/95 backdrop-blur-md sticky top-0 z-20 shadow-xs">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
+            <h2 className="text-xl font-black text-neutral-900 dark:text-white tracking-tight flex items-center gap-2">
               <span>Гараж</span>
-              <span className="text-xs font-mono text-neutral-500 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-lg">
+              <span className="text-xs font-medium text-neutral-500 dark:text-slate-400 bg-neutral-100 dark:bg-[#1E293B] border border-neutral-200 dark:border-[#243044] px-2 py-0.5 rounded-lg">
                 Склад & To-Fix
               </span>
             </h2>
@@ -105,7 +105,7 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
         </div>
 
         {/* 2 Segment Tabs: Склад запчастей vs Список To-Fix */}
-        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/70 rounded-2xl border border-neutral-200">
+        <div className="mt-3 grid grid-cols-2 p-1 bg-neutral-200/70 dark:bg-[#1E293B] rounded-2xl border border-neutral-200 dark:border-[#243044]">
           <button
             onClick={() => setActiveSegment("inventory")}
             className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer ${
@@ -173,8 +173,8 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
                 onClick={() => setPartStatusFilter(f.id as any)}
                 className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                   partStatusFilter === f.id
-                    ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
-                    : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
+                    ? "bg-brand-strong text-white border-brand-strong shadow-xs"
+                    : "bg-white dark:bg-[#17202e] text-neutral-600 dark:text-slate-300 border-neutral-200 dark:border-[#243044] hover:bg-neutral-50 dark:hover:bg-[#1E293B]"
                 }`}
               >
                 {f.label}
@@ -219,7 +219,7 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
                         >
                           {part.status === "in_stock" ? "В наличии" : "Установлено"}
                         </span>
-                        <span className="text-[10px] text-neutral-500 font-mono">
+                        <span className="text-[10px] text-neutral-500 dark:text-slate-400 font-medium">
                           {part.brand}
                         </span>
                       </div>
@@ -275,10 +275,10 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
           {/* AI Banner */}
           <div
             onClick={onOpenAiDiagnostic}
-            className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-white to-white border border-amber-300 flex items-center justify-between cursor-pointer active:scale-[0.99] transition shadow-xs"
+            className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-white to-white dark:from-amber-500/15 dark:via-[#17202e] dark:to-[#17202e] border border-amber-300 dark:border-amber-500/30 flex items-center justify-between cursor-pointer active:scale-[0.99] transition shadow-xs"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 border border-amber-200">
+              <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
@@ -306,8 +306,8 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
                 onClick={() => setTaskPriorityFilter(p.id as any)}
                 className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                   taskPriorityFilter === p.id
-                    ? "bg-neutral-900 text-white border-neutral-900 shadow-xs"
-                    : "bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50"
+                    ? "bg-brand-strong text-white border-brand-strong shadow-xs"
+                    : "bg-white dark:bg-[#17202e] text-neutral-600 dark:text-slate-300 border-neutral-200 dark:border-[#243044] hover:bg-neutral-50 dark:hover:bg-[#1E293B]"
                 }`}
               >
                 {p.label}
@@ -353,7 +353,7 @@ export const GarageScreen: React.FC<GarageScreenProps> = ({
                         e.stopPropagation();
                         onToggleTaskStatus?.(task.id, task.status);
                       }}
-                      className="mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 border-neutral-300 hover:border-emerald-500 bg-neutral-50"
+                      className="mt-0.5 w-5 h-5 rounded-lg border flex items-center justify-center transition cursor-pointer shrink-0 border-neutral-300 dark:border-[#243044] hover:border-emerald-500 bg-neutral-50 dark:bg-[#1E293B]"
                     >
                       {isCompleted && (
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />

@@ -71,7 +71,7 @@ export const ServiceDetailScreen: React.FC<ServiceDetailScreenProps> = ({
           Получить совет по этому ремонту
         </button>
         <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 shadow-xs">
-          <span className="text-[10px] font-mono text-brand-strong font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft border border-brand-border inline-block mb-1.5">
+          <span className="text-[10px] text-brand-strong dark:text-brand-on-dark font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft dark:bg-brand/10 border border-brand-border dark:border-brand/20 inline-block mb-1.5">
             {record.category}
           </span>
           <h2 className="text-xl font-black text-neutral-900 tracking-tight leading-snug">

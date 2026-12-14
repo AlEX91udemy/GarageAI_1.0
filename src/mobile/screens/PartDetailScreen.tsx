@@ -58,11 +58,11 @@ export const PartDetailScreen: React.FC<PartDetailScreenProps> = ({
         {/* Main Part Card */}
         <div className="p-4 rounded-3xl bg-white border border-neutral-200/90 shadow-xs">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] font-mono text-amber-700 font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">
+            <span className="text-[10px] text-amber-700 dark:text-amber-300 font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30">
               {part.category}
             </span>
-            <span className="text-xs text-neutral-500 font-mono">
-              Бренд: <strong className="text-neutral-800">{part.brand}</strong>
+            <span className="text-xs text-neutral-500 dark:text-slate-400 font-medium">
+              Бренд: <strong className="text-neutral-800 dark:text-slate-200">{part.brand}</strong>
             </span>
           </div>
 
@@ -70,8 +70,8 @@ export const PartDetailScreen: React.FC<PartDetailScreenProps> = ({
             {part.name}
           </h2>
 
-          <div className="mt-2 text-xs font-mono text-neutral-500">
-            Каталожный номер (SKU): <span className="text-neutral-900 font-bold">{part.partNumber}</span>
+          <div className="mt-2 text-xs text-neutral-500 dark:text-slate-400">
+            Каталожный номер (SKU): <span className="font-mono text-neutral-900 dark:text-white font-bold">{part.partNumber}</span>
           </div>
 
           <div className="mt-4 p-3 rounded-2xl bg-neutral-50 border border-neutral-200 flex items-baseline justify-between">

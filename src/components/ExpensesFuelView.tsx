@@ -317,12 +317,12 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
+      <div className="flex items-center gap-2 border-b border-neutral-200 dark:border-[#243044] pb-2">
         <button
           onClick={() => setActiveTab("overview")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
             activeTab === "overview"
-              ? "bg-neutral-900 text-white shadow-sm"
+              ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-sm"
               : "text-neutral-600 hover:bg-neutral-100"
           }`}
         >
@@ -332,7 +332,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
           onClick={() => setActiveTab("fuel_log")}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
             activeTab === "fuel_log"
-              ? "bg-neutral-900 text-white shadow-sm"
+              ? "bg-neutral-900 dark:bg-brand-strong text-white shadow-sm"
               : "text-neutral-600 hover:bg-neutral-100"
           }`}
         >
@@ -355,7 +355,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
               }
               className={`rounded-3xl p-4 border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-95 ${
                 selectedMetric === "cost_per_km"
-                  ? "bg-neutral-900 text-white border-neutral-900 ring-2 ring-neutral-700 shadow-md scale-[1.01]"
+                  ? "bg-neutral-900 dark:bg-brand-strong text-white border-neutral-900 dark:border-brand-strong ring-2 ring-neutral-700 dark:ring-brand/40 shadow-md scale-[1.01]"
                   : "bg-white hover:bg-neutral-50 border-neutral-200/80 shadow-sm hover:border-neutral-300"
               }`}
               title="Нажмите, чтобы выделить все категории расходов в структуре затрат"

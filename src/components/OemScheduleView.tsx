@@ -205,7 +205,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
           <button
             onClick={handleAiGenerateOem}
             disabled={isAiGenerating}
-            className="flex-1 sm:flex-initial px-3.5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-2xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+            className="flex-1 sm:flex-initial px-3.5 py-2.5 bg-neutral-900 dark:bg-brand-strong hover:bg-neutral-800 dark:hover:bg-brand text-white text-xs font-bold rounded-2xl transition cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
           >
             {isAiGenerating ? (
               <>
@@ -475,7 +475,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
               </button>
             )}
 
-            <span className="text-xs font-semibold px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm border border-emerald-200/60">
+            <span className="text-xs font-semibold px-3 py-1.5 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-900 dark:text-emerald-200 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm border border-emerald-200/60 dark:border-emerald-500/30">
               {!isScheduleListCollapsed ? (
                 <>
                   <ChevronUp className="w-3.5 h-3.5" />
@@ -601,7 +601,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onMarkDone(item)}
-                            className="px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0"
+                            className="px-3.5 py-2 bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95 shrink-0 border border-transparent dark:border-[#243044]"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                             <span>Отметить замену</span>

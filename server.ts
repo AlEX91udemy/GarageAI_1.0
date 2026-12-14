@@ -66,13 +66,13 @@ import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
 import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
-import { decodeNhtsaVin, fetchNhtsaRecalls, isValidVin, normalizeVin } from "./server/nhtsa";
+import { decodeNhtsaVin, fetchNhtsaComplaints, fetchNhtsaRecalls, fetchNhtsaSafetySnapshot, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
   buildManualRecommendationFallback,
   buildManualRecommendationPrompt,
+  discoverVehicleManuals,
   fetchInternetArchiveManualPages,
   normalizeManualRecommendationsResponse,
-  searchInternetArchiveManuals,
 } from "./server/manualRecommendations";
 import {
   buildManualSpecsExtractionPrompt,
@@ -865,6 +865,7 @@ app.use("/api", (req, res, next) => {
     req.path === "/knowledge/recommendations" ||
     req.path.startsWith("/nhtsa/decode/") ||
     req.path === "/nhtsa/recalls" ||
+    req.path === "/nhtsa/complaints" ||
     req.path === "/ai/scan-receipt" ||
     req.path === "/ai/scan-vehicle-document" ||
     req.path === "/ai/scan-document" ||
@@ -1225,7 +1226,12 @@ app.get("/api/nhtsa/decode/:vin", async (req, res) => {
   }
 });
 
-app.get("/api/nhtsa/recalls", async (req, res) => {
+async function handleNhtsaVehicleQuery<T>(
+  req: express.Request,
+  res: express.Response,
+  fetcher: (params: { make: string; model: string; year: number }) => Promise<T>,
+  unavailableMessage: string,
+) {
   const make = typeof req.query.make === "string" ? req.query.make.trim() : "";
   const model = typeof req.query.model === "string" ? req.query.model.trim() : "";
   const year = typeof req.query.year === "string" ? Number(req.query.year) : Number.NaN;
@@ -1234,12 +1240,18 @@ app.get("/api/nhtsa/recalls", async (req, res) => {
   }
   if (await rateLimitNhtsa(req, res)) return;
   try {
-    const data = await fetchNhtsaRecalls({ make, model, year });
+    const data = await fetcher({ make, model, year });
     return res.json(data);
   } catch {
-    return res.status(502).json({ error: "База отзывных кампаний NHTSA временно недоступна." });
+    return res.status(502).json({ error: unavailableMessage });
   }
-});
+}
+
+app.get("/api/nhtsa/recalls", (req, res) =>
+  handleNhtsaVehicleQuery(req, res, (params) => fetchNhtsaRecalls(params), "База отзывных кампаний NHTSA временно недоступна."));
+
+app.get("/api/nhtsa/complaints", (req, res) =>
+  handleNhtsaVehicleQuery(req, res, (params) => fetchNhtsaComplaints(params), "База жалоб владельцев NHTSA временно недоступна."));
 
 app.get("/api/vehicles/:id", (req, res) => {
   const vehicle = dbMemory.vehicles.find((v) => v.id === req.params.id);
@@ -3384,18 +3396,38 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
     }).slice(0, 5);
     const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, enrichedQuery).slice(0, 5);
     const currentUserId = requestContext.getStore()?.userId ?? null;
-    const uploadedManualChunks = vehicleMake && vehicleModel
-      ? await searchScopedManualChunks({
-          userId: currentUserId,
-          make: vehicleMake,
-          model: vehicleModel,
-          year: vehicleYear ? Number(vehicleYear) : null,
-          engine: vehicleEngine || undefined,
-          transmission: vehicleTransmission || undefined,
-          query: enrichedQuery,
-          limit: 4,
-        })
-      : [];
+    const numericDiagnosticYear = vehicleYear ? Number(vehicleYear) : null;
+    const [uploadedManualChunks, nhtsaSafetyContext] = await Promise.all([
+      vehicleMake && vehicleModel
+        ? searchScopedManualChunks({
+            userId: currentUserId,
+            make: vehicleMake,
+            model: vehicleModel,
+            year: numericDiagnosticYear,
+            engine: vehicleEngine || undefined,
+            transmission: vehicleTransmission || undefined,
+            query: enrichedQuery,
+            limit: 4,
+          })
+        : Promise.resolve([]),
+      vehicleMake && vehicleModel && numericDiagnosticYear
+        ? fetchNhtsaSafetySnapshot({
+            make: vehicleMake,
+            model: vehicleModel,
+            year: numericDiagnosticYear,
+          })
+        : Promise.resolve(null),
+    ]);
+    const nhtsaSafetyBlock = nhtsaSafetyContext
+      ? [
+          nhtsaSafetyContext.recallsCount > 0
+            ? `Отзывные кампании (${nhtsaSafetyContext.recallsCount}): ${nhtsaSafetyContext.recalls.map((r) => `${r.campaignNumber} [${r.component}]${r.parkIt ? " [STOP/Park It]" : ""}`).join("; ")}`
+            : "Отзывные кампании: не найдено.",
+          nhtsaSafetyContext.complaintsCount > 0
+            ? `Жалобы владельцев (${nhtsaSafetyContext.complaintsCount}): ${nhtsaSafetyContext.topComplaintComponents.map((c) => `${c.component} (${c.count})`).join("; ")}`
+            : "Жалобы владельцев: не найдено.",
+        ].join("\n")
+      : "Данных NHTSA по конкретной марке/модели/году нет или запрос не выполнялся.";
     const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
     const knowledgeSources = [
       ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
@@ -3453,6 +3485,9 @@ ${retrievedRecommendations}
 ТОЧНЫЕ ВЫДЕРЖКИ РУКОВОДСТВА ДЛЯ ЭТОЙ КОНФИГУРАЦИИ:
 ${exactManualContext}
 
+ОФИЦИАЛЬНЫЕ ОТЗЫВНЫЕ КАМПАНИИ И ЖАЛОБЫ (NHTSA):
+${nhtsaSafetyBlock}
+
 Правила: сведения с evidenceType=vehicle_document_excerpt считаются применимыми только к указанной конфигурации и должны пересказываться с сохранением ссылки на раздел/страницу. Сведения с evidenceType=general_guidance являются общими и не могут выдавать точные объёмы, интервалы, моменты затяжки или совместимость деталей. Отделяй подтверждённые сведения от диагностических гипотез; для тормозов, рулевого управления, перегрева, топлива, двигателя и подушек безопасности явно указывай уровень риска. Если точной выдержки руководства нет, скажи это прямо и направь к официальному руководству или на СТО.
 
 Сформируй ответ в формате JSON строго по следующей схеме:
@@ -3477,16 +3512,21 @@ ${exactManualContext}
   "knowledgeSources": []
 }`;
 
+    const fallbackInput = {
+      vehicleMake,
+      vehicleModel,
+      vehicleYear,
+      problemDescription,
+      obdCodes: detectedObdCodes,
+      conditionTags,
+      uploadedManualChunks,
+      knowledgeSources,
+      nhtsaSafetyContext,
+    };
+
     if (!hasTextAiConfiguration(process.env)) {
       return res.json(buildDiagnosticFallbackResponse({
-        vehicleMake,
-        vehicleModel,
-        vehicleYear,
-        problemDescription,
-        obdCodes: detectedObdCodes,
-        conditionTags,
-        uploadedManualChunks,
-        knowledgeSources,
+        ...fallbackInput,
         fallbackReason: "missing_config",
       }));
     }
@@ -3496,33 +3536,20 @@ ${exactManualContext}
       const parsed = parseJsonSafely(responseText, {});
       if (!validateDiagnosticResult(parsed)) {
         return res.json(buildDiagnosticFallbackResponse({
-          vehicleMake,
-          vehicleModel,
-          vehicleYear,
-          problemDescription,
-          obdCodes: detectedObdCodes,
-          conditionTags,
-          uploadedManualChunks,
-          knowledgeSources,
+          ...fallbackInput,
           fallbackReason: "provider_error",
         }));
       }
       return res.json({
         ...sanitizeDiagnosticResult(parsed),
         knowledgeSources,
+        ...(nhtsaSafetyContext ? { nhtsaSafetyContext } : {}),
         detectedObdCodes,
         analysisMode: "ai_llm",
       });
     } catch {
       return res.json(buildDiagnosticFallbackResponse({
-        vehicleMake,
-        vehicleModel,
-        vehicleYear,
-        problemDescription,
-        obdCodes: detectedObdCodes,
-        conditionTags,
-        uploadedManualChunks,
-        knowledgeSources,
+        ...fallbackInput,
         fallbackReason: "provider_error",
       }));
     }
@@ -3978,7 +4005,7 @@ app.post("/api/ai/manual-recommendations", enforceAiRateLimit, async (req, res) 
           }))
       : [];
 
-    const manuals = await searchInternetArchiveManuals({
+    const manuals = await discoverVehicleManuals({
       make: safeMake,
       model: safeModel,
       year: validYear ?? null,

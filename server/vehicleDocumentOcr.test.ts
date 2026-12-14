@@ -66,4 +66,33 @@ describe("vehicleDocumentOcr", () => {
     expect(normalized.model).toBe("CAMRY");
     expect(normalized.stsNumber).toBe("99 11 223344");
   });
+
+  it("extracts СТС fields with OCR homoglyphs and intermediate Russian labels", () => {
+    const rawText = [
+      "0.1 Марка: KIA",
+      "D.2 Модель: RIO",
+      "Р.1 Объём: 1591 см3",
+      "F.1 Macca макс.: 1565 кг",
+      "G Macca без нагрузки: 1150 кг",
+      "5.1 Мест: 5",
+    ].join("\n");
+
+    const normalized = normalizeVehicleDocumentResult({ documentType: "sts" }, rawText);
+
+    expect(normalized.make).toBe("KIA");
+    expect(normalized.model).toBe("RIO");
+    expect(normalized.engineDisplacementCc).toBe(1591);
+    expect(normalized.maxMassKg).toBe(1565);
+    expect(normalized.massKg).toBe(1150);
+    expect(normalized.seats).toBe(5);
+  });
+
+  it("extracts stsIssueDate across OCR line-splits in the day digits", () => {
+    const normalized = normalizeVehicleDocumentResult(
+      { documentType: "sts" },
+      "СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС\nI Дата выдачи: 1\n\n2.05.2025\nНомер СТС: 00 00 900009",
+    );
+
+    expect(normalized.stsIssueDate).toBe("2025-05-12");
+  });
 });

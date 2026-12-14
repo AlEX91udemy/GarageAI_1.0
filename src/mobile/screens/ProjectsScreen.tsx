@@ -75,7 +75,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
             >
               <div className="flex justify-between items-start">
                 <div>
-                  <span className="text-[10px] font-mono text-brand-strong dark:text-brand-on-dark font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft dark:bg-brand/10 border border-brand-border dark:border-brand/20 inline-block mb-1">
+                  <span className="text-[10px] text-brand-strong dark:text-brand-on-dark font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft dark:bg-brand/10 border border-brand-border dark:border-brand/20 inline-block mb-1">
                     {proj.category}
                   </span>
                   <h3 className="text-base font-black text-neutral-900 dark:text-white tracking-tight">
@@ -84,7 +84,7 @@ export const ProjectsScreen: React.FC<ProjectsScreenProps> = ({
                 </div>
 
                 <span
-                  className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                     isDone
                       ? "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30"
                       : "bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30"
