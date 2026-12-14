@@ -1,5 +1,26 @@
 # Release evidence: 2026-11-14 (updated 2026-12-14)
 
+## Stage 3 (APIs, NHTSA & OEM corpus), Docker runtime fix & Cloud Run rollout — 2026-12-14
+
+- **Deployed Cloud Run web container source SHA vs. docs commit:**
+  - Deployed container source SHA: `24e5fda34f65a08be8a762a6b84f4e90a4280686` (`24e5fda`, merge of PR [#56](https://github.com/AlEX91udemy/GarageAI_1.0/pull/56) at `ca2b6b3` + PR [#57](https://github.com/AlEX91udemy/GarageAI_1.0/pull/57) at `24e5fda`). This documentation update is a subsequent docs-only commit and does not alter the deployed image.
+- **Stage 3 & Docker runtime fixes included in `24e5fda`:**
+  - **Manual discovery & Toyota TCOM JSON API (`server/manualRecommendations.ts`, `server.ts`, `src/components/KnowledgeRecommendationsPanel.tsx`):** Tightened `searchInternetArchiveManuals()` to `title:`-scoped automotive queries with noise filtering; added `searchToyotaOfficialManuals` + `discoverVehicleManuals` (`importable: false` disables in-app `.txt` import while keeping official links clickable).
+  - **NHTSA Complaints & safety snapshot (`server/nhtsa.ts`, `server/diagnosticSupport.ts`, `server.ts`):** Added `fetchNhtsaComplaints`, fail-open `fetchNhtsaSafetySnapshot` (2.5 s guard) in `/api/ai/diagnose` and `buildDiagnosticFallbackResponse` (`parkIt` recall escalation), and public `GET /api/nhtsa/complaints`.
+  - **OEM manual corpus (`data/knowledge_chunks.json`, `src/catalog/publicSources.ts`):** Added 4 downloaded/SHA-256-verified US manuals (`2020 Nissan Murano Z52`, `2023 Nissan Murano Z52`, `2023 Mazda CX-5 KF`, `2016 Mazda3 BM`), expanding the corpus to `11` local PDFs, `35` accepted / `0` rejected excerpts (`35/35` exact positive controls in `npm run catalog:recommendations`), and `39` registered public sources (`11` `document_verified`).
+  - **Offline OBD-II dictionary (`src/utils/obdInput.ts`):** Expanded from `28` to `115` codes with unit tests (`src/utils/obdInput.test.ts`).
+  - **Docker runtime fix (PR #57):** Fixed `.dockerignore` (`data/*` + `!data/knowledge_chunks.json`), `.gcloudignore` (`data/manuals`), and `Dockerfile` (`COPY --from=build /app/data/knowledge_chunks.json ./data/knowledge_chunks.json`) so Cloud Run loads the 35 reviewed excerpts at startup instead of `0`.
+- **Vertex AI `eu` runtime-identity smoke & cleanup (`garageai-web-runtime`):**
+  - Ran one-off Cloud Run Job `garageai-web-vertex-eu-smoke` (execution `garageai-web-vertex-eu-smoke-cx6wj`) using `garageai-web-runtime@garage-ai-512223.iam.gserviceaccount.com` against `aiplatform.eu.rep.googleapis.com` (`gemini-3.8-flash` at `eu`).
+  - Result: `HTTP 403 PERMISSION_DENIED` (`Permission 'aiplatform.endpoints.predict' denied`, `204 ms`). No IAM roles, billing, model configuration, or `GOOGLE_CLOUD_LOCATION=europe-west1` were changed speculatively; granting `roles/aiplatform.user` and switching `garageai-web-canary` to `eu` stays an explicit owner gate.
+  - Cleanup: All temporary smoke Jobs were deleted (`gcloud run jobs list --region=europe-west1` returned `0` items).
+- **Cloud Build, Cloud Run `--no-traffic` rollout & Worker deploy:**
+  - Cloud Build `c17e13da-ac1b-48aa-a88f-345c402ea5c9` reported legacy bucket `LOGGING_FAILURE` after push; Artifact Registry confirmed `europe-west1-docker.pkg.dev/garage-ai-512223/garageai/garageai-web:24e5fda` at `sha256:6f6e5f4aca3e132995b342fac1994a3de0417e050dd00f8fb607beb15c8e6710`.
+  - Deployed `garageai-web-canary-00046-gaw` (`--no-traffic`, tag `rel-24e5fda`). Tagged URL checks returned `GET /api/health` -> `200`, `GET /api/data` -> `401`, `GET /api/knowledge/sources` -> `200` (`total=39`, `verified=11`, `available=11`, `sumExcerpts=35`), `GET /api/nhtsa/complaints?make=Toyota&model=Camry&year=2021` -> `200` (`158` complaints); Cloud Logging showed `Reviewed vehicle knowledge loaded: 35 accepted, 0 rejected` and `0` `ERROR` entries.
+  - Routed `100%` of `garageai-web-canary` traffic to `garageai-web-canary-00046-gaw`, retaining `garageai-web-canary-dff9f5c` at `0%` for rollback.
+  - Published Cloudflare Worker `garageai-1-0` version `8c0cab35-d52f-4883-a81a-0d560f18c205`. Live checks across `https://garageai.site` and `https://garageai-1-0.sambur91.workers.dev` returned `/` `200`, `/api/health` `200`, `/api/data` `401`, `/api/knowledge/sources` `200` (`39` / `11` / `35`), `/api/nhtsa/complaints` `200` (`158`).
+- **Validation summary:** `npm run lint` (`tsc --noEmit`), `npm test` (`54` files, `294` tests), `npm run test:scanner` (`5` files, `47` tests), `npm run catalog:recommendations` (`35` excerpts, `35/35` positive controls, `0` errors), `npm run config:check` (`37` keys), and `GARAGE_PUBLIC_URL=https://garageai.site npm run release:readiness` (`13` passed, `0` failed, `status: external-gates-pending`) all passed.
+
 ## 7-day post-rollout observation, OEM corpus (23 excerpts) & UI unification — 2026-12-14
 
 - **7-day (168h > 48h) GCP production observation window (`2026-12-07` → `2026-12-14`) on Cloud Run image `dff9f5c`:**
