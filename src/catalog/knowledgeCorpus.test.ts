@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 23, rejected: 0 });
+    expect(result).toEqual({ loaded: 35, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -77,6 +77,53 @@ describe("reviewed vehicle knowledge corpus", () => {
     expect(mazda6.find((item) => item.id === "kb-mazda-6-gl-2021-us-engine-oil")?.text).toContain("4.5 л");
     expect(getVehicleRecommendations({
       make: "Mazda", model: "6", generation: "GJ / GL (2012–2024)", market: "US", year: 2021, engine: "2.5T Turbo (231 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const murano2020 = getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2020, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(murano2020.find((item) => item.id === "kb-nissan-murano-z52-2020-us-engine-oil")?.text).toContain("4.8 L");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "RU", year: 2020, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z51 (2008–2015)", market: "US", year: 2012, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const murano2023 = getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(murano2023.find((item) => item.id === "kb-nissan-murano-z52-2023-us-engine-oil")?.text).toContain("0W-20 SP");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2022, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "e-CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const cx5Kf2023 = getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2023, engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target);
+    expect(cx5Kf2023.find((item) => item.id === "kb-mazda-cx5-kf-2023-us-engine-oil")?.text).toContain("4.5 L");
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2023, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "RU", year: 2023, engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const mazda3Bm = getVehicleRecommendations({
+      make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "US", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target);
+    expect(mazda3Bm.find((item) => item.id === "kb-mazda-3-bm-2016-us-engine-oil")?.text).toContain("4.2 L");
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "US", year: 2016, engine: "1.6L MZR (105 л.с.)", transmission: "АКПП 4/6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "US", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "МКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "RU", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

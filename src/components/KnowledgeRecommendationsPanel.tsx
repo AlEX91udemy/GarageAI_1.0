@@ -441,7 +441,7 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                 ))}
                 {aiManualState.data.manuals.length > 0 && (
                   <div className="space-y-1.5 text-[11px] text-neutral-500 dark:text-slate-400">
-                    <div>Открытые мануалы (Internet Archive):</div>
+                    <div>Открытые и официальные мануалы:</div>
                     <div className="flex flex-wrap gap-1.5 min-w-0">
                       {aiManualState.data.manuals.map((m) => (
                         <span key={m.identifier} className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 py-1 dark:border-[#243044] dark:bg-[#17202e]">
@@ -449,14 +449,16 @@ export const KnowledgeRecommendationsPanel: React.FC<KnowledgeRecommendationsPan
                             <span className="min-w-0 break-words">{m.title}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
                           </a>
-                          <button
-                            type="button"
-                            disabled={importingArchiveId !== null}
-                            onClick={() => void handleImportArchive(m.identifier, m.title)}
-                            className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-strong hover:bg-brand-soft-strong disabled:opacity-50 cursor-pointer"
-                          >
-                            {importingArchiveId === m.identifier ? "Импорт…" : "Подключить к AI"}
-                          </button>
+                          {m.importable !== false && (
+                            <button
+                              type="button"
+                              disabled={importingArchiveId !== null}
+                              onClick={() => void handleImportArchive(m.identifier, m.title)}
+                              className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-strong hover:bg-brand-soft-strong disabled:opacity-50 cursor-pointer"
+                            >
+                              {importingArchiveId === m.identifier ? "Импорт…" : "Подключить к AI"}
+                            </button>
+                          )}
                         </span>
                       ))}
                     </div>

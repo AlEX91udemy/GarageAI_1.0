@@ -787,7 +787,8 @@ export interface ManualRecommendationsResponse {
     title: string;
     year: string | null;
     url: string;
-    source: "Internet Archive";
+    source: "Internet Archive" | "Toyota Official";
+    importable?: boolean;
   }>;
   catalogMatchesCount: number;
   mode: "ai_grounded" | "catalog_only";

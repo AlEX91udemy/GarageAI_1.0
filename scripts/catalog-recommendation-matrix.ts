@@ -114,11 +114,29 @@ for (const modification of modifications) {
         && year === 2016
         && Boolean(engine?.name.includes("2.0L SkyActiv-G"))
         && transmission?.type === "Автомат";
+      const shouldMatchMurano2020Manual = brand.name === "Nissan"
+        && model.name === "Murano"
+        && /^Z52\b/i.test(generation.name)
+        && market === "US"
+        && year === 2020
+        && Boolean(engine?.name.includes("VQ35DE"))
+        && transmission?.type === "CVT";
+      const shouldMatchMurano2023Manual = brand.name === "Nissan"
+        && model.name === "Murano"
+        && /^Z52\b/i.test(generation.name)
+        && market === "US"
+        && year === 2023
+        && Boolean(engine?.name.includes("VQ35DE"))
+        && transmission?.type === "CVT";
       if (shouldMatchNissanManual && excerpts.length !== 5) {
         errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchMazdaKeManual && excerpts.length !== 3) {
         errors.push(modification.id + ": exact Mazda KE positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
-      } else if (!shouldMatchNissanManual && !shouldMatchMazdaKeManual && excerpts.length > 0) {
+      } else if (shouldMatchMurano2020Manual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Nissan Murano 2020 positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchMurano2023Manual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Nissan Murano 2023 positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (!shouldMatchNissanManual && !shouldMatchMazdaKeManual && !shouldMatchMurano2020Manual && !shouldMatchMurano2023Manual && excerpts.length > 0) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
       }
     }
@@ -153,7 +171,23 @@ const exactMazda6 = getVehicleRecommendations({
   make: "Mazda", model: "6", generation: "GJ / GL (2012–2024)", market: "US", year: 2021,
   engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 23 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactNissanMurano2020 = getVehicleRecommendations({
+  make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2020,
+  engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactNissanMurano2023 = getVehicleRecommendations({
+  make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023,
+  engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactMazdaCx5Kf2023 = getVehicleRecommendations({
+  make: "Mazda", model: "CX-5", generation: "KF Рестайлинг (2017–н.в.)", market: "US", year: 2023,
+  engine: "2.5L SkyActiv-G (194 л.с.)", transmission: "АКПП 6-ст SkyActiv-Drive",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactMazda3Bm2016 = getVehicleRecommendations({
+  make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "US", year: 2016,
+  engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 35 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
@@ -161,12 +195,16 @@ if (exactNissanT33.length !== 3) errors.push("Exact Nissan T33 positive control 
 if (exactHyundaiTucson2022.length !== 3) errors.push("Exact Hyundai Tucson 2022 positive control expected 3 excerpts, got " + exactHyundaiTucson2022.length);
 if (exactHyundaiTucson2023.length !== 3) errors.push("Exact Hyundai Tucson 2023 positive control expected 3 excerpts, got " + exactHyundaiTucson2023.length);
 if (exactMazda6.length !== 3) errors.push("Exact Mazda6 positive control expected 3 excerpts, got " + exactMazda6.length);
+if (exactNissanMurano2020.length !== 3) errors.push("Exact Nissan Murano 2020 positive control expected 3 excerpts, got " + exactNissanMurano2020.length);
+if (exactNissanMurano2023.length !== 3) errors.push("Exact Nissan Murano 2023 positive control expected 3 excerpts, got " + exactNissanMurano2023.length);
+if (exactMazdaCx5Kf2023.length !== 3) errors.push("Exact Mazda CX-5 KF 2023 positive control expected 3 excerpts, got " + exactMazdaCx5Kf2023.length);
+if (exactMazda3Bm2016.length !== 3) errors.push("Exact Mazda 3 BM 2016 positive control expected 3 excerpts, got " + exactMazda3Bm2016.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

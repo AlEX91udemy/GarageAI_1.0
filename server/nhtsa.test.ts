@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearNhtsaCaches,
   decodeNhtsaVin,
+  fetchNhtsaComplaints,
   fetchNhtsaRecalls,
+  fetchNhtsaSafetySnapshot,
   isValidVin,
   mapNhtsaBodyType,
   normalizeVin,
@@ -106,6 +108,117 @@ describe("NHTSA VIN decoder and recalls client", () => {
     const fetchMock = vi.fn();
     await expect(decodeNhtsaVin("INVALID", fetchMock)).rejects.toThrow("17 латинских букв");
     await expect(fetchNhtsaRecalls({ make: "", model: "Camry", year: 2020 }, fetchMock)).rejects.toThrow("корректные");
+    await expect(fetchNhtsaComplaints({ make: "Toyota", model: "Camry", year: 1940 }, fetchMock)).rejects.toThrow("корректные");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("aggregates NHTSA complaints by component, sorts top 5, and clears cache", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          count: 11,
+          results: [
+            { components: "ENGINE", summary: "" },
+            { components: "engine", summary: "Engine stalls at highway speed." },
+            { components: "ENGINE", summary: "Second engine summary should not overwrite first." },
+            { components: "ENGINE", summary: "Third." },
+            { components: "BRAKES", summary: "Brake pedal feels spongy." },
+            { components: "BRAKES", summary: "Another brake note." },
+            { components: "BRAKES", summary: "Third brake note." },
+            { components: "STEERING", summary: "Steering wheel vibrates." },
+            { components: "STEERING", summary: "Second steering note." },
+            { components: "SUSPENSION", summary: "Clunking noise over bumps." },
+            { components: "AIR BAGS", summary: "Warning light stays on." },
+            { components: "", summary: "Unspecified component complaint." },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const first = await fetchNhtsaComplaints({ make: "Toyota", model: "Camry", year: 2020 }, fetchMock);
+    const second = await fetchNhtsaComplaints({ make: "Toyota", model: "Camry", year: 2020 }, fetchMock);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(first).toEqual(second);
+    expect(first.source).toBe("nhtsa_complaints");
+    expect(first.count).toBe(11);
+    expect(first.topComponents).toHaveLength(5);
+    expect(first.topComponents[0]).toEqual({
+      component: "ENGINE",
+      count: 4,
+      sampleSummary: "Engine stalls at highway speed.",
+    });
+    expect(first.topComponents[1]).toEqual({
+      component: "BRAKES",
+      count: 3,
+      sampleSummary: "Brake pedal feels spongy.",
+    });
+    expect(first.topComponents[2]).toEqual({
+      component: "STEERING",
+      count: 2,
+      sampleSummary: "Steering wheel vibrates.",
+    });
+
+    clearNhtsaCaches();
+    await fetchNhtsaComplaints({ make: "Toyota", model: "Camry", year: 2020 }, fetchMock);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("builds NHTSA safety snapshot and fails open when one or both endpoints fail or return empty", async () => {
+    const partialFailFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("recallsByVehicle")) {
+        return new Response("Server error", { status: 500 });
+      }
+      return new Response(
+        JSON.stringify({
+          count: 2,
+          results: [
+            { components: "TRANSMISSION", summary: "Delayed shift from P to D." },
+            { components: "ELECTRICAL SYSTEM", summary: "Infotainment reboot." },
+          ],
+        }),
+        { status: 200 },
+      );
+    });
+
+    const partialSnapshot = await fetchNhtsaSafetySnapshot(
+      { make: "Subaru", model: "Forester", year: 2020 },
+      partialFailFetch as typeof fetch,
+    );
+    expect(partialSnapshot).toEqual({
+      recallsCount: 0,
+      recalls: [],
+      complaintsCount: 2,
+      topComplaintComponents: [
+        { component: "TRANSMISSION", count: 1, sampleSummary: "Delayed shift from P to D." },
+        { component: "ELECTRICAL SYSTEM", count: 1, sampleSummary: "Infotainment reboot." },
+      ],
+    });
+
+    clearNhtsaCaches();
+    const bothFailFetch = vi.fn().mockRejectedValue(new Error("Network down"));
+    expect(
+      await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, bothFailFetch as typeof fetch),
+    ).toBeNull();
+
+    clearNhtsaCaches();
+    const emptyFetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ Count: 0, count: 0, results: [] }), { status: 200 }));
+    expect(
+      await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, emptyFetch as typeof fetch),
+    ).toBeNull();
+
+    clearNhtsaCaches();
+    const slowFetch = vi.fn(
+      () => new Promise<Response>((resolve) => setTimeout(() => resolve(new Response("{}", { status: 200 })), 200)),
+    );
+    expect(
+      await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, slowFetch as typeof fetch, 20),
+    ).toBeNull();
+
+    expect(
+      await fetchNhtsaSafetySnapshot({ make: "", model: "Forester", year: 2020 }, bothFailFetch as typeof fetch),
+    ).toBeNull();
   });
 });

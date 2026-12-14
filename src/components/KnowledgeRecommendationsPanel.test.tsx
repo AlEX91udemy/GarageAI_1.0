@@ -271,4 +271,79 @@ describe("KnowledgeRecommendationsPanel", () => {
     expect(manualsSpy).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Войдите в аккаунт для сохранения своих PDF");
   });
+
+  it("hides 'Подключить к AI' button for non-importable official manuals while keeping link clickable", async () => {
+    vi.spyOn(api, "fetchVehicleRecommendations").mockResolvedValue({ recommendations: [], sources: [] });
+    vi.spyOn(api, "fetchIngestedManuals").mockResolvedValue([]);
+    vi.spyOn(api, "requestManualRecommendationsAi").mockResolvedValue({
+      summary: "Справочные рекомендации по Toyota Camry.",
+      drivingConditions: "normal",
+      oilAndFluids: {
+        engineOil: "0W-16",
+        oilVolumeLiters: 4.5,
+        transmissionFluid: null,
+        coolant: null,
+      },
+      recommendations: [],
+      manualAnswer: null,
+      manuals: [
+        {
+          identifier: "toyota-OM06194U",
+          title: "2019 Camry Owner's Manual (Official)",
+          year: "2019",
+          url: "https://assets.sipb.toyota.com/om/OM06194U.pdf",
+          source: "Toyota Official",
+          importable: false,
+        },
+        {
+          identifier: "toyota-camry-2019-ia",
+          title: "Toyota Camry 2019 Archive Manual",
+          year: "2019",
+          url: "https://archive.org/details/toyota-camry-2019-ia",
+          source: "Internet Archive",
+          importable: true,
+        },
+      ],
+      catalogMatchesCount: 1,
+      mode: "ai_grounded",
+    });
+
+    await act(async () => {
+      root.render(
+        <KnowledgeRecommendationsPanel
+          vehicle={{ ...mockVehicle, make: "Toyota", model: "Camry", year: 2019 }}
+        />,
+      );
+    });
+
+    const submitBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button[type='submit']")).find((b) =>
+      b.textContent?.includes("Подобрать"),
+    );
+    expect(submitBtn).toBeDefined();
+
+    await act(async () => {
+      submitBtn!.click();
+    });
+
+    expect(container.textContent).toContain("Открытые и официальные мануалы:");
+
+    const officialLink = container.querySelector<HTMLAnchorElement>(
+      'a[href="https://assets.sipb.toyota.com/om/OM06194U.pdf"]',
+    );
+    expect(officialLink).not.toBeNull();
+    expect(officialLink!.textContent).toContain("2019 Camry Owner's Manual (Official)");
+    expect(officialLink!.getAttribute("target")).toBe("_blank");
+
+    const archiveLink = container.querySelector<HTMLAnchorElement>(
+      'a[href="https://archive.org/details/toyota-camry-2019-ia"]',
+    );
+    expect(archiveLink).not.toBeNull();
+
+    const importButtons = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).filter((b) =>
+      b.textContent?.includes("Подключить к AI"),
+    );
+    expect(importButtons).toHaveLength(1);
+    expect(officialLink!.parentElement?.querySelector("button")).toBeNull();
+    expect(archiveLink!.parentElement?.querySelector("button")?.textContent).toContain("Подключить к AI");
+  });
 });

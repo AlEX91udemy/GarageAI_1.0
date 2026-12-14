@@ -73,4 +73,84 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(result.diagnosticSteps.some((step) => step.includes("Стр. 390"))).toBe(true);
     expect(result.knowledgeSources).toHaveLength(1);
   });
+
+  it("includes NHTSA recall warning and escalates urgency when parkIt recall is present", () => {
+    const safetyContext = {
+      recallsCount: 2,
+      recalls: [
+        {
+          campaignNumber: "24V999000",
+          component: "AIR BAGS",
+          summary: "Takata inflator may rupture.",
+          parkIt: true,
+        },
+        {
+          campaignNumber: "24V111000",
+          component: "FUEL SYSTEM",
+          summary: "Pump check.",
+          parkIt: false,
+        },
+      ],
+      complaintsCount: 14,
+      topComplaintComponents: [
+        { component: "AIR BAGS", count: 8, sampleSummary: "Airbag warning light stays on." },
+      ],
+    };
+
+    const result = buildDiagnosticFallbackResponse({
+      vehicleMake: "Honda",
+      vehicleModel: "Civic",
+      vehicleYear: "2012",
+      problemDescription: "Незначительный скрип в салоне",
+      obdCodes: [],
+      conditionTags: [],
+      uploadedManualChunks: [],
+      knowledgeSources: [],
+      nhtsaSafetyContext: safetyContext,
+      fallbackReason: "provider_error",
+    });
+
+    expect(result.urgency).toBe("high");
+    expect(result.diagnosticSteps[0]).toContain("[STOP / Park It]");
+    expect(result.diagnosticSteps[0]).toContain("24V999000");
+    expect(result.diagnosticSteps[0]).toContain("AIR BAGS");
+    expect(result.safetyAssessment).toContain("[STOP / Park It]");
+    expect(result.safetyAssessment).toContain("24V999000");
+    expect(result.nhtsaSafetyContext).toEqual(safetyContext);
+  });
+
+  it("attaches nhtsaSafetyContext without escalating urgency when no parkIt recall is present", () => {
+    const nonParkItContext = {
+      recallsCount: 1,
+      recalls: [
+        {
+          campaignNumber: "23V050000",
+          component: "EXTERIOR LIGHTING",
+          summary: "Tail lamp moisture ingress.",
+          parkIt: false,
+        },
+      ],
+      complaintsCount: 3,
+      topComplaintComponents: [],
+    };
+
+    const result = buildDiagnosticFallbackResponse({
+      vehicleMake: "Toyota",
+      vehicleModel: "Corolla",
+      vehicleYear: "2021",
+      problemDescription: "Слабо светит задний фонарь",
+      obdCodes: [],
+      conditionTags: [],
+      uploadedManualChunks: [],
+      knowledgeSources: [],
+      nhtsaSafetyContext: nonParkItContext,
+      fallbackReason: "missing_config",
+    });
+
+    expect(result.urgency).toBe("low");
+    expect(result.diagnosticSteps[0]).toContain("23V050000");
+    expect(result.diagnosticSteps[0]).not.toContain("[STOP / Park It]");
+    expect(result.safetyAssessment).toContain("EXTERIOR LIGHTING");
+    expect(result.nhtsaSafetyContext).toEqual(nonParkItContext);
+  });
 });
