@@ -10,6 +10,7 @@ __pycache__
 .env
 .env.*
 !.env.example
-data
+data/*
+!data/knowledge_chunks.json
 *.log
 .DS_Store
