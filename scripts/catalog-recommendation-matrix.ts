@@ -107,6 +107,13 @@ for (const modification of modifications) {
         && year === 2014
         && Boolean(engine?.name.includes("MR20DD"))
         && transmission?.type === "CVT";
+      const shouldMatchXtrailT32FaceliftEuManual = brand.name === "Nissan"
+        && model.name === "X-Trail"
+        && /^T32\s+Рестайлинг/i.test(generation.name)
+        && market === "EU"
+        && year === 2021
+        && Boolean(engine?.name.includes("MR20DD"))
+        && transmission?.type === "CVT";
       const shouldMatchMazdaKeManual = brand.name === "Mazda"
         && model.name === "CX-5"
         && /^KE\b/i.test(generation.name)
@@ -114,6 +121,13 @@ for (const modification of modifications) {
         && year === 2016
         && Boolean(engine?.name.includes("2.0L SkyActiv-G"))
         && transmission?.type === "Автомат";
+      const shouldMatchMurano2014Manual = brand.name === "Nissan"
+        && model.name === "Murano"
+        && /^Z51\b/i.test(generation.name)
+        && market === "US"
+        && year === 2014
+        && Boolean(engine?.name.includes("VQ35DE"))
+        && transmission?.type === "CVT";
       const shouldMatchMurano2020Manual = brand.name === "Nissan"
         && model.name === "Murano"
         && /^Z52\b/i.test(generation.name)
@@ -130,13 +144,25 @@ for (const modification of modifications) {
         && transmission?.type === "CVT";
       if (shouldMatchNissanManual && excerpts.length !== 5) {
         errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchXtrailT32FaceliftEuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Nissan X-Trail T32 facelift EU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchMazdaKeManual && excerpts.length !== 3) {
         errors.push(modification.id + ": exact Mazda KE positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchMurano2014Manual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Nissan Murano 2014 positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchMurano2020Manual && excerpts.length !== 3) {
         errors.push(modification.id + ": exact Nissan Murano 2020 positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchMurano2023Manual && excerpts.length !== 3) {
         errors.push(modification.id + ": exact Nissan Murano 2023 positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
-      } else if (!shouldMatchNissanManual && !shouldMatchMazdaKeManual && !shouldMatchMurano2020Manual && !shouldMatchMurano2023Manual && excerpts.length > 0) {
+      } else if (
+        !shouldMatchNissanManual
+        && !shouldMatchXtrailT32FaceliftEuManual
+        && !shouldMatchMazdaKeManual
+        && !shouldMatchMurano2014Manual
+        && !shouldMatchMurano2020Manual
+        && !shouldMatchMurano2023Manual
+        && excerpts.length > 0
+      ) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
       }
     }
@@ -191,7 +217,23 @@ const exactHyundaiTucsonTl2020 = getVehicleRecommendations({
   make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "US", year: 2020,
   engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 38 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactNissanMurano2014 = getVehicleRecommendations({
+  make: "Nissan", model: "Murano", generation: "Z51 (2008–2015)", market: "US", year: 2014,
+  engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactNissanXtrailT32Facelift2021 = getVehicleRecommendations({
+  make: "Nissan", model: "X-Trail", generation: "T32 Рестайлинг (2017–2022)", market: "EU", year: 2021,
+  engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactNissanRogueSport2020 = getVehicleRecommendations({
+  make: "Nissan", model: "Rogue Sport", generation: "J11", market: "US", year: 2020,
+  engine: "2.0L MR20DD", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactNissanAltima2018 = getVehicleRecommendations({
+  make: "Nissan", model: "Altima", generation: "L33", market: "US", year: 2018,
+  engine: "2.5L QR25DE", transmission: "Вариатор Xtronic CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 50 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
@@ -204,12 +246,16 @@ if (exactNissanMurano2023.length !== 3) errors.push("Exact Nissan Murano 2023 po
 if (exactMazdaCx5Kf2023.length !== 3) errors.push("Exact Mazda CX-5 KF 2023 positive control expected 3 excerpts, got " + exactMazdaCx5Kf2023.length);
 if (exactMazda3Bm2016.length !== 3) errors.push("Exact Mazda 3 BM 2016 positive control expected 3 excerpts, got " + exactMazda3Bm2016.length);
 if (exactHyundaiTucsonTl2020.length !== 3) errors.push("Exact Hyundai Tucson TL 2020 positive control expected 3 excerpts, got " + exactHyundaiTucsonTl2020.length);
+if (exactNissanMurano2014.length !== 3) errors.push("Exact Nissan Murano 2014 positive control expected 3 excerpts, got " + exactNissanMurano2014.length);
+if (exactNissanXtrailT32Facelift2021.length !== 3) errors.push("Exact Nissan X-Trail T32 facelift 2021 positive control expected 3 excerpts, got " + exactNissanXtrailT32Facelift2021.length);
+if (exactNissanRogueSport2020.length !== 3) errors.push("Exact Nissan Rogue Sport 2020 positive control expected 3 excerpts, got " + exactNissanRogueSport2020.length);
+if (exactNissanAltima2018.length !== 3) errors.push("Exact Nissan Altima 2018 positive control expected 3 excerpts, got " + exactNissanAltima2018.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length + exactNissanMurano2014.length + exactNissanXtrailT32Facelift2021.length + exactNissanRogueSport2020.length + exactNissanAltima2018.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

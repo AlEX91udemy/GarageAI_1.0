@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 38, rejected: 0 });
+    expect(result).toEqual({ loaded: 50, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -141,6 +141,38 @@ describe("reviewed vehicle knowledge corpus", () => {
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     expect(getVehicleRecommendations({
       make: "Hyundai", model: "Tucson", generation: "NX4 (2020–н.в.)", market: "US", year: 2020, engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const murano2014 = getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z51 (2008–2015)", market: "US", year: 2014, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(murano2014.find((item) => item.id === "kb-nissan-murano-z51-2014-us-engine-oil")?.text).toContain("4.6 л");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Murano", generation: "Z51 (2008–2015)", market: "RU", year: 2014, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const xtrailT32Facelift2021 = getVehicleRecommendations({
+      make: "Nissan", model: "X-Trail", generation: "T32 Рестайлинг (2017–2022)", market: "EU", year: 2021, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(xtrailT32Facelift2021.find((item) => item.id === "kb-nissan-xtrail-t32-facelift-eu-engine-oil")?.text).toContain("3.8 л");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "EU", year: 2021, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const rogueSport2020 = getVehicleRecommendations({
+      make: "Nissan", model: "Rogue Sport", generation: "J11", market: "US", year: 2020, engine: "2.0L MR20DD", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(rogueSport2020.find((item) => item.id === "kb-nissan-rogue-sport-j11-2020-us-engine-oil")?.text).toContain("0W-20 SN");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Qashqai", generation: "J11 Рестайлинг (2017–2022)", market: "US", year: 2020, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const altima2018 = getVehicleRecommendations({
+      make: "Nissan", model: "Altima", generation: "L33", market: "US", year: 2018, engine: "2.5L QR25DE", transmission: "Вариатор Xtronic CVT",
+    }, "масла", target);
+    expect(altima2018.find((item) => item.id === "kb-nissan-altima-l33-2018-us-engine-oil")?.text).toContain("4.6 л");
+    expect(getVehicleRecommendations({
+      make: "Nissan", model: "Teana", generation: "L33 (2014–2020)", market: "US", year: 2018, engine: "2.5L QR25DE (173 л.с.)", transmission: "Вариатор Xtronic CVT",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

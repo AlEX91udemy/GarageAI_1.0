@@ -23,7 +23,7 @@ describe("evidence source policy", () => {
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0].resolutionStatus).toBe("unresolved");
   });
-  it("verifies exactly the 4 OEM-documented catalog modifications with zero conflicts", () => {
+  it("verifies exactly the 6 OEM-documented catalog modifications with zero conflicts", () => {
     const batch = validateEvidenceBatch(modificationEvidence, modifications, catalogSources);
     expect(batch.rejected).toHaveLength(0);
     expect(batch.conflicts).toHaveLength(0);
@@ -34,6 +34,8 @@ describe("evidence source policy", () => {
     expect(verifiedIds).toEqual([
       "mod-generation-mazda-cx-5-2-1",
       "mod-generation-nissan-murano-1-1",
+      "mod-generation-nissan-murano-2-1",
+      "mod-generation-nissan-x-trail-3-1",
       "mod-generation-nissan-x-trail-4-1",
       "mod-generation-nissan-x-trail-6-1",
     ]);
