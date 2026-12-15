@@ -1348,5 +1348,896 @@
       "documentName": "2018 Nissan Altima Sedan Owner's Manual (OM18EA 0L33U1)",
       "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/altima/2018/2018-nissan-altima-owner-manual.pdf"
     }
+  },
+  {
+    "id": "kb-nissan-teana-l33-2018-th-engine-oil",
+    "text": "Для двигателя 2.5L QR25DE (Nissan Teana L33, Таиланд, 2018) заправочный объём моторного масла составляет 4.6 л с заменой фильтра и 4.3 л без замены фильтра (для MR20DE — 4.2 л и 4.0 л). Рекомендовано масло Genuine NISSAN Motor Oil 5W-30 SN (API SM/SN, ILSAC GF-4/GF-5); топливный бак 65 л, неэтилированный бензин не ниже 91 RON.",
+    "metadata": {
+      "heading": "Моторное масло 5W-30 SN и топливо (Teana L33, TH, 2018)",
+      "brand": "Nissan",
+      "model": "Teana",
+      "generation": "L33",
+      "market": "TH",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Teana Owner Manual (L33, TH, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-teana-th-l33-2018",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 9-2 & 9-3 (PDF pp. 218, 219)",
+      "documentHash": "1466382d73dc5f5c99c4133a07230e590154c355c6ccfffad02e2bf67c356a26",
+      "documentName": "New Teana L33-A Owner Manual (© 2018 Nissan Motor Co., Ltd.)",
+      "sourceUrl": "https://www.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/New%20Teana%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-teana-l33-2018-th-cvt-steering-coolant",
+    "text": "Для вариатора Nissan Teana L33 (Таиланд, 2018, QR25DE) допускается только оригинальная жидкость Genuine NISSAN CVT Fluid NS-3. В электрогидроусилитель руля заливается только Genuine NISSAN E-PSF; тормозная жидкость — DOT3; антифриз Genuine NISSAN Engine Coolant (синий) общим объёмом 8.1 л (расширительный бачок 0.75 л).",
+    "metadata": {
+      "heading": "CVT NS-3, E-PSF, тормозная жидкость и антифриз (Teana L33, TH, 2018)",
+      "brand": "Nissan",
+      "model": "Teana",
+      "generation": "L33",
+      "market": "TH",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Teana Owner Manual (L33, TH, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-teana-th-l33-2018",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Technical information, p. 9-2 (PDF p. 218)",
+      "documentHash": "1466382d73dc5f5c99c4133a07230e590154c355c6ccfffad02e2bf67c356a26",
+      "documentName": "New Teana L33-A Owner Manual (© 2018 Nissan Motor Co., Ltd.)",
+      "sourceUrl": "https://www.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/New%20Teana%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-teana-l33-2018-th-sparks-tires",
+    "text": "Для двигателя 2.5L QR25DE (2 488 см³, Nissan Teana L33, Таиланд, 2018, цепной привод ГРМ) предписаны свечи зажигания FXE20HE11 с зазором 1.1 мм. Штатные шины и диски — 215/60R16 95V (16×7J) или 235/45R18 98W (18×7.5J); рекомендованная ротация шин — каждые 10 000 км с повторной протяжкой гаек через 1 000 км.",
+    "metadata": {
+      "heading": "Свечи FXE20HE11, шины и ротация (Teana L33, TH, 2018)",
+      "brand": "Nissan",
+      "model": "Teana",
+      "generation": "L33",
+      "market": "TH",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Teana Owner Manual (L33, TH, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-teana-th-l33-2018",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Maintenance & Technical information, pp. 8-24, 9-5 & 9-6 (PDF pp. 214, 221, 222)",
+      "documentHash": "1466382d73dc5f5c99c4133a07230e590154c355c6ccfffad02e2bf67c356a26",
+      "documentName": "New Teana L33-A Owner Manual (© 2018 Nissan Motor Co., Ltd.)",
+      "sourceUrl": "https://www.nissan.co.th/content/dam/Nissan/th/owners/OwnerManual-170612/New%20Teana%20Owner%20Manual%20EN.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-qashqai-j12-2021-za-engine-oil",
+    "text": "Для двигателя 1.3T HR13DDT (Nissan Qashqai J12, ЮАР, 2021) заправочный объём моторного масла составляет 5.4 л с заменой масляного фильтра и 5.0 л без замены фильтра (момент затяжки сливной пробки 50 Н·м, масляного фильтра 32 Н·м). Рекомендовано масло Genuine NISSAN Synthetic Technology 5W-30 ACEA C3 RN17 (допускается 0W-20 ACEA C5 RN17 FE); бак 55 л, рекомендован бензин от 95 RON (допустимо 91 RON).",
+    "metadata": {
+      "heading": "Моторное масло 5W-30 C3 RN17 и топливо HR13DDT (Qashqai J12, ZA, 2021)",
+      "brand": "Nissan",
+      "model": "Qashqai",
+      "generation": "J12",
+      "market": "ZA",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "1.3T HR13DDT",
+      "engineCode": "HR13DDT",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Qashqai Owner Manual (J12, ZA, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-qashqai-za-j12-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Maintenance & Technical information, pp. 441, 462 & 464 (PDF pp. 446, 467, 469)",
+      "documentHash": "fcbc0b13ec2e68913b53e456a178b06925b164cfc2ec773ee5c63d84120cbe7e",
+      "documentName": "Nissan Qashqai J12 Owner Manual (ZA/EU 2021-08)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Qashqai%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-qashqai-j12-2021-za-cvt-awd-coolant",
+    "text": "Для Nissan Qashqai J12 (ЮАР, 2021, HR13DDT, Xtronic CVT) предписана только жидкость Genuine NISSAN NS-3 CVT fluid. Для версий 4WD Xtronic: раздаточная коробка — 0.31 л (75W-90 Synthetic API GL-5), задний дифференциал — 0.50 л (Hypoid S1 / API GL-5 75W-80), муфта полного привода — 0.58 л (LSC Transmission Fluid 12-301). Антифриз L255N — 8.1 л (бачок 0.8 л), тормозная жидкость — DOT 4.",
+    "metadata": {
+      "heading": "Вариатор NS-3, узлы 4WD, антифриз L255N и DOT 4 (Qashqai J12, ZA, 2021)",
+      "brand": "Nissan",
+      "model": "Qashqai",
+      "generation": "J12",
+      "market": "ZA",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "1.3T HR13DDT",
+      "engineCode": "HR13DDT",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Qashqai Owner Manual (J12, ZA, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-qashqai-za-j12-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 462 & 463 (PDF pp. 467, 468)",
+      "documentHash": "fcbc0b13ec2e68913b53e456a178b06925b164cfc2ec773ee5c63d84120cbe7e",
+      "documentName": "Nissan Qashqai J12 Owner Manual (ZA/EU 2021-08)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Qashqai%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-qashqai-j12-2021-za-sparks-tires",
+    "text": "Для двигателя HR13DDT (1 332 см³, Nissan Qashqai J12, ЮАР, 2021, цепной привод ГРМ) применяются свечи зажигания SILZKFR8D7G с зазором 0.7 мм. Штатные шины — 215/65R17 99V, 235/55R18 100V, 235/50R19 99V и 235/45R20 100V XL; ротация шин — каждые 10 000 км для 2WD и каждые 5 000 км для 4WD, момент затяжки винта датчика TPMS 1.4±0.1 Н·м.",
+    "metadata": {
+      "heading": "Свечи SILZKFR8D7G, шины и ротация (Qashqai J12, ZA, 2021)",
+      "brand": "Nissan",
+      "model": "Qashqai",
+      "generation": "J12",
+      "market": "ZA",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "1.3T HR13DDT",
+      "engineCode": "HR13DDT",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Qashqai Owner Manual (J12, ZA, 2021)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-qashqai-za-j12-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Maintenance & Technical information, pp. 435 & 465 (PDF pp. 440, 470)",
+      "documentHash": "fcbc0b13ec2e68913b53e456a178b06925b164cfc2ec773ee5c63d84120cbe7e",
+      "documentName": "Nissan Qashqai J12 Owner Manual (ZA/EU 2021-08)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Qashqai%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-new-ru-engine-oil",
+    "text": "Для двигателя 1.5T BHE15-EFZ (Geely Coolray SX11 Рестайлинг, РФ, 2023) заправочный объём моторного масла составляет 4.3 л с заменой масляного фильтра и 4.0 л без замены фильтра. Предписано масло стандарта API SP SAE 0W-20; объём топливного бака — 45 л, допускается неэтилированный бензин не ниже 92, рекомендуется — не ниже 95.",
+    "metadata": {
+      "heading": "Моторное масло API SP 0W-20 и топливо BHE15-EFZ (Coolray New, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "New Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.5T 4-цил BHE15-EFZ",
+      "engineCode": "BHE15-EFZ",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11 Рестайлинг, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-new-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Масла и рабочие жидкости, стр. 228 & 231 (PDF стр. 235, 238)",
+      "documentHash": "aee1592753271aa9a243dc9efe383b6e17f054b56364f3428ab6c801623f3f29",
+      "documentName": "Руководство по эксплуатации Geely Coolray (октябрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d1elmp8beucc73er1hd0/original"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-new-ru-7dct-coolant-brake",
+    "text": "Для роботизированной 7-ступенчатой коробки передач 7DCT Geely Coolray Рестайлинг (РФ, BHE15-EFZ, передний привод) рекомендовано трансмиссионное масло Shell Spirax High Perf HDCTF: 3.3 л с заменой масляного фильтра и 2.7 л без замены фильтра. Охлаждающая жидкость на основе этиленгликоля — 6.2 л, тормозная жидкость — DOT4 (780 мл), хладагент кондиционера R134a — 500 г.",
+    "metadata": {
+      "heading": "Масло 7DCT Shell Spirax High Perf HDCTF, антифриз и DOT4 (Coolray New, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "New Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.5T 4-цил BHE15-EFZ",
+      "engineCode": "BHE15-EFZ",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11 Рестайлинг, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-new-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Масла и рабочие жидкости, стр. 227 & 231 (PDF стр. 234, 238)",
+      "documentHash": "aee1592753271aa9a243dc9efe383b6e17f054b56364f3428ab6c801623f3f29",
+      "documentName": "Руководство по эксплуатации Geely Coolray (октябрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d1elmp8beucc73er1hd0/original"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-new-ru-tires-severe",
+    "text": "Для Geely Coolray Рестайлинг (РФ, BHE15-EFZ + 7DCT) штатные размеры шин составляют 215/60 R17 (диск 17×6.5J) и 215/55 R18 (диск 18×7J), запасное колесо T125/80 D16 (420 кПа); рекомендованное давление на холодных шинах — 230 кПа спереди и сзади, допустимый дисбаланс ≤ 8 г. При поездках короче 5 км при −25 °C или регулярной езде по пробкам/грунту интервалы ТО необходимо сокращать.",
+    "metadata": {
+      "heading": "Шины, давление 230 кПа и тяжёлые условия эксплуатации (Coolray New, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "New Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.5T 4-цил BHE15-EFZ",
+      "engineCode": "BHE15-EFZ",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11 Рестайлинг, 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-new-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Ремонт и ТО / Колеса и шины, стр. 203 & 230 (PDF стр. 210, 237)",
+      "documentHash": "aee1592753271aa9a243dc9efe383b6e17f054b56364f3428ab6c801623f3f29",
+      "documentName": "Руководство по эксплуатации Geely Coolray (октябрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d1elmp8beucc73er1hd0/original"
+    }
+  },
+  {
+    "id": "kb-geely-tugella-fy11-ru-engine-oil",
+    "text": "Для двигателя 2.0T Drive-E JLH-4G20TDB (Geely Tugella FY11, РФ, 2022) заправочный объём моторного масла составляет 5.6±0.1 л (сервисный объём) и 6.8±0.1 л (сухой двигатель). Заводом предписано полностью синтетическое масло стандарта Volvo VCC RBS0-2AE 0W-20 (API SP / ACEA C5); топливный бак — 62 л.",
+    "metadata": {
+      "heading": "Моторное масло VCC RBS0-2AE 0W-20 для JLH-4G20TDB (Tugella FY11, RU)",
+      "brand": "Geely",
+      "model": "Tugella",
+      "generation": "FY11",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.0T Drive-E JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Geely Tugella (FY11, 2022MY)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-tugella-fy11-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Масла и рабочие жидкости, стр. 266 & 267 (PDF стр. 270, 271)",
+      "documentHash": "cf1782e08cb66c8fa5c6bd5f7ff5ff6b7a100c9ad9f1ca2ce87fcd4f4dd966b2",
+      "documentName": "Руководство по эксплуатации Geely Tugella FY11 (2022MY)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d3b7liobeucc73fdkv70/original"
+    }
+  },
+  {
+    "id": "kb-geely-tugella-fy11-ru-8at-awd",
+    "text": "Для Geely Tugella FY11 (РФ, 2022, JLH-4G20TDB + 8AT, полный привод) заправочный объём рабочей жидкости 8AT (ATF AW-1) составляет 6.65 л; раздаточной коробки (75W-90) — 0.45 л; заднего главного редуктора и дифференциала (75W-90) — 0.45 л; муфты распределения крутящего момента (Habot 311) — 0.59 л. Согласно руководству жидкости этих узлов рассчитаны на весь срок службы.",
+    "metadata": {
+      "heading": "АКПП 8AT ATF AW-1, раздатка, дифференциал и муфта 4WD (Tugella FY11, RU)",
+      "brand": "Geely",
+      "model": "Tugella",
+      "generation": "FY11",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.0T Drive-E JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Geely Tugella (FY11, 2022MY)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-tugella-fy11-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Масла и рабочие жидкости, стр. 262 & 266 (PDF стр. 266, 270)",
+      "documentHash": "cf1782e08cb66c8fa5c6bd5f7ff5ff6b7a100c9ad9f1ca2ce87fcd4f4dd966b2",
+      "documentName": "Руководство по эксплуатации Geely Tugella FY11 (2022MY)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d3b7liobeucc73fdkv70/original"
+    }
+  },
+  {
+    "id": "kb-geely-tugella-fy11-ru-coolant-brake-tires",
+    "text": "Для Geely Tugella FY11 (РФ, 2022) объём охлаждающей жидкости на основе этиленгликоля составляет 7 л; тормозной жидкости DOT4 — 0.86 л (вакуумный усилитель) или 0.73 л (интеллектуальный усилитель); хладагента R134a — 550 г. Штатные шины — 235/50 R19 и 245/45 R20, давление на холодных шинах 230 кПа (запасное T125/80 R18 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз, DOT4, R134a и шины (Tugella FY11, RU)",
+      "brand": "Geely",
+      "model": "Tugella",
+      "generation": "FY11",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2022,
+      "engine": "2.0T Drive-E JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Geely Tugella (FY11, 2022MY)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-tugella-fy11-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Колеса и жидкости, стр. 265 & 266 (PDF стр. 269, 270)",
+      "documentHash": "cf1782e08cb66c8fa5c6bd5f7ff5ff6b7a100c9ad9f1ca2ce87fcd4f4dd966b2",
+      "documentName": "Руководство по эксплуатации Geely Tugella FY11 (2022MY)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d3b7liobeucc73fdkv70/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-ru-engine-oil",
+    "text": "Для двигателя JLH-4G20TDB (1 969 см³, 175 кВт, Geely Monjaro KX11, РФ, 2023) заправочный объём моторного масла составляет 5.6 л при повторной заправке и 6.8 л для сухого двигателя. Предписано масло VCC RBS0-2AE 0W-20; топливный бак 62 л, требуется неэтилированный бензин с октановым числом не менее 95.",
+    "metadata": {
+      "heading": "Моторное масло VCC RBS0-2AE 0W-20 и топливо ≥95 (Monjaro KX11, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11, январь 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные, стр. 281 & 284 (PDF стр. 285, 288)",
+      "documentHash": "7a8368abac19a4fab23ede7cf6e3f50d1011569013224ef83eda01dec8291111",
+      "documentName": "Руководство по эксплуатации Geely Monjaro KX11 (январь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d7ca8aobeucc73cegmgg/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-ru-8at-awd",
+    "text": "Для Geely Monjaro KX11 (РФ, 2023, JLH-4G20TDB+8AT, полный привод) объём рабочей жидкости АКПП 8AT (ATF AW-1) равен 6.65 л; раздаточной коробки (75W-90) — 0.45 л; задней главной передачи и дифференциала (75W-90) — 0.45 л; муфты распределения крутящего момента (Habot 311) — 0.59 л.",
+    "metadata": {
+      "heading": "АКПП 8AT ATF AW-1, раздатка, дифференциал и муфта (Monjaro KX11, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11, январь 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные, стр. 280 & 284 (PDF стр. 284, 288)",
+      "documentHash": "7a8368abac19a4fab23ede7cf6e3f50d1011569013224ef83eda01dec8291111",
+      "documentName": "Руководство по эксплуатации Geely Monjaro KX11 (январь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d7ca8aobeucc73cegmgg/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-ru-coolant-brake-tires",
+    "text": "Для Geely Monjaro KX11 (РФ, 2023) объём охлаждающей жидкости на основе этиленгликоля составляет 7 л; тормозной жидкости DOT4 — 0.86 л (вакуумный усилитель) или 0.73 л (интеллектуальный усилитель); хладагента R134a — 550 г. Штатные шины — 235/50 R19 и 245/45 R20 с давлением 230 кПа (запасное T125/80 R18 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз, DOT4, кондиционер и шины (Monjaro KX11, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11, январь 2023)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические данные: Колеса и жидкости, стр. 283 & 284 (PDF стр. 287, 288)",
+      "documentHash": "7a8368abac19a4fab23ede7cf6e3f50d1011569013224ef83eda01dec8291111",
+      "documentName": "Руководство по эксплуатации Geely Monjaro KX11 (январь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d7ca8aobeucc73cegmgg/original"
+    }
+  },
+  {
+    "id": "kb-chery-arrizo-8-ru-engine-oil-schedule",
+    "text": "Для двигателя 1.6 TGDI SQRF4J16C (Chery Arrizo 8, РФ, 2023, непосредственный впрыск, 1 598 см³) предписано масло Castrol SN 5W-30 / SP 5W-30 объёмом 4.3±0.2 л (с одновременной заменой фильтра). Первое ТО — через 2 месяца или 5 000 км, далее — каждые 10 000 км или 12 мес; при тяжёлых условиях замена масла проводится каждые 5 000 км или 6 мес. Бак — 55 л (неэтилированный бензин от 92).",
+    "metadata": {
+      "heading": "Моторное масло 5W-30 SN/SP и регламент ТО SQRF4J16C (Arrizo 8, RU)",
+      "brand": "Chery",
+      "model": "Arrizo 8",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.6 TGDI SQRF4J16C",
+      "engineCode": "SQRF4J16C",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Chery Arrizo 8 (M1EOM23RU02)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-arrizo-8-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Техническое обслуживание и характеристики, стр. 254, 256, 259, 261 & 270 (PDF стр. 268, 270, 273, 275, 284)",
+      "documentHash": "a919f36cd6700af26b43e7ff93f609aa0f8ba2aa2cc6e035cb918b57c575c03b",
+      "documentName": "Руководство по эксплуатации Chery Arrizo 8 (март 2023)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7gtaqto5rf56sq3tqg/original"
+    }
+  },
+  {
+    "id": "kb-chery-arrizo-8-ru-7dct-fluid",
+    "text": "Для 7-ступенчатой роботизированной коробки передач 7DCT модели 730DHB (Chery Arrizo 8, РФ, SQRF4J16C, передний привод 4×2) предписана рабочая жидкость Sinopec DCTF-GS объёмом 4.25±0.2 л с плановой заменой каждые 60 000 км. Охлаждающая жидкость — полностью органический антифриз LEC-II (7.5 л), тормозная жидкость — DOT4 (замена каждые 2 года или 40 000 км).",
+    "metadata": {
+      "heading": "Жидкость 7DCT Sinopec DCTF-GS, антифриз LEC-II и DOT4 (Arrizo 8, RU)",
+      "brand": "Chery",
+      "model": "Arrizo 8",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.6 TGDI SQRF4J16C",
+      "engineCode": "SQRF4J16C",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Chery Arrizo 8 (M1EOM23RU02)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-arrizo-8-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Плановое ТО и технические данные, стр. 256, 261 & 267 (PDF стр. 270, 275, 281)",
+      "documentHash": "a919f36cd6700af26b43e7ff93f609aa0f8ba2aa2cc6e035cb918b57c575c03b",
+      "documentName": "Руководство по эксплуатации Chery Arrizo 8 (март 2023)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7gtaqto5rf56sq3tqg/original"
+    }
+  },
+  {
+    "id": "kb-chery-arrizo-8-ru-maintenance-tires",
+    "text": "Для Chery Arrizo 8 (РФ, SQRF4J16C + 7DCT) предписаны свечи зажигания 3707AAG, цепь ГРМ не требует регламентной замены, очистка дроссельной заслонки — каждые 15 000 км, проверка углов установки колёс — каждые 20 000 км, ротация шин — каждые 5 000–10 000 км. Штатные шины — 215/50 R17 и 225/45 R18 (220 кПа, запасное T125/70 R16), момент затяжки колёсных болтов 110±10 Н·м.",
+    "metadata": {
+      "heading": "Свечи 3707AAG, цепь ГРМ, шины и регламент (Arrizo 8, RU)",
+      "brand": "Chery",
+      "model": "Arrizo 8",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2026,
+      "engine": "1.6 TGDI SQRF4J16C",
+      "engineCode": "SQRF4J16C",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Chery Arrizo 8 (M1EOM23RU02)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-arrizo-8-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Техническое обслуживание и диски/шины, стр. 251, 258, 261 & 272 (PDF стр. 265, 272, 275, 286)",
+      "documentHash": "a919f36cd6700af26b43e7ff93f609aa0f8ba2aa2cc6e035cb918b57c575c03b",
+      "documentName": "Руководство по эксплуатации Chery Arrizo 8 (март 2023)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7gtaqto5rf56sq3tqg/original"
+    }
+  },
+  {
+    "id": "kb-haval-dargo-ru-engine-oil",
+    "text": "Для двигателя 2.0T GW4N20 (141 кВт / 192 л.с., Haval Dargo, РФ, 2022–2025) предписано полностью синтетическое моторное масло SP 0W-20 (или ACEA C5 0W-20): заправочный объём 5.0±0.1 л при замене масла и фильтра, 4.7±0.1 л без замены фильтра. Первое ТО — на 10 000 км или 12 мес, далее — каждые 15 000 км или 12 мес.",
+    "metadata": {
+      "heading": "Моторное масло SP / C5 0W-20 и регламент ТО GW4N20 (Dargo, RU)",
+      "brand": "Haval",
+      "model": "Dargo",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "2.0T GW4N20",
+      "engineCode": "GW4N20",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации HAVAL DARGO (22-06.09-08-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-dargo-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Техническое обслуживание и параметры, стр. 217, 221, 257–259 (PDF стр. 218, 222, 258–260)",
+      "documentHash": "733e8e2442c247ec97939e05026482dae343bbcf38de52eb4b5ea83527742a64",
+      "documentName": "Руководство по эксплуатации HAVAL DARGO (декабрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d87f87obeucc73ceoo40/original"
+    }
+  },
+  {
+    "id": "kb-haval-dargo-ru-7dct-4wd",
+    "text": "Для Haval Dargo 2.0T GW4N20 с 7DCT и полным приводом (РФ) применяется трансмиссионное масло Shell Spirax S5 DCT 11 (6.7±0.3 л; замена вместе с фильтром и корпусом фильтра на 70 000 км / 5 лет, далее каждые 75 000 км / 5 лет). В раздаточной коробке (0.29±0.01 л) и заднем редукторе (0.8±0.1 л) — DUAL 9 FE 75W-90 (первая замена на 55 000 км / 3 года, далее каждые 90 000 км / 3 года); в муфте Haldex — LSC TRANSM.FLUID 12-301 (0.6±0.02 л, каждые 60 000 км / 5 лет).",
+    "metadata": {
+      "heading": "7DCT Shell Spirax S5 DCT 11, редукторы и муфта Haldex (Dargo, RU)",
+      "brand": "Haval",
+      "model": "Dargo",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "2.0T GW4N20",
+      "engineCode": "GW4N20",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации HAVAL DARGO (22-06.09-08-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-dargo-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Табель регулярного обслуживания и технические параметры, стр. 217 & 259 (PDF стр. 218, 260)",
+      "documentHash": "733e8e2442c247ec97939e05026482dae343bbcf38de52eb4b5ea83527742a64",
+      "documentName": "Руководство по эксплуатации HAVAL DARGO (декабрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d87f87obeucc73ceoo40/original"
+    }
+  },
+  {
+    "id": "kb-haval-dargo-ru-coolant-brake-tires",
+    "text": "Для Haval Dargo GW4N20 (РФ) объём охлаждающей жидкости (этиленгликоль -35 / -45) составляет 10.3±0.5 л с заменой каждые 100 000 км или 5 лет; тормозной жидкости DOT4 — 0.79±0.08 л (первая замена через 40 000 км / 3 года, далее 45 000 км / 2 года); свечи зажигания меняются на 40/85/130 тыс. км; приводной ремень — на 100 000 км. Штатные шины — 235/65 R18 и 235/60 R19 (запасное T155/90 R17 112M).",
+    "metadata": {
+      "heading": "Антифриз, DOT4, свечи, ремень и шины (Dargo, RU)",
+      "brand": "Haval",
+      "model": "Dargo",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "2.0T GW4N20",
+      "engineCode": "GW4N20",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации HAVAL DARGO (22-06.09-08-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-dargo-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Табель регулярного обслуживания и параметры, стр. 217, 218, 257 & 259 (PDF стр. 218, 219, 258, 260)",
+      "documentHash": "733e8e2442c247ec97939e05026482dae343bbcf38de52eb4b5ea83527742a64",
+      "documentName": "Руководство по эксплуатации HAVAL DARGO (декабрь 2023)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d87f87obeucc73ceoo40/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2021-ru-engine-oil",
+    "text": "Для двигателя 1.5T GW4G15K (Haval Jolion, РФ, 2021–2024) предписано полностью синтетическое масло API SN/GF-5 или ACEA C2 вязкостью 5W-30 (выше −30 °C) либо 0W-30: объём 3.8±0.1 л с фильтром и 3.3±0.1 л без фильтра (для GW4B15D — SP / C5 0W-20 объёмом 4.0±0.1 л). Первое ТО — 10 000 км / 12 мес, далее каждые 15 000 км / 12 мес.",
+    "metadata": {
+      "heading": "Моторное масло 5W-30/0W-30 SN/C2 и регламент ТО GW4G15K (Jolion 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2021–2024 (23-01.24-05-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График ТО и технические данные, стр. 227, 230, 251 & 252 (PDF стр. 228, 231, 252, 253)",
+      "documentHash": "9b630ae0ae19c12e66a871d4865f009459951d06ee69b4fb5f43085935515c1e",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1reobeucc73eqo940/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2021-ru-7dct-transmission",
+    "text": "Для роботизированной коробки DCT Haval Jolion 2021–2024 (РФ, GW4G15K) используется масло Shell Spirax S5 DCT 11 (6.7±0.3 л для GW7DCT1-A02); замена жидкости вместе с фильтром и корпусом фильтра проводится каждые 70 000 км или 60 месяцев. На версиях с полным приводом: муфта полного привода — LSC TRANSM.FLUID 12-301 (0.74±0.02 л, каждые 5 лет / 60 000 км), задний редуктор — Transmission Dual 9 FE 75W-90 (1.3±0.1 л).",
+    "metadata": {
+      "heading": "Масло 7DCT Shell Spirax S5 DCT 11 и узлы привода (Jolion 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2021–2024 (23-01.24-05-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График ТО и жидкости, стр. 227 & 252 (PDF стр. 228, 253)",
+      "documentHash": "9b630ae0ae19c12e66a871d4865f009459951d06ee69b4fb5f43085935515c1e",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1reobeucc73eqo940/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2021-ru-coolant-sparks-tires",
+    "text": "Для Haval Jolion 2021–2024 с GW4G15K (РФ) объём охлаждающей жидкости составляет 6.7±0.5 л с АКПП/DCT (замена каждые 5 лет или 100 000 км), тормозной жидкости DOT4 — 0.72±0.1 л (первая замена на 40 000 км / 36 мес, далее каждые 2 года / 45 000 км), свечи GW4G15K — замена на 25/55/85/115/145 тыс. км. Штатные шины — 215/60 R17 96H и 225/55 R18 98V (запасное T135/90 R17 104M).",
+    "metadata": {
+      "heading": "Антифриз, DOT4, свечи и шины (Jolion 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2021–2024 (23-01.24-05-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График ТО и параметры автомобиля, стр. 227, 250 & 252 (PDF стр. 228, 251, 253)",
+      "documentHash": "9b630ae0ae19c12e66a871d4865f009459951d06ee69b4fb5f43085935515c1e",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1reobeucc73eqo940/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2024-ru-engine-oil",
+    "text": "Для двигателя 1.5T GW4G15K (Haval Jolion Рестайлинг, РФ, 2024–2026) применяется полностью синтетическое моторное масло API SN+ или ACEA C2 вязкостью 5W-30 (выше −30 °C) / 0W-30 объёмом 3.8±0.1 л с фильтром и 3.3±0.1 л без фильтра (для GW4B15L — SP / C5 0W-20 объёмом 4.0±0.1 л). Первое ТО — 10 000 км или 12 мес, далее каждые 15 000 км или 12 мес.",
+    "metadata": {
+      "heading": "Моторное масло и интервалы ТО GW4G15K (Jolion Рестайлинг 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2024–2026 (26-16.01.26-01-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2024-2026",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры масел, стр. 316, 398 & 399 (PDF стр. 317, 399, 400)",
+      "documentHash": "5be7e2ce408851514d27952db3da26d1694300c7b4255e4bd9cbec7fe03c4860",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d6jtqagbeucc73ceaiug/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2024-ru-7dct-awd",
+    "text": "Для 7-ступенчатой DCT Haval Jolion 2024–2026 (РФ, GW4G15K) предписано трансмиссионное масло Shell Spirax S5 DCT 11 или KunLun DCTF-11 (рекомендуемый объём для замены 3.9 л; замена фильтра и корпуса фильтра каждые 60 мес / 70 000 км). Для версий с 4WD: раздатка DUAL9 FE 75W-90 (0.29±0.01 л), задний редуктор DUAL9 FE 75W-90 / SINOPEC GL-5 75W-90 (1.22±0.02 л; первая замена 36 мес / 40 000 км, далее 36 мес / 100 000 км), муфта Halbot 311 (0.74±0.02 л, каждые 48 мес / 55 000 км).",
+    "metadata": {
+      "heading": "7DCT DCTF-11 / Spirax S5 DCT 11 и узлы 4WD (Jolion 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2024–2026 (26-16.01.26-01-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2024-2026",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры жидкостей, стр. 317, 399 & 400 (PDF стр. 318, 400, 401)",
+      "documentHash": "5be7e2ce408851514d27952db3da26d1694300c7b4255e4bd9cbec7fe03c4860",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d6jtqagbeucc73ceaiug/original"
+    }
+  },
+  {
+    "id": "kb-haval-jolion-2024-ru-coolant-brake-tires",
+    "text": "Для Haval Jolion 2024–2026 (РФ, GW4G15K + DCT) объём антифриза на основе этиленгликоля составляет 6.7±0.5 л (для GW4B15L — 9.2±0.5 л; замена раз в 5 лет или 100 000 км), тормозной жидкости DOT4 — 0.72±0.1 л (каждые 24 мес / 40 000 км), ремень генератора/помпы — замена каждые 100 000 км. Штатные шины — 215/60 R17 96H и 225/55 R18 98V, момент затяжки колёсных болтов 145±10 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, DOT4, момент затяжки болтов и шины (Jolion 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "Jolion",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4G15K",
+      "engineCode": "GW4G15K",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации HAVAL JOLION 2024–2026 (26-16.01.26-01-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-jolion-ru-2024-2026",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График ТО, замена колеса и параметры, стр. 317, 318, 373, 395 & 399 (PDF стр. 318, 319, 374, 396, 400)",
+      "documentHash": "5be7e2ce408851514d27952db3da26d1694300c7b4255e4bd9cbec7fe03c4860",
+      "documentName": "Руководство по эксплуатации HAVAL JOLION (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d6jtqagbeucc73ceaiug/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-2021-ru-engine-oil",
+    "text": "Для двигателя 1.5T GW4B15A (Haval F7, РФ, 2021–2024) предписано полностью синтетическое масло API SN/GF-5 или ACEA C1/C2 5W-30 (выше −30 °C) / 0W-30 объёмом 4.0±0.1 л (2WD) или 4.8±0.1 л (4WD) при замене с фильтром (для GW4C20 — 5.0±0.1 л, API SN 5W-40/5W-30 или ACEA C2 5W-30). Плановое ТО проводится каждые 10 000 км или 12 месяцев.",
+    "metadata": {
+      "heading": "Моторное масло 5W-30/0W-30 SN/GF-5 и ТО 10 000 км (F7 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4B15A",
+      "engineCode": "GW4B15A",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации HAVAL F7 2021–2024 (F7-22-03.24-5-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры масел, стр. 201, 242 & 243 (PDF стр. 202, 243, 244)",
+      "documentHash": "6c6fc27627819c2a32bd1155e9c56e46c577afc092216ca4a91c71bb4286021f",
+      "documentName": "Руководство по эксплуатации HAVAL F7 (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1da8beucc73eqo910/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-2021-ru-dct7-4wd",
+    "text": "Для КПП с двойным сцеплением DCT7 Haval F7 (РФ, 2021–2024, GW4B15A) предписано масло Shell Spirax S5 DCT11 объёмом 6.7±0.3 л с заменой жидкости, фильтра и корпуса фильтра каждые 50 000 км или 60 месяцев. Для 4WD: раздаточная коробка (0.29±0.01 л) и редуктор заднего моста (1.0±0.1 л) используют TRANSMISSION DUAL9 FE75W-90 с заменой каждые 90 000 км или 60 месяцев.",
+    "metadata": {
+      "heading": "Масло DCT7 Shell Spirax S5 DCT11 и трансмиссия 4WD (F7 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4B15A",
+      "engineCode": "GW4B15A",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации HAVAL F7 2021–2024 (F7-22-03.24-5-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и жидкости, стр. 201 & 243 (PDF стр. 202, 244)",
+      "documentHash": "6c6fc27627819c2a32bd1155e9c56e46c577afc092216ca4a91c71bb4286021f",
+      "documentName": "Руководство по эксплуатации HAVAL F7 (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1da8beucc73eqo910/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-2021-ru-coolant-brake-tires",
+    "text": "Для Haval F7 2021–2024 (РФ, GW4B15A + DCT7) объём охлаждающей жидкости Этиленгликоль-45 составляет 7.5±0.5 л (замена каждые 90 000 км или 60 месяцев), тормозной жидкости DOT4 — 0.75±0.05 л (замена каждые 40 000 км или 24 месяца), свечи зажигания меняются каждые 60 000 км. Штатные шины — 225/65 R17 102H и 225/55 R19 99H (запасное T155/85 R18 115M).",
+    "metadata": {
+      "heading": "Антифриз, DOT4, свечи и шины (F7 2021–2024, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2024,
+      "engine": "1.5T GW4B15A",
+      "engineCode": "GW4B15A",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации HAVAL F7 2021–2024 (F7-22-03.24-5-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-ru-2021-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры, стр. 201, 241 & 243 (PDF стр. 202, 242, 244)",
+      "documentHash": "6c6fc27627819c2a32bd1155e9c56e46c577afc092216ca4a91c71bb4286021f",
+      "documentName": "Руководство по эксплуатации HAVAL F7 (2021–2024)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d0s1da8beucc73eqo910/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-new-ru-engine-oil",
+    "text": "Для двигателя 1.5T GW4B15L (Haval F7 II, РФ, 2024–2026) предписано полностью синтетическое масло HAVAL MOTOR OIL SP 0W-20 (или API SP / ACEA C5 0W-20) объёмом 4.0±0.1 л с фильтром и 3.7±0.1 л без фильтра (для 2.0T GW4N20 / GW4N20A — 5.0±0.1 л). Предусмотрен ТО-0 в первые 2 мес или 3 000 км, затем ТО-1 на 10 000 км / 12 мес и далее каждые 15 000 км / 12 мес.",
+    "metadata": {
+      "heading": "Моторное масло SP / C5 0W-20 и ТО-0 / 15 000 км (F7 II 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4B15L",
+      "engineCode": "GW4B15L",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации HAVAL F7 II (24-03.25-04-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-new-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры масел, стр. 397 & 453–454 (PDF стр. 398, 454, 455)",
+      "documentHash": "cc0f3c016a81a358cb6e54e00276aff29e034f4777e116f07cae59bd0901f924",
+      "documentName": "Руководство по эксплуатации HAVAL F7 II (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbk8c4nvbdlg00bp6fvg/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-new-ru-7dct-transmission",
+    "text": "Для роботизированной коробки передач 7DCT Haval F7 II (РФ, 2024–2026, GW4B15L) применяются масла SEID 5W-11, Shell Spirax S5 DCT11 или KunLun DCTF-11 (рекомендуемый объём для замены 3.9 л); замена жидкости, масляного фильтра и его корпуса проводится каждые 48 месяцев или 55 000 км.",
+    "metadata": {
+      "heading": "Жидкость 7DCT SEID 5W-11 / Spirax S5 DCT11 (F7 II 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4B15L",
+      "engineCode": "GW4B15L",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации HAVAL F7 II (24-03.25-04-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-new-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и прочие масла/жидкости, стр. 398 & 454 (PDF стр. 399, 455)",
+      "documentHash": "cc0f3c016a81a358cb6e54e00276aff29e034f4777e116f07cae59bd0901f924",
+      "documentName": "Руководство по эксплуатации HAVAL F7 II (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbk8c4nvbdlg00bp6fvg/original"
+    }
+  },
+  {
+    "id": "kb-haval-f7-new-ru-coolant-brake-tires",
+    "text": "Для Haval F7 II 2024–2026 (РФ, GW4B15L + 7DCT) объём антифриза HAVAL Coolant-45 составляет 7.6±0.5 л (замена каждые 60 мес или 70 000 км), тормозной жидкости GWM DOT4 класса 6 — 0.79±0.08 л (каждые 24 мес или 40 000 км), ремень генератора/помпы — каждые 100 000 км. Штатные шины — 225/60R18 100H и 235/55R19 105V (запасное T135/90R17 104M).",
+    "metadata": {
+      "heading": "Антифриз, DOT4 Class 6, ремень и шины (F7 II 2024–2026, RU)",
+      "brand": "Haval",
+      "model": "F7",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T GW4B15L",
+      "engineCode": "GW4B15L",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации HAVAL F7 II (24-03.25-04-R)",
+      "sourceType": "official_manual",
+      "sourceId": "source-haval-f7-new-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и технические данные, стр. 398, 400, 451 & 455 (PDF стр. 399, 401, 452, 456)",
+      "documentHash": "cc0f3c016a81a358cb6e54e00276aff29e034f4777e116f07cae59bd0901f924",
+      "documentName": "Руководство по эксплуатации HAVAL F7 II (2024–2026)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbk8c4nvbdlg00bp6fvg/original"
+    }
   }
 ]
