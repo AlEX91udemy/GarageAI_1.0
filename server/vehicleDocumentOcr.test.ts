@@ -95,4 +95,32 @@ describe("vehicleDocumentOcr", () => {
 
     expect(normalized.stsIssueDate).toBe("2025-05-12");
   });
+
+  it("separates two-column STS rows, avoids matching 51 inside VIN as seats, and keeps plain Бензин accurate", () => {
+    const ocrText = [
+      "СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТС",
+      "B Первая регистрация: 14.03.2022     A Госномер: А555АА196",
+      "D.1 Марка: TOYOTA                    Р.1 Объём: 2494 см3",
+      "D.2 Модель: RAV 4                    Р.2 Мощность: 146 кВт",
+      "E VIN: JTMB1RFV005112345             P.3 Топливо: Бензин",
+      "Е.1 Масса макс..: 2100 кг",
+      "С Масса без нагрузки: 1580 кг",
+      "S.1   Мест: 7",
+    ].join("\n");
+
+    const parsed = parseVehicleDocumentText(ocrText);
+    expect(parsed.make).toBe("TOYOTA");
+    expect(parsed.model).toBe("RAV 4");
+    expect(parsed.fuelType).toBe("Бензин");
+    expect(parsed.seats).toBe(7);
+    expect(parsed.maxMassKg).toBe(2100);
+    expect(parsed.massKg).toBe(1580);
+    expect(parsed.registrationDate).toBe("2022-03-14");
+  });
+
+  it("extracts line-wrapped VINs and keeps explicit octane when stated", () => {
+    const parsed = parseVehicleDocumentText("E VIN: JTMB1R\nFV00D001234\nP.3 Топливо: Бензин АИ-95");
+    expect(parsed.vin).toBe("JTMB1RFV00D001234");
+    expect(parsed.fuelType).toBe("Бензин (АИ-95)");
+  });
 });

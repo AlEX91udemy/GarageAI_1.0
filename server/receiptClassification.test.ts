@@ -190,4 +190,26 @@ describe("classifyReceiptText", () => {
       totalAmount: 23200,
     });
   });
+
+  it("handles dropped dot before year, Latin pyb currency OCR, and homoglyph motor oil lines", () => {
+    expect(
+      parseLocalReceiptText(
+        "АЗС «Север»\n04.07 2026\nТопливо: ДТ\nОбъем: 30 л\nИтого: 2 100 00 pyb",
+      ),
+    ).toMatchObject({
+      date: "2026-07-04",
+      totalAmount: 2100,
+      category: "fuel",
+    });
+
+    expect(
+      parseLocalReceiptText(
+        "Автомаркет\nКассовый чек\n12.08.2026\nMacno 4 n 2 500,00\nИтого: 2 500,00 руб",
+      ),
+    ).toMatchObject({
+      date: "2026-08-12",
+      totalAmount: 2500,
+      category: "parts",
+    });
+  });
 });

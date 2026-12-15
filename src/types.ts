@@ -212,6 +212,24 @@ export interface DiagnosticResult {
   }>;
   detectedObdCodes?: string[];
   analysisMode?: "ai_llm" | "knowledge_fallback";
+  nhtsaSafetyContext?: {
+    recallsCount: number;
+    recalls: Array<{
+      campaignNumber: string;
+      reportDate?: string;
+      component: string;
+      summary: string;
+      consequence?: string;
+      remedy?: string;
+      parkIt: boolean;
+    }>;
+    complaintsCount: number;
+    topComplaintComponents: Array<{
+      component: string;
+      count: number;
+      sampleSummary: string;
+    }>;
+  } | null;
 }
 
 export const CAR_PAINT_PRESETS = [

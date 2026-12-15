@@ -52,11 +52,16 @@ export function extractVinFromText(text: string | null | undefined): string | nu
   if (!text || typeof text !== "string") return null;
 
   const lines = text.split(/\r?\n/);
-  const prioritizedLines = lines.filter((line) =>
-    /(?:\bVIN\b|идентификацион|кузов|шасси|^\s*E(?:\s|$|[.:]))/i.test(line)
-  );
+  const vinLabelRe = /(?:\bVIN\b|идентификацион|кузов|шасси|^\s*E(?:\s|$|[.:]))/i;
+  const prioritizedLines = lines.filter((line) => vinLabelRe.test(line));
+  const wrappedLabeledLines: string[] = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (vinLabelRe.test(lines[i])) {
+      wrappedLabeledLines.push(`${lines[i]} ${lines[i + 1]}`);
+    }
+  }
 
-  for (const candidateSource of [...prioritizedLines, text]) {
+  for (const candidateSource of [...prioritizedLines, ...wrappedLabeledLines, text]) {
     // 1. First look for exact contiguous 17-character alphanumeric tokens bounded by non-alnum characters
     const exactTokens = candidateSource.match(/(?<![A-ZА-ЯЁ0-9])[A-ZА-ЯЁ0-9]{17}(?![A-ZА-ЯЁ0-9])/gi) ?? [];
     for (const exactToken of exactTokens) {
@@ -130,6 +135,8 @@ function normalizeMakeModelName(value: string | null): string | null {
   if (!value) return null;
   return value
     .replace(/^(?:марка|модель|d\.?\s*[123]|наименование(?:\s*\(тип\s*тс\))?)\s*[:.-]?\s*/i, "")
+    .replace(/[ \t]{2,}.*$/, "")
+    .replace(/[ \t]+[A-ZА-ЯЁ0-9]\.\d.*$/i, "")
     .replace(/\s+/g, " ")
     .trim() || null;
 }
@@ -158,16 +165,16 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   else if (isTts) documentType = "tts";
   else if (vin) documentType = "vin";
 
-  // Extract make / model from Russian STS/PTS field markers (stay on single line with [ \t])
+  // Extract make / model from Russian STS/PTS field markers (stay on single line and stop before 2+ column spaces)
   const makeMatch =
-    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*1(?:[ \t]+Марка)?|Марка(?:[ \t]*,[ \t]*модель)?)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t-]{1,40})/i) ??
+    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*1(?:[ \t]+Марка)?|Марка(?:[ \t]*,[ \t]*модель)?)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9](?:[A-ZА-ЯЁ0-9-]| (?![ \t]|[A-ZА-ЯЁ0-9]\.\d)){1,40})/i) ??
     rawText.match(/\b(NISSAN|TOYOTA|HYUNDAI|KIA|LADA|ВАЗ|BMW|MERCEDES(?:-BENZ)?|VOLKSWAGEN|VW|AUDI|SKODA|RENAULT|FORD|CHEVROLET|MAZDA|HONDA|MITSUBISHI|SUBARU|SUZUKI|LEXUS|VOLVO|GEELY|CHERY|HAVAL|OMODA|EXCEED|EXEED|JAECOO|TANK|JETOUR|CHANGAN|OPEL|PEUGEOT|CITROEN|LAND ROVER|PORSCHE|INFINITI|UAZ|УАЗ|GAZ|ГАЗ)\b/i);
   const make = normalizeMakeModelName(sanitizeLineText(makeMatch?.[1], 60));
 
   const modelMatch =
-    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*[23](?:[ \t]+Модель)?|Модель)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9 \t./-]{1,50})/i) ??
+    rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*[23](?:[ \t]+Модель)?|Модель)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9](?:[A-ZА-ЯЁ0-9./-]| (?![ \t]|[A-ZА-ЯЁ0-9]\.\d)){1,50})/i) ??
     (make
-      ? rawText.match(new RegExp(`\\b${make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]+([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9-]{1,30}(?:[ \\t]+[A-ZА-ЯЁ0-9-]{1,20})?)`, "i"))
+      ? rawText.match(new RegExp(`\\b${make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]+([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9-]{1,30}(?: [A-ZА-ЯЁ0-9-]{1,20})?)`, "i"))
       : null);
   let model = normalizeMakeModelName(sanitizeLineText(modelMatch?.[1], 80));
   if (model && make && model.toUpperCase() === make.toUpperCase()) {
@@ -201,10 +208,13 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   if (/дизель|diesel/i.test(rawText)) fuelType = "Дизель";
   else if (/гибрид|hybrid/i.test(rawText)) fuelType = "Бензин / Гибрид";
   else if (/электр|electric/i.test(rawText)) fuelType = "Электричество";
-  else if (/бензин|petrol|gasoline/i.test(rawText)) fuelType = "Бензин (АИ-95)";
+  else if (/бензин|petrol|gasoline/i.test(rawText)) {
+    const octane = rawText.match(/(?:^|[^а-яёa-z0-9])(АИ[- ]?(?:80|92|95|98|100))(?=$|[^а-яёa-z0-9])/i);
+    fuelType = octane ? `Бензин (${octane[1].toUpperCase().replace(/\s+/g, "-")})` : "Бензин";
+  }
 
   // Dates (B = date of first registration, I = issue date)
-  const dateBMatch = rawText.match(/(?:^|\s)[BВ]\s+(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/);
+  const dateBMatch = rawText.match(/(?:^|\s)[BВ]\s+(?:первая\s+регистрация\s*[:.-]?\s*)?(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/i);
   const dateIMatch = rawText.match(/(?:^|\s)(?:I|дата\s+выдачи)\s*[:.-]?\s*(\d)[ \t\r\n]*(\d)\.[ \t]*(\d{2})\.[ \t]*((?:19|20)\d{2})\b/i);
   const rawIssueDate = dateIMatch ? `${dateIMatch[1]}${dateIMatch[2]}.${dateIMatch[3]}.${dateIMatch[4]}` : undefined;
   const anyDateMatch = rawText.match(/\b(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/);
@@ -212,9 +222,9 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   const stsIssueDate = normalizeReceiptDate(rawIssueDate) ?? null;
 
   // Mass (G / F.1) & seats (S.1), allowing Latin/Cyrillic homoglyphs like "Macca"
-  const maxMassMatch = rawText.match(/(?:F\.?\s*[12](?:\s*[мm][аa][сc][сc][аa](?:\s*(?:max|макс\.?))?)?|разреш[её]нная\s*(?:max|макс\.?)\s*[мm][аa][сc][сc][аa])\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
-  const massMatch = rawText.match(/(?:^|\s)(?:G(?:\s+[мm][аa][сc][сc][аa](?:\s+без\s+нагрузки)?)?|[мm][аa][сc][сc][аa]\s+без\s+нагрузки)\s*[:.-]?\s*(\d{3,5})\s*(?:кг|kg)?/i);
-  const seatsMatch = rawText.match(/(?:[S5]\.?\s*1(?:\s*мест)?|кол(?:ичество|\.)\s*мест|\bмест)\s*[:.-]?\s*(\d{1,2})\b/i);
+  const maxMassMatch = rawText.match(/(?:(?:^|\s)(?:F\.?\s*[12]|[ЕE]\.\s*[12])(?:[^\d\n]{0,30}?)|разреш[её]нная\s*(?:max|макс\.?)\s*[мm][аa][сc][сc][аa]\s*[:.-]?)\s*(\d{3,5})\s*(?:кг|kg)?/i);
+  const massMatch = rawText.match(/(?:^|\s)(?:[GС](?:\s+[мm][аa][сc][сc][аa][^\d\n]{0,20}?)?|[мm][аa][сc][сc][аa]\s+без\s+нагрузки\s*[:.-]?)\s*(\d{3,5})\s*(?:кг|kg)?/i);
+  const seatsMatch = rawText.match(/(?:(?:^|\s)(?:S\.?\s*1|5\.\s*1)(?:\s*мест)?|кол(?:ичество|\.)\s*мест|\bмест)\s*[:.-]?\s*(\d{1,2})\b/i);
 
   const engineParts: string[] = [];
   if (engineDisplacementCc) {

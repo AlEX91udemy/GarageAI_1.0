@@ -132,4 +132,94 @@ describe("AiMechanicModal", () => {
       }),
     );
   });
+
+  it("renders nhtsaSafetyContext recalls, STOP / Park It warning, and top-3 owner complaint components", async () => {
+    vi.spyOn(api, "authenticatedFetch").mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          primaryDiagnosis: "Утечка топлива в магистрали",
+          summary: "Обнаружены отзывные кампании и жалобы владельцев.",
+          urgency: "high",
+          safetyAssessment: "Немедленно прекратить эксплуатацию при запахе топлива.",
+          likelyCauses: [{ cause: "Трещина топливной трубки" }],
+          diagnosticSteps: ["Проверить давление в рампе"],
+          knowledgeSources: [],
+          nhtsaSafetyContext: {
+            recallsCount: 3,
+            recalls: [
+              {
+                campaignNumber: "24V001",
+                component: "FUEL SYSTEM, GASOLINE",
+                summary: "Fuel leak risk",
+                parkIt: true,
+              },
+              {
+                campaignNumber: "23V999",
+                component: "AIR BAGS",
+                summary: "Sensor fault",
+                parkIt: false,
+              },
+              {
+                campaignNumber: "22V555",
+                component: "VISIBILITY",
+                summary: "Wiper motor",
+                parkIt: false,
+              },
+            ],
+            complaintsCount: 25,
+            topComplaintComponents: [
+              { component: "ENGINE", count: 10, sampleSummary: "Stalling" },
+              { component: "ELECTRICAL SYSTEM", count: 8, sampleSummary: "Battery" },
+              { component: "SERVICE BRAKES", count: 5, sampleSummary: "Noise" },
+              { component: "STEERING", count: 2, sampleSummary: "Vibration" },
+            ],
+          },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    act(() => {
+      root.render(
+        <AiMechanicModal
+          vehicle={vehicle}
+          serviceRecords={[]}
+          onClose={vi.fn()}
+          onAddTaskToFix={vi.fn()}
+        />,
+      );
+    });
+
+    const symptomInput = container.querySelector<HTMLTextAreaElement>("textarea");
+    const submitBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Провести диагностику"),
+    );
+    expect(symptomInput).not.toBeNull();
+    expect(submitBtn).toBeDefined();
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      setter?.call(symptomInput, "Запах бензина под капотом");
+      symptomInput!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    await act(async () => {
+      submitBtn!.click();
+    });
+
+    const text = container.textContent ?? "";
+    expect(text).toContain("Безопасность и отзывы (NHTSA)");
+    expect(text).toContain("Отзывные кампании: 3");
+    expect(text).toContain("[STOP / Park It]");
+    expect(text).toContain("24V001");
+    expect(text).toContain("FUEL SYSTEM, GASOLINE");
+    expect(text).toContain("23V999");
+    expect(text).toContain("AIR BAGS");
+    expect(text).not.toContain("22V555");
+    expect(text).toContain("Жалобы владельцев: 25");
+    expect(text).toContain("ENGINE (10)");
+    expect(text).toContain("ELECTRICAL SYSTEM (8)");
+    expect(text).toContain("SERVICE BRAKES (5)");
+    expect(text).not.toContain("STEERING (2)");
+  });
 });

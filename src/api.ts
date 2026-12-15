@@ -1109,6 +1109,21 @@ export interface NhtsaRecallsResponse {
   source: "nhtsa_recalls";
 }
 
+export interface NhtsaComplaintComponentSummary {
+  component: string;
+  count: number;
+  sampleSummary: string;
+}
+
+export interface NhtsaComplaintsResponse {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  topComponents: NhtsaComplaintComponentSummary[];
+  source: "nhtsa_complaints";
+}
+
 export async function decodeVinViaNhtsa(vin: string): Promise<NhtsaVinResponse> {
   const cleanVin = vin.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
   const res = await authenticatedFetch(`/api/nhtsa/decode/${encodeURIComponent(cleanVin)}`);
@@ -1135,6 +1150,24 @@ export async function fetchNhtsaRecalls(params: {
     throw new Error(typeof data.error === "string" ? data.error : "Не удалось загрузить отзывные кампании NHTSA");
   }
   return data as NhtsaRecallsResponse;
+}
+
+export async function fetchNhtsaComplaints(params: {
+  make: string;
+  model: string;
+  year: number;
+}): Promise<NhtsaComplaintsResponse> {
+  const search = new URLSearchParams({
+    make: params.make.trim(),
+    model: params.model.trim(),
+    year: String(params.year),
+  });
+  const res = await authenticatedFetch(`/api/nhtsa/complaints?${search.toString()}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(typeof data.error === "string" ? data.error : "Не удалось загрузить жалобы владельцев NHTSA");
+  }
+  return data as NhtsaComplaintsResponse;
 }
 
 // Backup and reset APIs. The server scopes these operations to the authenticated account.
