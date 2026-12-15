@@ -38,8 +38,9 @@ function parseRussianNumber(value: string): number | null {
 }
 
 function parseDate(value: string): string | null {
-  for (const match of value.matchAll(/(?<!\d)(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2}|\d{1,2}[.\-/][ \t]*\d{1,2}[.\-/][ \t]*20\d{2}|\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2})(?!\d)/g)) {
-    const candidate = normalizeReceiptDate(match[1].replace(/[ \t]+/g, ""));
+  for (const match of value.matchAll(/(?<!\d)(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2}|\d{1,2}[.\-/][ \t]*\d{1,2}(?:[.\-/][ \t]*|[ \t]+)20\d{2}|\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2})(?!\d)/g)) {
+    const cleaned = match[1].replace(/[ \t]+/g, ".").replace(/([.\-/])\.+/g, "$1");
+    const candidate = normalizeReceiptDate(cleaned);
     if (candidate) return candidate;
   }
   return null;
@@ -112,7 +113,7 @@ export function parseLocalReceiptText(text: string): LocalReceiptFields {
   const lines = rawText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const classification = classifyReceiptText(rawText);
   const fuelDisplay = classification.category === "fuel" ? parseFuelDisplay(rawText) : { liters: null, pricePerLiter: null, currency: null };
-  const spacedKopeckMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*)[ \u00a0]+(\d{2})(?![\d.,])[ \t]*(?:₽|руб(?:\.|лей)?|rub\b)/im);
+  const spacedKopeckMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*)[ \u00a0]+(\d{2})(?![\d.,])[ \t]*(?:₽|руб(?:\.|лей)?|rub\b|pyb\b)/im);
   const totalMatch = rawText.match(/(?:^|[\s|])(?:итого?|всего(?: к оплате)?|к оплате|(?:grand )?total)\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im)
     ?? rawText.match(/(?:^|\n)\s*сумма\s*[:=|]?\s*[₽$€£]?\s*(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d{1,2})?)(?![\d.,]|[ \t]*@)/im);
   const totalAmount = normalizeReceiptAmount(
@@ -220,7 +221,7 @@ export function classifyReceiptText(text: string, currentCategory?: unknown): Re
     (/(литр(?:а|ов|ы)?|л\.?\s*(?:×|x|по|\d))/i.test(normalized) &&
       /(?:₽\s*\/\s*л|руб(?:\.|лей)?\s*(?:за|\/)?\s*литр|цена\s*за\s*литр|колонка)/i.test(normalized));
   const repairSignal = /(?:^|[^а-яё])сто(?:$|[^а-яё])|заказ[- ]?наряд|автосервис|ремонт|замена масла|нормо[- ]?час|работы по ремонту/i.test(normalized);
-  const partsSignal = /(магазин автозапчастей|автозапчасти|артикул|каталожный номер|домкрат)|(?:^|[^а-яё])(?:фильтр[а-я]*|колодк[а-я]*|свеч[а-я]*|тормозн[а-я]*\s+жидкост|антифриз|моторн[оа]е?\s+масл[оа]|масло\s+\d+\s*л)/i.test(normalized);
+  const partsSignal = /(магазин автозапчастей|автозапчасти|артикул|каталожный номер|домкрат)|(?:^|[^а-яёa-z])(?:фильтр[а-я]*|колодк[а-я]*|свеч[а-я]*|тормозн[а-я]*\s+жидкост|антифриз|моторн[оа]е?\s+масл[оа]|[мm][аa][сc][лпn][оo]\s+\d+\s*[лпn](?![а-яёa-z]))/i.test(normalized);
   const washSignal = /(автомойк|мойка(?:\s+(?:кузова|автомобил[яей]?|двигателя|днища))?|детейлинг|химчистк[аи]\s+салон|уборка\s+салона)/i.test(normalized);
   const tiresSignal = /(шиномонтаж|шины|покрышк|диск колес|балансировк колес)/i.test(normalized);
   const tuningSignal = /(тюнинг автомобил|стайлинг автомобил|чип[- ]тюнинг)/i.test(normalized);

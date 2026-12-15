@@ -943,5 +943,86 @@
       "documentName": "2016 Mazda3 Owner's Manual (Print 3, Jan 2016)",
       "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2016/mazda3-4door/2016-mazda3-owners-manual.pdf"
     }
+  },
+  {
+    "id": "kb-hyundai-tucson-tl-2020-us-engine-oil",
+    "text": "Для двигателя Nu 2.0 GDI (G4NC, Hyundai Tucson TL, США, 2020) заправочный объём моторного масла при сливе и заливке составляет 4.23 US qt (4.0 л). Рекомендованное масло: SAE 5W-20 / API Latest (ILSAC Latest); при отсутствии в стране допустим подбор SAE 5W-30 или 10W-30 по температурной таблице. Уровень проверяют щупом примерно через 5 минут после остановки прогретого двигателя. Нормальный интервал замены масла и фильтра — каждые 7 500 миль (12 000 км) или 12 мес; при тяжёлых условиях — каждые 3 750 миль или 6 мес.",
+    "metadata": {
+      "heading": "Моторное масло и регламент замены Nu 2.0 GDI (TL, US, 2020)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "TL",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L Nu GDI G4NC",
+      "engineCode": "G4NC",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Hyundai Tucson Owner's Manual (TL, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-tl-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance, Checking the Engine Oil Level & Recommended Lubricants and Capacities, pp. 7-9, 7-12, 7-17, 8-8 & 8-10 (PDF pp. 443, 446, 451, 529, 531)",
+      "documentHash": "7afd3729c66a3cbe2cc4c717a2559415f09e70e1f6b17258290c18982e8d3790",
+      "documentName": "2020 Hyundai Tucson Owner's Manual (Nu 2.0 GDI / Theta 2.4 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2020/tucson/2020-Tucson-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-tl-2020-us-transmission-awd",
+    "text": "Для автоматической трансмиссии Hyundai Tucson TL (США, 2020, Nu 2.0 GDI G4NC) заправочный объём ATF составляет 7.71 US qt (7.3 л) для 2WD и 7.50 US qt (7.1 л) для AWD; применяйте только одобренную жидкость HYUNDAI Genuine ATF SP-IV (MICHANG / SK / NOCA ATF SP-IV). В нормальных условиях проверка и обслуживание ATF не требуются; при тяжёлых условиях — замена каждые 60 000 миль. Для AWD: масло заднего дифференциала 0.56–0.67 US qt (0.53–0.63 л) и раздаточной коробки 0.45–0.5 US qt (0.43–0.47 л) — HYPOID GEAR OIL API GL-5 SAE 75W/85 (SK HCT-5 75W/85 или аналог), при тяжёлых условиях замена каждые 75 000 миль.",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы полного привода (TL, US, 2020)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "TL",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L Nu GDI G4NC",
+      "engineCode": "G4NC",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Hyundai Tucson Owner's Manual (TL, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-tl-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Scheduled Maintenance & Recommended Lubricants and Capacities, pp. 7-11..7-13, 7-15, 8-8 & 8-9 (PDF pp. 445–447, 449, 529, 530)",
+      "documentHash": "7afd3729c66a3cbe2cc4c717a2559415f09e70e1f6b17258290c18982e8d3790",
+      "documentName": "2020 Hyundai Tucson Owner's Manual (Nu 2.0 GDI / Theta 2.4 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2020/tucson/2020-Tucson-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-tucson-tl-2020-us-coolant-brake-tires",
+    "text": "Для Hyundai Tucson TL (США, 2020, Nu 2.0 GDI G4NC) объём охлаждающей жидкости составляет 7.93 US qt (7.5 л; фосфатный этиленгликолевый антифриз с дистиллированной водой для алюминиевого радиатора), первая замена на 120 000 миль или 10 лет, далее каждые 30 000 миль или 24 мес. Тормозная жидкость — FMVSS116 DOT-3 или DOT-4 (0.74–0.85 US qt / 0.7–0.8 л; проверка каждые 15 000 миль / 24 000 км или 24 мес). Свечи зажигания — замена каждые 97 500 миль; топливный бак — 16.38 US gal (62 л, неэтилированный бензин от 87 AKI / 91 RON); шины 225/60 R17, 225/55 R18 и 245/45 R19 — давление 240 кПа (35 psi), затяжка гаек 107–127 Н·м.",
+    "metadata": {
+      "heading": "Антифриз, тормозная жидкость, свечи и шины (TL, US, 2020)",
+      "brand": "Hyundai",
+      "model": "Tucson",
+      "generation": "TL",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L Nu GDI G4NC",
+      "engineCode": "G4NC",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Hyundai Tucson Owner's Manual (TL, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-tucson-us-tl-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Specifications, pp. F7, 7-9..7-11, 7-21, 7-23, 8-6, 8-8 & 8-9 (PDF pp. 7, 443–445, 455, 457, 527, 529, 530)",
+      "documentHash": "7afd3729c66a3cbe2cc4c717a2559415f09e70e1f6b17258290c18982e8d3790",
+      "documentName": "2020 Hyundai Tucson Owner's Manual (Nu 2.0 GDI / Theta 2.4 GDI)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2020/tucson/2020-Tucson-Owners-Manual.pdf"
+    }
   }
 ]

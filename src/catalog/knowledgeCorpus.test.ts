@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 35, rejected: 0 });
+    expect(result).toEqual({ loaded: 38, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -124,6 +124,23 @@ describe("reviewed vehicle knowledge corpus", () => {
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     expect(getVehicleRecommendations({
       make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "RU", year: 2016, engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const tucsonTl2020 = getVehicleRecommendations({
+      make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "US", year: 2020, engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target);
+    expect(tucsonTl2020.find((item) => item.id === "kb-hyundai-tucson-tl-2020-us-engine-oil")?.text).toContain("4.23 US qt");
+    expect(getVehicleRecommendations({
+      make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "US", year: 2020, engine: "2.0L G4NA (150 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "RU", year: 2020, engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "US", year: 2019, engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
+    }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    expect(getVehicleRecommendations({
+      make: "Hyundai", model: "Tucson", generation: "NX4 (2020–н.в.)", market: "US", year: 2020, engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

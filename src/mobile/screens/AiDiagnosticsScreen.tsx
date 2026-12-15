@@ -300,6 +300,41 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                       ))}
                     </div>
                   )}
+                  {diagState.data.nhtsaSafetyContext &&
+                    (diagState.data.nhtsaSafetyContext.recallsCount > 0 ||
+                      diagState.data.nhtsaSafetyContext.complaintsCount > 0) && (
+                      <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] p-2 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-0.5">
+                        <div className="font-semibold text-neutral-800 dark:text-neutral-300">
+                          Отзывы и жалобы (NHTSA):
+                        </div>
+                        {diagState.data.nhtsaSafetyContext.recallsCount > 0 && (
+                          <div className="space-y-0.5">
+                            <div>Отзывы: {diagState.data.nhtsaSafetyContext.recallsCount}</div>
+                            {diagState.data.nhtsaSafetyContext.recalls.slice(0, 2).map((recall, idx) => (
+                              <div key={`${recall.campaignNumber}-${idx}`}>
+                                •{" "}
+                                {recall.parkIt && (
+                                  <span className="font-bold text-red-600 dark:text-red-400 mr-1">
+                                    [STOP / Park It]
+                                  </span>
+                                )}
+                                {recall.campaignNumber} — {recall.component}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {diagState.data.nhtsaSafetyContext.complaintsCount > 0 && (
+                          <div className="space-y-0.5">
+                            <div>Жалобы: {diagState.data.nhtsaSafetyContext.complaintsCount}</div>
+                            {diagState.data.nhtsaSafetyContext.topComplaintComponents.slice(0, 3).map((c, idx) => (
+                              <div key={`${c.component}-${idx}`}>
+                                • {c.component} ({c.count})
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   <div className="flex gap-1.5 pt-1">
                     <input
                       id="mobile-followup-input"

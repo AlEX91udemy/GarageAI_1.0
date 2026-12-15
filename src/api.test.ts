@@ -18,6 +18,7 @@ import {
   confirmPasswordReset,
   decodeVinViaNhtsa,
   fetchNhtsaRecalls,
+  fetchNhtsaComplaints,
   type GarageAiAgentName,
 } from "./api";
 
@@ -296,6 +297,31 @@ describe("NHTSA API clients", () => {
     const result = await fetchNhtsaRecalls({ make: "Toyota", model: "Camry", year: 2020 });
     expect(result.count).toBe(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/nhtsa/recalls?make=Toyota&model=Camry&year=2020", expect.anything());
+  });
+
+  it("queries /api/nhtsa/complaints with encoded make, model, and year", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          make: "Subaru",
+          model: "Forester",
+          year: 2020,
+          count: 42,
+          topComponents: [
+            { component: "ELECTRICAL SYSTEM", count: 18, sampleSummary: "Battery drain" },
+          ],
+          source: "nhtsa_complaints",
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchNhtsaComplaints({ make: " Subaru ", model: "Forester", year: 2020 });
+    expect(result.count).toBe(42);
+    expect(result.topComponents).toHaveLength(1);
+    expect(result.topComponents[0].component).toBe("ELECTRICAL SYSTEM");
+    expect(fetchMock).toHaveBeenCalledWith("/api/nhtsa/complaints?make=Subaru&model=Forester&year=2020", expect.anything());
   });
 });
 

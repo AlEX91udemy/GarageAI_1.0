@@ -187,7 +187,11 @@ const exactMazda3Bm2016 = getVehicleRecommendations({
   make: "Mazda", model: "3", generation: "BM (2013–2019)", market: "US", year: 2016,
   engine: "2.0L SkyActiv-G (150 л.с.)", transmission: "АКПП 6-ст",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 35 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactHyundaiTucsonTl2020 = getVehicleRecommendations({
+  make: "Hyundai", model: "Tucson", generation: "TL (2015–2020)", market: "US", year: 2020,
+  engine: "2.0L Nu GDI G4NC (161 л.с.)", transmission: "АКПП 6-ст",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 38 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
@@ -199,12 +203,13 @@ if (exactNissanMurano2020.length !== 3) errors.push("Exact Nissan Murano 2020 po
 if (exactNissanMurano2023.length !== 3) errors.push("Exact Nissan Murano 2023 positive control expected 3 excerpts, got " + exactNissanMurano2023.length);
 if (exactMazdaCx5Kf2023.length !== 3) errors.push("Exact Mazda CX-5 KF 2023 positive control expected 3 excerpts, got " + exactMazdaCx5Kf2023.length);
 if (exactMazda3Bm2016.length !== 3) errors.push("Exact Mazda 3 BM 2016 positive control expected 3 excerpts, got " + exactMazda3Bm2016.length);
+if (exactHyundaiTucsonTl2020.length !== 3) errors.push("Exact Hyundai Tucson TL 2020 positive control expected 3 excerpts, got " + exactHyundaiTucsonTl2020.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

@@ -445,6 +445,52 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                 </div>
               )}
 
+              {diagnosticResult.nhtsaSafetyContext &&
+                (diagnosticResult.nhtsaSafetyContext.recallsCount > 0 ||
+                  diagnosticResult.nhtsaSafetyContext.complaintsCount > 0) && (
+                  <div className="rounded-xl border border-neutral-200 dark:border-[#243044] bg-white dark:bg-[#17202e] p-3 text-xs space-y-2">
+                    <div className="flex items-center gap-1.5 font-bold text-neutral-600 dark:text-neutral-300">
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      Безопасность и отзывы (NHTSA)
+                    </div>
+                    {diagnosticResult.nhtsaSafetyContext.recallsCount > 0 && (
+                      <div className="space-y-1">
+                        <div className="font-semibold text-neutral-700 dark:text-neutral-200">
+                          Отзывные кампании: {diagnosticResult.nhtsaSafetyContext.recallsCount}
+                        </div>
+                        <ul className="space-y-1 text-neutral-600 dark:text-neutral-300">
+                          {diagnosticResult.nhtsaSafetyContext.recalls.slice(0, 2).map((recall, index) => (
+                            <li key={`${recall.campaignNumber}-${index}`}>
+                              {recall.parkIt && (
+                                <span className="mr-1.5 font-bold text-red-600 dark:text-red-400">
+                                  [STOP / Park It]
+                                </span>
+                              )}
+                              <span className="font-semibold">{recall.campaignNumber}</span> — {recall.component}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {diagnosticResult.nhtsaSafetyContext.complaintsCount > 0 && (
+                      <div className="space-y-1">
+                        <div className="font-semibold text-neutral-700 dark:text-neutral-200">
+                          Жалобы владельцев: {diagnosticResult.nhtsaSafetyContext.complaintsCount}
+                        </div>
+                        {diagnosticResult.nhtsaSafetyContext.topComplaintComponents.length > 0 && (
+                          <ul className="space-y-0.5 text-neutral-600 dark:text-neutral-300">
+                            {diagnosticResult.nhtsaSafetyContext.topComplaintComponents.slice(0, 3).map((c, index) => (
+                              <li key={`${c.component}-${index}`}>
+                                {c.component} ({c.count})
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
               {/* Follow-up clarification */}
               <div className="pt-2 border-t border-neutral-200/80 flex flex-col sm:flex-row gap-2">
                 <input

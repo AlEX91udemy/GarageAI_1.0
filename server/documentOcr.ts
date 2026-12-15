@@ -10,20 +10,152 @@ const MAX_OCR_HEIGHT = 4000;
 let workerPromise: ReturnType<typeof createWorker> | undefined;
 let workerQueue: Promise<unknown> = Promise.resolve();
 
+const LAT_OR_DIGIT_TO_CYR_DOC_PREFIX: Record<string, string> = {
+  A: "А", B: "В", E: "Е", K: "К", M: "М", H: "Н",
+  O: "О", P: "Р", C: "С", T: "Т", X: "Х", "3": "З",
+};
+
+/**
+ * Normalizes mixed-script or Cyrillic-lookalike prefixes in Russian document numbers
+ * (e.g. "Номер документа: 3H-0261" -> "ЗН-0261", "AK-0228" -> "АК-0228")
+ * when the surrounding text is predominantly Cyrillic.
+ */
+export function normalizeRussianDocumentNumbers(text: string): string {
+  const cyrWords = text.match(/[а-яё]{3,}/gi) ?? [];
+  if (cyrWords.length < 3) return text;
+  return text.replace(
+    /((?:номер\s+документа|документ\s*№|док\.?\s*№|заказ-?наряд\s*№?|акт\s*№?|сч[её]т\s*№?|смета\s*№?|накладная\s*№?)\s*[:.]?\s*)([A-ZА-ЯЁ0-9]{2})(-\d{2,})/gi,
+    (full, prefixLabel, series: string, numPart: string) => {
+      const upper = series.toUpperCase();
+      if (!/[A-ZА-ЯЁ]/.test(upper)) return full;
+      let mapped = "";
+      for (const ch of upper) {
+        if (/[А-ЯЁ]/.test(ch)) {
+          mapped += ch;
+        } else if (LAT_OR_DIGIT_TO_CYR_DOC_PREFIX[ch]) {
+          mapped += LAT_OR_DIGIT_TO_CYR_DOC_PREFIX[ch];
+        } else {
+          return full;
+        }
+      }
+      return `${prefixLabel}${mapped}${numPart}`;
+    }
+  );
+}
+
+/**
+ * Estimates image skew angle in degrees (-15..+15) by maximizing horizontal
+ * projection variance of vertical-gradient edges (robust to vertical striations).
+ */
+export async function estimateDocumentSkewAngle(grayscaleBuffer: Buffer): Promise<number> {
+  const { data, info } = await sharp(grayscaleBuffer, SHARP_OPTIONS)
+    .grayscale()
+    .resize({ width: 320, withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const w = info.width;
+  const h = info.height;
+  if (w < 16 || h < 16) return 0;
+
+  const edge = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    const rowOff = y * w;
+    for (let x = 1; x < w - 1; x++) {
+      const gy = Math.abs(
+        data[(y + 1) * w + x - 1] + 2 * data[(y + 1) * w + x] + data[(y + 1) * w + x + 1] -
+        (data[(y - 1) * w + x - 1] + 2 * data[(y - 1) * w + x] + data[(y - 1) * w + x + 1])
+      );
+      edge[rowOff + x] = gy > 20 ? gy : 0;
+    }
+  }
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const scoreAngle = (deg: number): number => {
+    const rad = (deg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const rowSums = new Float64Array(h);
+    for (let y = 2; y < h - 2; y += 2) {
+      const dy = y - cy;
+      for (let x = 2; x < w - 2; x += 2) {
+        const val = edge[y * w + x];
+        if (!val) continue;
+        const ry = Math.round((x - cx) * sin + dy * cos + cy);
+        if (ry >= 0 && ry < h) rowSums[ry] += val;
+      }
+    }
+    let sumSq = 0;
+    for (let i = 0; i < h; i++) sumSq += rowSums[i] * rowSums[i];
+    return sumSq;
+  };
+
+  const zeroScore = scoreAngle(0);
+  if (zeroScore === 0) return 0;
+
+  let bestAngle = 0;
+  let bestScore = zeroScore;
+  for (let a = -15; a <= 15; a += 1.5) {
+    if (Math.abs(a) < 0.1) continue;
+    const s = scoreAngle(a);
+    if (s > bestScore) {
+      bestScore = s;
+      bestAngle = a;
+    }
+  }
+
+  const center = bestAngle;
+  for (let a = center - 1.5; a <= center + 1.5; a += 0.25) {
+    const s = scoreAngle(a);
+    if (s > bestScore) {
+      bestScore = s;
+      bestAngle = a;
+    }
+  }
+
+  if (Math.abs(bestAngle) < 0.75 || bestScore < zeroScore * 1.05) {
+    return 0;
+  }
+  return Math.round(bestAngle * 4) / 4;
+}
+
 export async function prepareDocumentImage(input: Buffer): Promise<PreparedOcrImage[]> {
-  const oriented = sharp(input, SHARP_OPTIONS).rotate();
-  const metadata = await oriented.metadata();
-  const width = Math.max(1600, Math.min(2600, metadata.width || 1800));
-  const base = () =>
-    sharp(input, SHARP_OPTIONS)
-      .rotate()
-      .flatten({ background: "#ffffff" })
+  const oriented = await sharp(input, SHARP_OPTIONS)
+    .rotate()
+    .flatten({ background: "#ffffff" })
+    .grayscale()
+    .toBuffer();
+
+  const [stats, metadata, angle] = await Promise.all([
+    sharp(oriented, SHARP_OPTIONS).stats(),
+    sharp(oriented, SHARP_OPTIONS).metadata(),
+    estimateDocumentSkewAngle(oriented),
+  ]);
+
+  const origW = metadata.width || 1800;
+  const origH = metadata.height || 1000;
+  const minWForHeight = origH < 600 ? Math.round((760 * origW) / Math.max(1, origH)) : 1800;
+  const width = Math.max(1800, Math.min(2050, Math.max(origW, minWForHeight)));
+
+  const mean = stats.channels[0]?.mean ?? 200;
+  const stdev = stats.channels[0]?.stdev ?? 50;
+  const bgVal = mean < 95 ? Math.round(mean) : Math.min(245, Math.max(195, Math.round(mean + 2 * stdev)));
+
+  const base = () => {
+    let pipeline = sharp(oriented, SHARP_OPTIONS);
+    if (angle !== 0) {
+      pipeline = pipeline.rotate(angle, { background: { r: bgVal, g: bgVal, b: bgVal } });
+    }
+    return pipeline
       .resize({ width, height: MAX_OCR_HEIGHT, fit: "inside", withoutEnlargement: false })
-      .grayscale()
+      .median(3)
       .normalize();
+  };
+
   const [clean, binary] = await Promise.all([
-    base().gamma(1.08).sharpen({ sigma: 1.15 }).png().toBuffer(),
-    base().gamma(1.08).sharpen({ sigma: 1.25 }).linear(1.3, -28).png().toBuffer(),
+    base().png().toBuffer(),
+    base().linear(1.3, -28).png().toBuffer(),
   ]);
   return [
     { name: "clean", image: clean },
@@ -180,12 +312,12 @@ export async function recognizeDocumentImage(image: Buffer, pageSegmentation: "b
   const task = workerQueue.then(async () => {
     const worker = await getWorker();
     await worker.setParameters({
-      tessedit_pageseg_mode: pageSegmentation === "block" ? PSM.SINGLE_BLOCK : PSM.SPARSE_TEXT,
+      tessedit_pageseg_mode: pageSegmentation === "block" ? PSM.SINGLE_BLOCK : PSM.AUTO,
       preserve_interword_spaces: "1",
       user_defined_dpi: "300",
     });
     const result = await worker.recognize(image);
-    return { text: result.data.text.trim(), confidence: result.data.confidence };
+    return { text: normalizeRussianDocumentNumbers(result.data.text.trim()), confidence: result.data.confidence };
   });
   workerQueue = task.then(
     () => undefined,
