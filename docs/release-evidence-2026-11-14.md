@@ -1,5 +1,22 @@
 # Release evidence: 2026-11-14 (updated 2026-12-15)
 
+## Vertex AI `eu` rollout & Tier-1 verified OEM catalog evidence (`0f272f0`) — 2026-12-15
+
+- **Deployed Cloud Run web container source SHA vs. docs commit:**
+  - Deployed container source SHA: `0f272f036277a1d5aefd9c30512a230ba68c448a` (`0f272f0`, merge of PR [#61](https://github.com/AlEX91udemy/GarageAI_1.0/pull/61) after GitHub Actions run [`49567458693`](https://github.com/AlEX91udemy/GarageAI_1.0/actions/runs/49567458693) passed all 3 jobs). This documentation update is a subsequent docs-only commit and does not alter the deployed image.
+- **Vertex AI `eu` runtime enablement (resolved prior `403` gate):**
+  - Bound `roles/aiplatform.user` to `serviceAccount:garageai-web-runtime@garage-ai-512223.iam.gserviceaccount.com` on project `garage-ai-512223`.
+  - Executed one-off runtime-identity smoke Job `garageai-web-vertex-eu-smoke-bmvjc` against `gemini-3.8-flash` (`location: "eu"`): returned `HTTP 200` (`ok: true, hasCandidate: true, latencyMs: 1780`), then deleted the Job (`gcloud run jobs list --region=europe-west1` returned `0` items).
+  - Updated `garageai-web-canary` via `--no-traffic` to `GOOGLE_CLOUD_LOCATION=eu` (`garageai-web-canary-00050-moz`, tag `vertex-eu`) and verified health/logs before cutover, preserving `AGENTS_ALLOWED_USERNAMES=''`.
+- **Tier-1 OEM verified catalog evidence included in `0f272f0` (`src/catalog/verifiedOemEvidence.ts`, `src/catalog/database.ts`, `src/catalog/evidencePolicy.test.ts`):**
+  - Added 4 SHA-256-verified Tier-1 OEM PDF sources (`28` claim records across all 7 required dimensions), promoting 4 exact catalog modifications (`mod-generation-nissan-x-trail-1-2` T32 TH, `mod-generation-nissan-x-trail-2-2` HT33 e-POWER EU, `mod-generation-nissan-murano-1-1` Z52 US, `mod-generation-mazda-cx-5-1-1` KE US) to `verified` (`npm run catalog:audit`: `total=110`, `verified=4`, `partially_verified=10`, `provisional=96`, `conflictingEvidence=0`, `rejectedEvidence=0`).
+- **Cloud Build, Cloud Run `--no-traffic` rollout, Worker & release readiness:**
+  - Cloud Build `83ce76b6-268a-471a-bc90-0a4861894ed7` hit legacy bucket `LOGGING_FAILURE` after push; Artifact Registry confirmed `europe-west1-docker.pkg.dev/garage-ai-512223/garageai/garageai-web:0f272f0` at `sha256:e0fbbcf9c2b42a2ee723d264657f76ea01d110ea07a66888e54fe15f3e0f9c90`.
+  - Deployed `garageai-web-canary-00052-dof` (`--no-traffic`, tag `rel-0f272f0`, `GOOGLE_CLOUD_LOCATION=eu`, `AGENTS_ALLOWED_USERNAMES=''`). Tagged URL probes returned `GET /api/health` -> `200`, `GET /api/data` -> `401`, `GET /api/knowledge/sources` -> `200` (`40` sources / `12` `document_verified`), `GET /api/catalog/modifications/mod-generation-nissan-murano-1-1` -> `200` (`verification.status: "verified"`, `7` evidence records), `GET /api/nhtsa/complaints?make=Toyota&model=Camry&year=2021` -> `200` (`158` complaints); Cloud Logging showed `Reviewed vehicle knowledge loaded: 38 accepted, 0 rejected` and `0` `ERROR` entries.
+  - Routed `100%` of `garageai-web-canary` traffic to `garageai-web-canary-00052-dof` (`garageai-web-canary-00050-moz` retained at `0%` rollback); `gcloud run jobs list --region=europe-west1` returned `0` items.
+  - Published Cloudflare Worker `garageai-1-0` version `ec62d43e-f17d-42a2-800e-a74e87dca35d`. Smoke checks across `https://garageai.site`, `https://garageai-1-0.sambur91.workers.dev`, and local `http://localhost:3005` passed all endpoints identically.
+  - `GARAGE_PUBLIC_URL=https://garageai.site npm run release:readiness` passed `13` checks (`0` failed, `status: external-gates-pending`, `verifiedConfigurations: 4`, `38/38` positive controls).
+
 ## Block 4 sprint (NHTSA UI, OCR 99.45%, Tucson TL 2020 corpus) & Cloud Run rollout — 2026-12-15
 
 - **Deployed Cloud Run web container source SHA vs. docs commit:**
