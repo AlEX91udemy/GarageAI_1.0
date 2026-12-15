@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { catalogSources, modifications } from "./database";
+import { catalogSources, modificationEvidence, modifications } from "./database";
 import { SOURCE_POLICY, validateEvidenceBatch } from "./evidencePolicy";
+import { verifyModification } from "./verification";
 import { pilotEvidence } from "./pilotEvidence";
 
 describe("evidence source policy", () => {
@@ -21,5 +22,20 @@ describe("evidence source policy", () => {
     const result = validateEvidenceBatch(pair, modifications, catalogSources);
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0].resolutionStatus).toBe("unresolved");
+  });
+  it("verifies exactly the 4 OEM-documented catalog modifications with zero conflicts", () => {
+    const batch = validateEvidenceBatch(modificationEvidence, modifications, catalogSources);
+    expect(batch.rejected).toHaveLength(0);
+    expect(batch.conflicts).toHaveLength(0);
+    const verifiedIds = modifications
+      .filter((mod) => verifyModification(mod, batch.accepted, catalogSources).status === "verified")
+      .map((mod) => mod.id)
+      .sort();
+    expect(verifiedIds).toEqual([
+      "mod-generation-mazda-cx-5-2-1",
+      "mod-generation-nissan-murano-1-1",
+      "mod-generation-nissan-x-trail-4-1",
+      "mod-generation-nissan-x-trail-6-1",
+    ]);
   });
 });

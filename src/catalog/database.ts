@@ -1,9 +1,10 @@
 import { CAR_CATALOG, CarBodyType } from "../carCatalog";
 import type { Brand, BodyType, Drivetrain, Engine, FuelType, Generation, Model, Modification, ModificationAudit, ModificationEvidence, Transmission, CatalogSource } from "./types";
 import { pilotEvidence } from "./pilotEvidence";
+import { verifiedOemCatalogSources, verifiedOemEvidence } from "./verifiedOemEvidence";
 
 const retrievedAt = "2026-09-14";
-export const catalogSources: CatalogSource[] = [{
+const legacyCatalogSource: CatalogSource = {
   id: "source-legacy-catalog",
   source: "Garage AI legacy catalog (existing application data)",
   sourceUrl: null,
@@ -13,7 +14,8 @@ export const catalogSources: CatalogSource[] = [{
   publicationYear: null,
   retrievedAt,
   confidence: "low",
-}];
+};
+export const catalogSources: CatalogSource[] = [legacyCatalogSource, ...verifiedOemCatalogSources];
 
 const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9а-я]+/gi, "-").replace(/^-|-$/g, "");
 const splitRange = (label: string, fallback: [number, number | null]): [number | null, number | null] => {
@@ -104,7 +106,7 @@ CAR_CATALOG.forEach((make) => make.models.forEach((model) => model.generations.f
 export const engines = Array.from(engineMap.values());
 export const transmissions = Array.from(transmissionMap.values());
 // Evidence is intentionally empty until authoritative documents are imported.
-export const modificationEvidence: ModificationEvidence[] = pilotEvidence;
+export const modificationEvidence: ModificationEvidence[] = [...pilotEvidence, ...verifiedOemEvidence];
 const mapById = <T extends { id: string }>(items: T[]) => new Map(items.map((item) => [item.id, item]));
 export function validateModification(modification: Modification): ModificationAudit {
   const generation = mapById(generations).get(modification.generationId);
