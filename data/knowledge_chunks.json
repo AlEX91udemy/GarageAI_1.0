@@ -1024,5 +1024,329 @@
       "documentName": "2020 Hyundai Tucson Owner's Manual (Nu 2.0 GDI / Theta 2.4 GDI)",
       "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2020/tucson/2020-Tucson-Owners-Manual.pdf"
     }
+  },
+  {
+    "id": "kb-nissan-murano-z51-2014-us-engine-oil",
+    "text": "Для двигателя 3.5L V6 VQ35DE (Nissan Murano Z51, США, 2014) заправочный объём моторного масла составляет 4.6 л (4-7/8 qt) с заменой фильтра и 4.3 л (4-1/2 qt) без замены фильтра. Предписана вязкость SAE 5W-30 с сертификацией API / ILSAC (рекомендуется Genuine NISSAN Ester Engine Oil). Уровень масла проверяют щупом после прогрева, выждав более 10 минут после остановки двигателя. Бак — 82 л (неэтилированный бензин от 87 AKI / 91 RON для Hardtop; для CrossCabriolet рекомендуется 91 AKI / 96 RON, не использовать E15/E85).",
+    "metadata": {
+      "heading": "Моторное масло и топливо VQ35DE (Z51, US, 2014)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z51",
+      "market": "US",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Murano Owner's Manual (Z51, US, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z51-2014",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Capacities, pp. 8-4, 8-10, 9-2, 9-3 & 9-5 (PDF pp. 429, 435, 471, 472, 474)",
+      "documentHash": "6a0f3db650a99eb1cb4e3cc459226a079d0bfca54a7baf6a7d78008111f9a339",
+      "documentName": "2014 Nissan Murano Owner's Manual (OM14E 0Z51U0)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2014/2014-Nissan-Murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z51-2014-us-cvt-awd-fluids",
+    "text": "Для вариатора Xtronic CVT на Nissan Murano Z51 (США, 2014) предписана только оригинальная жидкость Genuine NISSAN CVT Fluid NS-3 — смешивание и использование иных жидкостей приводит к повреждению CVT. Для полного привода AWD в переднем/заднем дифференциале и раздаточной коробке применяется трансмиссионное масло Genuine NISSAN Differential Oil Hypoid Super GL-5 80W-90 или API GL-5 SAE 80W-90 (для жаркого климата выше 0 °C допускается SAE 90); ГУР — Genuine NISSAN PSF или DEXRON VI ATF; тормозная жидкость — DOT 3.",
+    "metadata": {
+      "heading": "Вариатор CVT NS-3 и трансмиссионные жидкости AWD (Z51, US, 2014)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z51",
+      "market": "US",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Murano Owner's Manual (Z51, US, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z51-2014",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Capacities, pp. 8-11, 8-12 & 9-2 (PDF pp. 436, 437, 471)",
+      "documentHash": "6a0f3db650a99eb1cb4e3cc459226a079d0bfca54a7baf6a7d78008111f9a339",
+      "documentName": "2014 Nissan Murano Owner's Manual (OM14E 0Z51U0)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2014/2014-Nissan-Murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-murano-z51-2014-us-coolant-sparks-tires",
+    "text": "Для Nissan Murano Z51 (США, 2014, VQ35DE) система охлаждения вмещает 9.4 л (10 qt) с расширительным бачком (0.8 л) готового синего антифриза Genuine NISSAN Long Life Antifreeze/Coolant. Свечи зажигания — FXE22HR-11 (зазор 1.1 мм / 0.043 in), привод ГРМ — цепной. Штатные шины P235/65R18 104T и P235/55R20 102T накачивают до 230 кПа (33 psi), докатка T165/90D18 — 420 кПа (60 psi); ротация шин рекомендуется каждые 7 500 миль (12 000 км).",
+    "metadata": {
+      "heading": "Охлаждение, свечи FXE22HR-11 и шины (Z51, US, 2014)",
+      "brand": "Nissan",
+      "model": "Murano",
+      "generation": "Z51",
+      "market": "US",
+      "yearStart": 2014,
+      "yearEnd": 2014,
+      "engine": "3.5L V6 VQ35DE",
+      "engineCode": "VQ35DE",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Murano Owner's Manual (Z51, US, 2014)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-murano-us-z51-2014",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "General maintenance, Capacities & Specifications, pp. 8-3, 9-2 & 9-7 (PDF pp. 428, 471, 476)",
+      "documentHash": "6a0f3db650a99eb1cb4e3cc459226a079d0bfca54a7baf6a7d78008111f9a339",
+      "documentName": "2014 Nissan Murano Owner's Manual (OM14E 0Z51U0)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/murano/2014/2014-Nissan-Murano-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-facelift-eu-engine-oil",
+    "text": "Для двигателя 2.0L MR20DD на рестайлинговом Nissan X-Trail T32 (Европа/Украина/ЮАР/Новая Зеландия) заправочный объём моторного масла составляет 3.8 л с фильтром и 3.6 л без фильтра. Рекомендуемое масло — Genuine NISSAN Motor Oil 5W-30 SN (API SM/SN, ILSAC GF-4/GF-5; для рынков Европы, Украины, ЮАР и Новой Зеландии по таблице допускается также ACEA A3/B3, A3/B4 или A5/B5); топливный бак — 60 л (неэтилированный бензин не ниже 91 RON).",
+    "metadata": {
+      "heading": "Моторное масло и топливо MR20DD (T32 Рестайлинг, EU/ZA)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32 Рестайлинг",
+      "market": "EU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan X-Trail Owner's Manual (T32 Facelift, EU/ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-t32-facelift",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 9-2, 9-5 & 9-6 (PDF pp. 466, 469, 470)",
+      "documentHash": "8c655f65fbc559ced22b4fabadb8692aa13f3555b9aee870c742af4086f87207",
+      "documentName": "Nissan X-Trail T32 Facelift Owner's Manual (EU/UA/ZA/NZ)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20X-Trail%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-facelift-eu-cvt-awd",
+    "text": "Для вариатора Xtronic CVT на рестайлинговом Nissan X-Trail T32 (MR20DD, EU/ZA) разрешена только оригинальная жидкость Genuine NISSAN CVT Fluid NS-3. Для версий 4WD/AWD в дифференциале и раздаточной коробке применяется Genuine NISSAN Differential Oil Hypoid Super GL-5 80W-90; система охлаждения MR20DD CVT вмещает 8.7 л антифриза (бачок 0.85 л, MT — 8.5 л); тормозная жидкость — DOT3 или DOT4 (без смешивания разных типов); кондиционер в Европе заправляется HFO-1234yf с маслом ND-OIL12.",
+    "metadata": {
+      "heading": "Вариатор NS-3, полный привод 80W-90 и охлаждение MR20DD (T32 Рестайлинг, EU/ZA)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32 Рестайлинг",
+      "market": "EU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan X-Trail Owner's Manual (T32 Facelift, EU/ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-t32-facelift",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Technical information, pp. 9-3, 9-4 & 9-7 (PDF pp. 467, 468, 471)",
+      "documentHash": "8c655f65fbc559ced22b4fabadb8692aa13f3555b9aee870c742af4086f87207",
+      "documentName": "Nissan X-Trail T32 Facelift Owner's Manual (EU/UA/ZA/NZ)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20X-Trail%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-xtrail-t32-facelift-eu-sparks-tires",
+    "text": "Для двигателя MR20DD (1 997 см³, рестайлинговый Nissan X-Trail T32, цепной привод ГРМ) предписаны свечи зажигания DILKAR7D11H с зазором 1.1 мм (0.043 in); холостой ход CVT — 650±50 об/мин. Для версий 4WD/AWD ротацию колёс одинакового размера рекомендуется проводить каждые 5 000 км (для 2WD — каждые 10 000 км). Штатные размеры шин: 225/65 R17, 225/60 R18 и 225/55 R19, колёсная база 2 705 мм.",
+    "metadata": {
+      "heading": "Свечи DILKAR7D11H и ротация шин 4WD (T32 Рестайлинг, EU/ZA)",
+      "brand": "Nissan",
+      "model": "X-Trail",
+      "generation": "T32 Рестайлинг",
+      "market": "EU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan X-Trail Owner's Manual (T32 Facelift, EU/ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-xtrail-eu-t32-facelift",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "General maintenance & Specifications, pp. 8-4, 9-8 & 9-10 (PDF pp. 422, 472, 474)",
+      "documentHash": "8c655f65fbc559ced22b4fabadb8692aa13f3555b9aee870c742af4086f87207",
+      "documentName": "Nissan X-Trail T32 Facelift Owner's Manual (EU/UA/ZA/NZ)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20X-Trail%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-rogue-sport-j11-2020-us-engine-oil",
+    "text": "Для двигателя 2.0L MR20DD (Nissan Rogue Sport J11, США, 2020) заправочный объём моторного масла составляет 3.8 л (4 qt) с фильтром и 3.6 л (3-7/8 qt) без фильтра. Предписано синтетическое масло Genuine NISSAN Motor Oil 0W-20 SN (API SN / ILSAC GF-5); топливный бак — 55 л (неэтилированный бензин от 87 AKI / 91 RON, запрещены E15, E85 и присадки MMT). Стандартный интервал замены масла и фильтра — каждые 7 500 миль (12 000 км) или 6 месяцев; при тяжёлых условиях — каждые 5 000 миль (8 000 км) или 6 месяцев.",
+    "metadata": {
+      "heading": "Моторное масло 0W-20 SN и регламент замены MR20DD (J11, US, 2020)",
+      "brand": "Nissan",
+      "model": "Rogue Sport",
+      "generation": "J11",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Rogue Sport Owner's Manual (J11, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-rogue-sport-us-j11-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Capacities, pp. 9-8, 9-10, 10-2 & 10-3 (PDF pp. 456, 458, 464, 465)",
+      "documentHash": "1d3347fe7bcbb058d4842c07db9e37c950c238288265342de08ef8f52d14beda",
+      "documentName": "2020 Nissan Rogue Sport Owner's Manual (OM20E0 0J11U2)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/rogue_sport/2020/2020-nissan-rogue-sport-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-rogue-sport-j11-2020-us-cvt-awd",
+    "text": "Для вариатора Xtronic CVT Nissan Rogue Sport J11 (США, 2020) применяется только Genuine NISSAN CVT Fluid NS-3 (при эксплуатации на грунтовых дорогах или с багажником на крыше — проверка деградации жидкости каждые 60 000 миль / 96 000 км и замена при необходимости, иначе замена каждые 60 000 миль). Раздаточная коробка и дифференциал AWD — Genuine NISSAN Differential Oil Hypoid Super GL-5 80W-90 (замена каждые 20 000 миль / 32 000 км при тяжёлых условиях). Антифриз CVT-версии — 8.7 л (бачок 0.6 л, синий NISSAN Long Life); тормозная жидкость — DOT 3.",
+    "metadata": {
+      "heading": "Вариатор NS-3, узлы AWD и антифриз (J11, US, 2020)",
+      "brand": "Nissan",
+      "model": "Rogue Sport",
+      "generation": "J11",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Rogue Sport Owner's Manual (J11, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-rogue-sport-us-j11-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Do-it-yourself, Maintenance & Capacities, pp. 8-9, 9-8, 9-9 & 10-2 (PDF pp. 415, 456, 457, 464)",
+      "documentHash": "1d3347fe7bcbb058d4842c07db9e37c950c238288265342de08ef8f52d14beda",
+      "documentName": "2020 Nissan Rogue Sport Owner's Manual (OM20E0 0J11U2)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/rogue_sport/2020/2020-nissan-rogue-sport-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-rogue-sport-j11-2020-us-schedule-sparks",
+    "text": "Для Nissan Rogue Sport J11 (США, 2020, 2.0L MR20DD) свечи зажигания с иридиево-платиновым наконечником DILKAR7D11H (зазор 1.1 мм, макс. предел 1.35 мм) меняются каждые 105 000 миль (168 000 км). Первая замена антифриза — на 105 000 миль (168 000 км) или 84 месяца, далее каждые 75 000 миль (120 000 км) или 60 месяцев. Ротация шин каждые 7 500 миль (12 000 км); штатные шины — 215/65R16 (33 psi / 230 кПа), 215/60R17 (33 psi / 230 кПа) и 225/45R19 (35 psi / 240 кПа).",
+    "metadata": {
+      "heading": "Регламент свечей DILKAR7D11H, антифриза и шин (J11, US, 2020)",
+      "brand": "Nissan",
+      "model": "Rogue Sport",
+      "generation": "J11",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2020,
+      "engine": "2.0L MR20DD",
+      "engineCode": "MR20DD",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Rogue Sport Owner's Manual (J11, US, 2020)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-rogue-sport-us-j11-2020",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Specifications, pp. 9-8, 9-9 & 10-7 (PDF pp. 456, 457, 469)",
+      "documentHash": "1d3347fe7bcbb058d4842c07db9e37c950c238288265342de08ef8f52d14beda",
+      "documentName": "2020 Nissan Rogue Sport Owner's Manual (OM20E0 0J11U2)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/rogue_sport/2020/2020-nissan-rogue-sport-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-altima-l33-2018-us-engine-oil",
+    "text": "Для двигателя 2.5L QR25DE (Nissan Altima Sedan L33, США, 2018) заправочный объём моторного масла составляет 4.6 л (4-7/8 qt) с заменой фильтра и 4.3 л (4-1/2 qt) без замены фильтра (для 3.5L VQ35DE — 4.8 л и 4.5 л). Предписано масло Genuine Nissan Motor Oil 0W-20 SN; замена моторного масла и фильтра по стандартному регламенту — каждые 5 000 миль (8 000 км) или 6 месяцев. Бак — 68 л (18 gal), неэтилированный бензин от 87 AKI / 91 RON (не использовать E-85 и топливо выше 15% этанола).",
+    "metadata": {
+      "heading": "Моторное масло 0W-20 SN и интервал 5 000 миль (Altima L33, US, 2018)",
+      "brand": "Nissan",
+      "model": "Altima",
+      "generation": "L33",
+      "market": "US",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Nissan Altima Sedan Owner's Manual (L33, US, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-altima-us-l33-2018",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Capacities, pp. 9-8, 10-2 & 10-3 (PDF pp. 426, 436, 437)",
+      "documentHash": "a4a6f4ac1dfff16573a1859d1a36a50e847361e97fe5a200f3e9bc08309a581b",
+      "documentName": "2018 Nissan Altima Sedan Owner's Manual (OM18EA 0L33U1)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/altima/2018/2018-nissan-altima-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-altima-l33-2018-us-cvt-steering-brake",
+    "text": "Для вариатора Xtronic CVT Nissan Altima L33 (США, 2018) предписана только жидкость Genuine NISSAN CVT Fluid NS-3 (осмотр каждые 10 000 миль / 12 мес; при грузе на крыше или грунтовых дорогах — проверка деградации и замена на 60 000 миль / 96 000 км). В электрогидравлический усилитель руля заливается только Genuine NISSAN E-PSF; тормозная жидкость — DOT 3 (замена каждые 20 000 миль / 24 мес, в тяжёлых условиях — каждые 10 000 миль / 12 мес); антифриз QR25DE — 7.9 л (синий Long Life Antifreeze/Coolant).",
+    "metadata": {
+      "heading": "Вариатор NS-3, E-PSF, тормозная жидкость и антифриз (Altima L33, US, 2018)",
+      "brand": "Nissan",
+      "model": "Altima",
+      "generation": "L33",
+      "market": "US",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Nissan Altima Sedan Owner's Manual (L33, US, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-altima-us-l33-2018",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Capacities, pp. 9-10..9-12 & 10-2 (PDF pp. 428–430, 436)",
+      "documentHash": "a4a6f4ac1dfff16573a1859d1a36a50e847361e97fe5a200f3e9bc08309a581b",
+      "documentName": "2018 Nissan Altima Sedan Owner's Manual (OM18EA 0L33U1)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/altima/2018/2018-nissan-altima-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-altima-l33-2018-us-schedule-sparks-tires",
+    "text": "Для двигателя QR25DE (2 488 см³, Nissan Altima L33, США, 2018, цепной привод ГРМ) предписаны иридиевые свечи зажигания FXE20HE-11C с зазором 1.1 мм (замена каждые 105 000 миль / 168 000 км, допустимый предел зазора 1.25 мм). Первая замена антифриза — на 105 000 миль или 84 месяца, далее каждые 75 000 миль или 60 месяцев. Штатные размеры шин для 2.5L — P215/60R16, P215/55R17 и P235/45R18, колёсная база 2 775 мм.",
+    "metadata": {
+      "heading": "Свечи FXE20HE-11C, регламент антифриза и шины (Altima L33, US, 2018)",
+      "brand": "Nissan",
+      "model": "Altima",
+      "generation": "L33",
+      "market": "US",
+      "yearStart": 2018,
+      "yearEnd": 2018,
+      "engine": "2.5L QR25DE",
+      "engineCode": "QR25DE",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Nissan Altima Sedan Owner's Manual (L33, US, 2018)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-altima-us-l33-2018",
+      "reviewedAt": "2026-12-15"
+    },
+    "citation": {
+      "locator": "Maintenance & Specifications, pp. 9-9, 10-8 & 10-9 (PDF pp. 427, 442, 443)",
+      "documentHash": "a4a6f4ac1dfff16573a1859d1a36a50e847361e97fe5a200f3e9bc08309a581b",
+      "documentName": "2018 Nissan Altima Sedan Owner's Manual (OM18EA 0L33U1)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/altima/2018/2018-nissan-altima-owner-manual.pdf"
+    }
   }
 ]
