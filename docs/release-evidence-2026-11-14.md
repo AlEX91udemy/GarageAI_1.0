@@ -1,5 +1,18 @@
 # Release evidence: 2026-11-14 (updated 2026-12-15)
 
+## Block 6 — Nissan OEM corpus (`50` excerpts / `16` manuals) & `6` `verified` catalog configurations (`3378055`) — 2026-12-15
+
+- **Deployed Cloud Run web container source SHA vs. docs commit:**
+  - Deployed container source SHA: `337805547539b17673db45a19e62e0196edd2bc3` (`3378055`, merge of PR [#63](https://github.com/AlEX91udemy/GarageAI_1.0/pull/63) after GitHub Actions run [`49578442809`](https://github.com/AlEX91udemy/GarageAI_1.0/actions/runs/49578442809) passed all 3 jobs). This documentation update is a subsequent docs-only commit and does not alter the deployed image.
+- **OEM corpus & Tier-1 catalog evidence included in `3378055` (`data/knowledge_chunks.json`, `src/catalog/publicSources.ts`, `src/catalog/verifiedOemEvidence.ts`):**
+  - Downloaded and verified 4 additional official Nissan PDFs (`nissan-murano-z51-2014-us-owners-manual.pdf` `6a0f3db6...`, `nissan-x-trail-t32-za-owners-manual.pdf` `8c655f65...`, `nissan-rogue-sport-j11-2020-us-owners-manual.pdf` `1d3347fe...`, `nissan-altima-l33-2018-us-owners-manual.pdf` `a4a6f4ac...`), expanding `publicKnowledgeSources` to `44` entries (`16` `document_verified`) and `data/knowledge_chunks.json` to `50` reviewed excerpts (`0` rejected, `50/50` positive controls).
+  - Promoted `mod-generation-nissan-murano-2-1` (`Murano Z51 2008–2015`) and `mod-generation-nissan-x-trail-3-1` (`X-Trail T32 Рестайлинг 2017–2022`) to `verified` via Tier-1 `ModificationEvidence` (`npm run catalog:audit`: `total=110`, `verified=6`, `partially_verified=10`, `provisional=94`, `conflictingEvidence=0`, `rejectedEvidence=0`, `evidenceByTier={"1":42,"4":15}`).
+- **Cloud Build, Cloud Run `--no-traffic` rollout, Worker & validation:**
+  - Cloud Build `99f0d065-48c3-4360-bf2e-cf8d460291e4` hit legacy bucket `LOGGING_FAILURE` after push; Artifact Registry confirmed `europe-west1-docker.pkg.dev/garage-ai-512223/garageai/garageai-web:3378055` at `sha256:5001812542cda2a2af8d396122d17385b65da8102da2661f377a3bafb8baf59d`.
+  - Deployed `garageai-web-canary-00054-bof` (`--no-traffic`, tag `rel-3378055`, `GOOGLE_CLOUD_LOCATION=eu`, `AGENTS_ALLOWED_USERNAMES=''`). Tagged URL probes returned `GET /api/health` -> `200`, `GET /api/data` -> `401`, `GET /api/knowledge/sources` -> `200` (`44` / `16`), `GET /api/catalog/modifications/mod-generation-nissan-murano-2-1` -> `200` (`verified`, `7`), `GET /api/catalog/modifications/mod-generation-nissan-x-trail-3-1` -> `200` (`verified`, `7`), `GET /api/nhtsa/complaints?make=Toyota&model=Camry&year=2021` -> `200` (`158`); Cloud Logging showed `Reviewed vehicle knowledge loaded: 50 accepted, 0 rejected` and `0` `ERROR` entries.
+  - Routed `100%` traffic to `garageai-web-canary-00054-bof` (`garageai-web-canary-00052-dof` retained at `0%` rollback); `gcloud run jobs list --region=europe-west1` returned `[]`.
+  - Published Cloudflare Worker `garageai-1-0` version `11d840cd-94fe-440d-889d-5f81dae3681b`; smoke across `https://garageai.site`, `https://garageai-1-0.sambur91.workers.dev`, and `http://localhost:3005` passed all 7 checks identically (`release:readiness` passed `13/13`, `0` failed, `npm test` `54/54` / `302/302`, `test:scanner` `5/5` / `50/50`).
+
 ## Vertex AI `eu` rollout & Tier-1 verified OEM catalog evidence (`0f272f0`) — 2026-12-15
 
 - **Deployed Cloud Run web container source SHA vs. docs commit:**
