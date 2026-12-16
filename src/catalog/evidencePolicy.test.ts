@@ -23,7 +23,7 @@ describe("evidence source policy", () => {
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0].resolutionStatus).toBe("unresolved");
   });
-  it("verifies exactly the 11 OEM-documented catalog modifications with zero conflicts", () => {
+  it("verifies exactly the 18 OEM-documented catalog modifications with zero conflicts", () => {
     const batch = validateEvidenceBatch(modificationEvidence, modifications, catalogSources);
     expect(batch.rejected).toHaveLength(0);
     expect(batch.conflicts).toHaveLength(0);
@@ -32,17 +32,24 @@ describe("evidence source policy", () => {
       .map((mod) => mod.id)
       .sort();
     expect(verifiedIds).toEqual([
+      "mod-generation-changan-cs55-plus-1-1",
+      "mod-generation-changan-uni-k-1-1",
       "mod-generation-chery-arrizo-8-1-1",
+      "mod-generation-chery-tiggo-7-pro-max-1-1",
       "mod-generation-geely-coolray-1-1",
       "mod-generation-geely-tugella-1-1",
       "mod-generation-haval-dargo-1-1",
       "mod-generation-mazda-cx-5-2-1",
+      "mod-generation-mitsubishi-outlander-1-1",
+      "mod-generation-mitsubishi-pajero-sport-1-1",
       "mod-generation-nissan-murano-1-1",
       "mod-generation-nissan-murano-2-1",
       "mod-generation-nissan-teana-1-1",
       "mod-generation-nissan-x-trail-3-1",
       "mod-generation-nissan-x-trail-4-1",
       "mod-generation-nissan-x-trail-6-1",
+      "mod-generation-tank-300-1-1",
+      "mod-generation-tank-500-1-1",
     ]);
   });
 });

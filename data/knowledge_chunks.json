@@ -2239,5 +2239,896 @@
       "documentName": "Руководство по эксплуатации HAVAL F7 II (2024–2026)",
       "sourceUrl": "https://cdn.perxis.ru/originals/dbk8c4nvbdlg00bp6fvg/original"
     }
+  },
+  {
+    "id": "kb-tank-300-ru-engine-oil-maintenance",
+    "text": "Для двигателя 2.0T E20CB (TANK 300, РФ, 2022–2026) предписано оригинальное моторное масло TANK MOTOR OIL C2 0W-30 (либо полностью синтетическое API SN и выше / ACEA C2 5W-30 выше −30 °C и 0W-30 при более низких температурах) объёмом 5.5±0.1 л с фильтром и 5.0±0.1 л без фильтра. ТО-0 проводится в первые 2 мес или до 3 000 км, далее на 10 000 км / 12 мес и затем каждые 15 000 км / 12 мес (в тяжёлых условиях — 7 500 км); бензин ≥ 92 RON, бак 80 л.",
+    "metadata": {
+      "heading": "Моторное масло C2 0W-30 и регламент ТО-0 / 15 000 км (TANK 300, RU)",
+      "brand": "Tank",
+      "model": "300",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "2.0T E20CB",
+      "engineCode": "E20CB",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-300-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправка топливом, график планового ТО и параметры масел, стр. 52, 395, 399 & 438–439 (PDF pp. 52, 395, 399, 438–439)",
+      "documentHash": "5010f3911cdb6b91ca943cba8b6fdf1e1c19a8d11b21a18a395286b411faeabc",
+      "documentName": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dc028ffvbdlg00bpavn0/original"
+    }
+  },
+  {
+    "id": "kb-tank-300-ru-4wd-transfer-diff",
+    "text": "Для полноприводной трансмиссии TANK 300 (РФ, E20CB + 8AT) предписано: передний редуктор 1.05±0.05 л и задний редуктор 2.4±0.1 л — масло SEID 75W-90 / DUAL 9 FE 75W-90 (первая замена через 36 мес или 40 000 км, далее 36 мес / 100 000 км); раздаточная коробка — SEID III Dexron III 1.3±0.1 л (режимы 2H/4H/4L) или SEID MV Mercon LV 1.3–1.5±0.1 л (AWD/4L и 2H/4H/4A/4L; первая замена 36 мес / 40 000 км, далее 36 мес / 50 000 км).",
+    "metadata": {
+      "heading": "Редукторы 75W-90 и раздаточная коробка Mercon LV / Dexron III (TANK 300, RU)",
+      "brand": "Tank",
+      "model": "300",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "2.0T E20CB",
+      "engineCode": "E20CB",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-300-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и прочие масла и жидкости, стр. 396 & 439–440 (PDF pp. 396, 439–440)",
+      "documentHash": "5010f3911cdb6b91ca943cba8b6fdf1e1c19a8d11b21a18a395286b411faeabc",
+      "documentName": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dc028ffvbdlg00bpavn0/original"
+    }
+  },
+  {
+    "id": "kb-tank-300-ru-coolant-brake-tires",
+    "text": "Для TANK 300 (РФ, E20CB + 8AT) объём охлаждающей жидкости TANK Coolant-45 (Этиленгликоль-45) составляет 8.5±0.5 л (замена каждые 60 мес или 70 000 км), тормозной жидкости GWM DOT4 класса 6 — 0.95±0.1 л (замена каждые 24 мес или 40 000 км), приводной ремень навесных агрегатов — каждые 84 мес / 100 000 км. Штатные шины — 265/65 R17 112H/116H и 265/60 R18 110H.",
+    "metadata": {
+      "heading": "Антифриз, DOT4 Class 6, ремень и шины (TANK 300, RU)",
+      "brand": "Tank",
+      "model": "300",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "2.0T E20CB",
+      "engineCode": "E20CB",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-300-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График ТО, характеристики шин и технические жидкости, стр. 397, 436 & 440 (PDF pp. 397, 436, 440)",
+      "documentHash": "5010f3911cdb6b91ca943cba8b6fdf1e1c19a8d11b21a18a395286b411faeabc",
+      "documentName": "Руководство по эксплуатации TANK 300 (E20CB, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dc028ffvbdlg00bpavn0/original"
+    }
+  },
+  {
+    "id": "kb-tank-500-ru-engine-oil-maintenance",
+    "text": "Для двигателя 3.0 V6 с турбонаддувом E30Z (TANK 500, РФ, 2022–2026) предписано оригинальное моторное масло TANK MOTOR OIL C2 0W-30 (либо API SP / ACEA C2 5W-30 выше −30 °C и 0W-30 ниже −30 °C) объёмом 6.5±0.1 л с фильтром и 6.1±0.1 л без фильтра. Плановый регламент: ТО-0 в первые 2 мес / 3 000 км, далее ТО на 10 000 км / 12 мес и затем каждые 15 000 км / 12 мес.",
+    "metadata": {
+      "heading": "Моторное масло C2 0W-30 / SP и регламент ТО-0 / 15 000 км (TANK 500, RU)",
+      "brand": "Tank",
+      "model": "500",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "3.0 V6 Twin-Turbo E30Z",
+      "engineCode": "E30Z",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-500-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "График планового ТО и параметры масел для E30Z, стр. 420 & 464–465 (PDF pp. 420, 464–465)",
+      "documentHash": "e3c0495b424655f424ab8ec3b1a23c0e4a3da4cb2618858d8b4b78524cf7fec8",
+      "documentName": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbcv7mfvbdlg00bp416g/original"
+    }
+  },
+  {
+    "id": "kb-tank-500-ru-9at-transfer-diff",
+    "text": "Для трансмиссии TANK 500 (РФ, E30Z + 9AT 4WD) применяются: автоматическая коробка передач 9AT — масло SEID ATF 9 / ATF 9 объёмом 6 л; раздаточная коробка — SEID MV Mercon LV 1.5±0.1 л; главный редуктор переднего моста — SEID 75W-90 / DUAL 9 FE 75W-90 1.05±0.05 л (без блокировки) или 0.9±0.05 л (с блокировкой), задний мост — 2.4±0.1 л.",
+    "metadata": {
+      "heading": "АКПП 9AT ATF 9, раздаточная коробка Mercon LV и редукторы (TANK 500, RU)",
+      "brand": "Tank",
+      "model": "500",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "3.0 V6 Twin-Turbo E30Z",
+      "engineCode": "E30Z",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-500-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические параметры прицепа и заправочные жидкости, стр. 285 & 465 (PDF pp. 285, 465)",
+      "documentHash": "e3c0495b424655f424ab8ec3b1a23c0e4a3da4cb2618858d8b4b78524cf7fec8",
+      "documentName": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbcv7mfvbdlg00bp416g/original"
+    }
+  },
+  {
+    "id": "kb-tank-500-ru-coolant-brake-tires",
+    "text": "Для TANK 500 (РФ, E30Z + 9AT) используется охлаждающая жидкость TANK Coolant-45 (Этиленгликоль-45): 10.8±0.5 л в контуре охлаждения двигателя и 4.9±0.5 л в контуре интеркулера/инвертора; тормозная жидкость GWM DOT4 класса 6 — 0.9±0.1 л; стеклоомыватель — 4.5±0.2 л. Штатные шины — 265/60 R18 110H и 265/55 R19 109H.",
+    "metadata": {
+      "heading": "Антифриз ДВС/интеркулера, DOT4 Class 6 и шины (TANK 500, RU)",
+      "brand": "Tank",
+      "model": "500",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "3.0 V6 Twin-Turbo E30Z",
+      "engineCode": "E30Z",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-tank-500-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Характеристики шин и технические жидкости, стр. 462 & 466 (PDF pp. 462, 466)",
+      "documentHash": "e3c0495b424655f424ab8ec3b1a23c0e4a3da4cb2618858d8b4b78524cf7fec8",
+      "documentName": "Руководство по эксплуатации TANK 500 (E30Z, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/dbcv7mfvbdlg00bp416g/original"
+    }
+  },
+  {
+    "id": "kb-changan-uni-k-ru-engine-oil-fuel",
+    "text": "Для двигателя 2.0T JL486ZQ5 (Changan UNI-K, РФ, 2021–2026, 1 998 см³, 166 кВт, 380 Н·м) предписано моторное масло 5W-30 класса API SN / ILSAC GF-5 заправочным объёмом 4.5±0.1 л; топливо — неэтилированный бензин не ниже 92 RON (бак 70 л). По регламенту ТО-0 проводится на 3 мес / 5 000 км, затем каждые 12 мес или 10 000 км; в тяжёлых условиях замена масла и фильтра каждые 5 000 км или 6 мес.",
+    "metadata": {
+      "heading": "Моторное масло 5W-30 SN/GF-5, бензин и интервал ТО (UNI-K, RU)",
+      "brand": "Changan",
+      "model": "UNI-K",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2026,
+      "engine": "2.0T BlueCore JL486ZQ5",
+      "engineCode": "JL486ZQ5",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-uni-k-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Топливо, двигатель, заправочные объёмы и регламент ТО, стр. 18, 267, 270, 280 & 282 (PDF pp. 18, 267, 270, 280, 282)",
+      "documentHash": "72ab458b13b18453ce65ac6c385caeea9a755f093656e714529751d710d580ea",
+      "documentName": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/IHZw01iqLUjKzdQHFZe0ZA2kZ8PIK38NRIjZjSXM.pdf"
+    }
+  },
+  {
+    "id": "kb-changan-uni-k-ru-8at-awd-schedule",
+    "text": "Для 8-ступенчатой АКПП Changan UNI-K (РФ, SC6493ABB6 4WD / SC6493ABA6 2WD, JL486ZQ5) предписана трансмиссионная жидкость стандарта AW-1 объёмом 6.8 л. По регулярному регламенту замена жидкости АКПП и масла в раздаточной коробке 4WD выполняется каждые 60 000 км или 3 года (для АКПП при тяжёлых условиях — также 60 000 км).",
+    "metadata": {
+      "heading": "АКПП 8AT AW-1 и обслуживание 4WD (UNI-K, RU)",
+      "brand": "Changan",
+      "model": "UNI-K",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2026,
+      "engine": "2.0T BlueCore JL486ZQ5",
+      "engineCode": "JL486ZQ5",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-uni-k-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Управление АКПП, характеристики привода, объёмы и регламент ТО, стр. 200, 268, 270, 280 & 282 (PDF pp. 200, 268, 270, 280, 282)",
+      "documentHash": "72ab458b13b18453ce65ac6c385caeea9a755f093656e714529751d710d580ea",
+      "documentName": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/IHZw01iqLUjKzdQHFZe0ZA2kZ8PIK38NRIjZjSXM.pdf"
+    }
+  },
+  {
+    "id": "kb-changan-uni-k-ru-coolant-brake-tires",
+    "text": "Для Changan UNI-K (РФ, JL486ZQ5 + 8AT) применяется охлаждающая жидкость BASF Glysantin G30: 8.2±0.1 л для двигателя и 3.2±0.1 л для интеркулера; тормозная жидкость DOT4 — 0.7–0.8 л (замена каждые 20 000 км по регламенту ТО). Штатные шины: 245/55 R19, 255/55 R19, 255/50 R20 (230 кПа) и 265/45 R21 (210/230 кПа); докатка T155/85 R18 или T175/80 R19 (420 кПа).",
+    "metadata": {
+      "heading": "Антифриз Glysantin G30, DOT4 и шины 19–21\" (UNI-K, RU)",
+      "brand": "Changan",
+      "model": "UNI-K",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2026,
+      "engine": "2.0T BlueCore JL486ZQ5",
+      "engineCode": "JL486ZQ5",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-uni-k-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные объёмы, шины и регламент ТО, стр. 270–271 & 280–281 (PDF pp. 270–271, 280–281)",
+      "documentHash": "72ab458b13b18453ce65ac6c385caeea9a755f093656e714529751d710d580ea",
+      "documentName": "Руководство по эксплуатации CHANGAN UNI-K (JL486ZQ5, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/IHZw01iqLUjKzdQHFZe0ZA2kZ8PIK38NRIjZjSXM.pdf"
+    }
+  },
+  {
+    "id": "kb-changan-cs55-plus-ru-engine-oil-fuel",
+    "text": "Для двигателя 1.5T JL473ZQ7 (Changan CS55 Plus II, РФ, SC6452ABA6, 1 494 см³, 133 кВт, 280 Н·м) предписано моторное масло SAE 0W-20 класса API SN / ILSAC GF-5 объёмом 3.9±0.1 л. Топливо для российского рынка — неэтилированный бензин не ниже 92 RON (бак 55 л); передний привод 2WD.",
+    "metadata": {
+      "heading": "Моторное масло 0W-20 SN/GF-5 и топливо JL473ZQ7 (CS55 Plus II, RU)",
+      "brand": "Changan",
+      "model": "CS55 Plus",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "1.5T BlueCore JL473ZQ7",
+      "engineCode": "JL473ZQ7",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-cs55-plus-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Топливо и технические характеристики SC6452ABA6, стр. 23, 281–282 & 284 (PDF pp. 23, 281–282, 284)",
+      "documentHash": "e2bcc388844ee106913bb523168f2cf7b7a616370a0f460b20443400f19e1315",
+      "documentName": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/vxZQlhXmDHz9Z9uEp8GKqxpFKwrRS91aNtsA9FDm.pdf"
+    }
+  },
+  {
+    "id": "kb-changan-cs55-plus-ru-7dct-fluid",
+    "text": "Для 7-ступенчатой роботизированной коробки передач с двумя сцеплениями TM047FDB (Changan CS55 Plus II, РФ, JL473ZQ7, 2WD) предписана трансмиссионная жидкость Castrol BOT 351 C4 заправочным объёмом 4.8±0.1 л.",
+    "metadata": {
+      "heading": "Трансмиссионная жидкость 7DCT TM047FDB Castrol BOT 351 C4 (CS55 Plus II, RU)",
+      "brand": "Changan",
+      "model": "CS55 Plus",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "1.5T BlueCore JL473ZQ7",
+      "engineCode": "JL473ZQ7",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-cs55-plus-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Трансмиссия 1–7 и заправочные жидкости, стр. 208 & 284 (PDF pp. 208, 284)",
+      "documentHash": "e2bcc388844ee106913bb523168f2cf7b7a616370a0f460b20443400f19e1315",
+      "documentName": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/vxZQlhXmDHz9Z9uEp8GKqxpFKwrRS91aNtsA9FDm.pdf"
+    }
+  },
+  {
+    "id": "kb-changan-cs55-plus-ru-coolant-brake-tires",
+    "text": "Для Changan CS55 Plus II (РФ, JL473ZQ7) объём охлаждающей жидкости Q/JD 1028 LEC-II-40 составляет 9.3±0.1 л, тормозной жидкости DOT4 или HZY4 — 0.7–0.8 л, хладагент кондиционера R134a — 600 г (масло JSAM20 100±10 г). Штатные шины — 225/60 R17 и 225/55 R19 (220 кПа, докатка T125/80 R17 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз LEC-II-40, DOT4/HZY4 и шины R17/R19 (CS55 Plus II, RU)",
+      "brand": "Changan",
+      "model": "CS55 Plus",
+      "generation": "II",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2026,
+      "engine": "1.5T BlueCore JL473ZQ7",
+      "engineCode": "JL473ZQ7",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-changan-cs55-plus-ru",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные жидкости и спецификации шин, стр. 284–285 (PDF pp. 284–285)",
+      "documentHash": "e2bcc388844ee106913bb523168f2cf7b7a616370a0f460b20443400f19e1315",
+      "documentName": "Руководство по эксплуатации CHANGAN CS55 PLUS (JL473ZQ7, RU)",
+      "sourceUrl": "https://uni-motors.ru/storage/model/manual/vxZQlhXmDHz9Z9uEp8GKqxpFKwrRS91aNtsA9FDm.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-outlander-2019-ru-engine-oil-fuel",
+    "text": "Для двигателя 2.0L 4B11 (Mitsubishi Outlander III Рестайлинг, РФ, 2019, 1 998 см³, 107 кВт) объём моторного масла составляет 4.0 л в поддоне + 0.3 л в масляном фильтре (+ 0.1 л с маслоохладителем). Допуски: SAE 0W-20, 0W-30, 5W-20, 5W-30, 5W-40 по API SM или выше / ILSAC / ACEA A1/B1, A3/B3, A3/B4, A5/B5; топливо — неэтилированный бензин ≥ 95 RON.",
+    "metadata": {
+      "heading": "Моторное масло 4B11 и требования к топливу (Outlander III, RU, 2019)",
+      "brand": "Mitsubishi",
+      "model": "Outlander",
+      "generation": "III Рестайлинг",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2019,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-outlander-ru-2019",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Выбор топлива, масла и заправочные объёмы, стр. 2-2, 8-9, 9-11 & 9-16 (PDF pp. 22, 591, 643, 648)",
+      "documentHash": "a401a58fbbbbcdafaa8ab5bb6c3b9b2094585b8cf2b78aa93fe03456467101bf",
+      "documentName": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/outlander/outlander2019.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-outlander-2019-ru-cvt-awd",
+    "text": "Для бесступенчатого вариатора INVECS III 6CVT автомобиля Mitsubishi Outlander (РФ, 2019, 2.0L 4B11) используется только оригинальная жидкость MITSUBISHI MOTORS GENUINE CVTF J4 объёмом 6.9 л; для полноприводных версий в раздаточную коробку заливается 0.5 л и в дифференциал задней оси 0.4 л масла MITSUBISHI MOTORS GENUINE Super Hypoid Gear Oil API GL-5 SAE 80.",
+    "metadata": {
+      "heading": "Вариатор CVTF J4 и масла 4WD / S-AWC (Outlander III, RU, 2019)",
+      "brand": "Mitsubishi",
+      "model": "Outlander",
+      "generation": "III Рестайлинг",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2019,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-outlander-ru-2019",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "CVT INVECS III и заправочные объёмы, стр. 4-44 & 9-16..9-17 (PDF pp. 286, 648–649)",
+      "documentHash": "a401a58fbbbbcdafaa8ab5bb6c3b9b2094585b8cf2b78aa93fe03456467101bf",
+      "documentName": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/outlander/outlander2019.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-outlander-2019-ru-coolant-sparks-tires",
+    "text": "Для Mitsubishi Outlander 2.0L 2019 (РФ, 4B11) предписан антифриз MITSUBISHI MOTORS GENUINE SUPER LONG LIFE COOLANT PREMIUM объёмом 6.0 л, тормозная жидкость DOT3 или DOT4, свечи зажигания NGK DILKR6D11G (или FR6EI для РФ/ЕАЭС), АКБ 75D23L 52 А·ч (генератор 130 A) и шины 215/70 R16 100H / 225/55 R18 98H (ET 38).",
+    "metadata": {
+      "heading": "Антифриз SLLC Premium, свечи и шины (Outlander III, RU, 2019)",
+      "brand": "Mitsubishi",
+      "model": "Outlander",
+      "generation": "III Рестайлинг",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2019,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-outlander-ru-2019",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Электрооборудование, шины и заправочные объёмы, стр. 9-12..9-13 & 9-16 (PDF pp. 644–645, 648)",
+      "documentHash": "a401a58fbbbbcdafaa8ab5bb6c3b9b2094585b8cf2b78aa93fe03456467101bf",
+      "documentName": "Руководство по эксплуатации Mitsubishi Outlander (III Рестайлинг, 2019, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/outlander/outlander2019.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-sport-2021-ru-diesel-oil-fuel",
+    "text": "Для дизельного двигателя 2.4L 4N15 (Mitsubishi Pajero Sport III, РФ, 2021, 2 442 см³, 133 кВт, 430 Н·м) заправочный объём моторного масла составляет 8.0 л в поддоне + 0.3 л в фильтре + 0.1 л в маслоохладителе (8.4 л всего). Допуски: ACEA C1, C2, C3 или C4 либо JASO DL-1; дизельное топливо EN 590 с цетановым числом ≥ 51 (бак 68 л).",
+    "metadata": {
+      "heading": "Дизельное масло ACEA C1–C4 / DL-1 8.4 л и топливо 4N15 (Pajero Sport III, RU, 2021)",
+      "brand": "Mitsubishi",
+      "model": "Pajero Sport",
+      "generation": "III",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-sport-ru-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Выбор топлива, моторное масло и характеристики 4N15, стр. 2-2, 2-4, 10-6, 11-5 & 11-8 (PDF pp. 30, 32, 482, 513, 516)",
+      "documentHash": "931c67f6993b8e819dbd0f5be6fbe8d13da9d3bd4f6eb4ed19fb8a15f8da4f14",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero-sport/ps2021.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-sport-2021-ru-8at-super-select",
+    "text": "Для 8-ступенчатой АКПП дизельного Mitsubishi Pajero Sport 2.4d 4N15 (РФ, 2021) используется только MITSUBISHI MOTORS GENUINE ATF-MA1 объёмом 12.8 л. В раздаточной коробке Super Select 4WD II (2H/4H/4HLc/4LLc) — 1.34 л NEW MULTI GEAR OIL ECO API GL-4 SAE 75W-80; в дифференциалах — Super Hypoid Gear Oil ECOLOGY API GL-5 SAE 80 (1.2 л передний и 2.1 л задний).",
+    "metadata": {
+      "heading": "АКПП 8AT ATF-MA1 12.8 л и Super Select 4WD II (Pajero Sport III, RU, 2021)",
+      "brand": "Mitsubishi",
+      "model": "Pajero Sport",
+      "generation": "III",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-sport-ru-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Super Select 4WD II и заправочные объёмы трансмиссии, стр. 6-33..6-34 & 11-8 (PDF pp. 235–236, 516)",
+      "documentHash": "931c67f6993b8e819dbd0f5be6fbe8d13da9d3bd4f6eb4ed19fb8a15f8da4f14",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero-sport/ps2021.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-sport-2021-ru-coolant-brake-tires",
+    "text": "Для дизельного Mitsubishi Pajero Sport 2.4d 4N15 (РФ, 2021) объём охлаждающей жидкости MITSUBISHI GENUINE SUPER LONG LIFE COOLANT PREMIUM составляет 7.7 л (включая 0.65 л в бачке; концентрация 50–60% для дизеля), тормозная жидкость DOT3/DOT4, ГУР — MITSUBISHI GENUINE PSF, АКБ 80D26, шины 265/60 R18 110H (диск 18×7.5J ET 38).",
+    "metadata": {
+      "heading": "Антифриз SLLC 7.7 л, ГУР PSF и шины 265/60 R18 (Pajero Sport III, RU, 2021)",
+      "brand": "Mitsubishi",
+      "model": "Pajero Sport",
+      "generation": "III",
+      "market": "RU",
+      "yearStart": 2021,
+      "yearEnd": 2021,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-sport-ru-2021",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Электрооборудование, шины и заправочные объёмы, стр. 10-7, 11-6 & 11-7..11-8 (PDF pp. 483, 514–516)",
+      "documentHash": "931c67f6993b8e819dbd0f5be6fbe8d13da9d3bd4f6eb4ed19fb8a15f8da4f14",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero Sport (III, 2021, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero-sport/ps2021.pdf"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-7-pro-max-ru-engine-oil-schedule",
+    "text": "Для двигателя 1.6 TGDI SQRF4J16 (Chery Tiggo 7 PRO MAX, РФ, 2023–2024, 1 598 см³) предписано моторное масло Castrol API SN 5W-30 или SP 5W-30 объёмом 4.3±0.2 л. Плановое ТО выполняется каждые 10 000 км или 12 мес (15 000 км / год допускается только при использовании Castrol SN/SP 5W-30), в тяжёлых условиях — каждые 5 000 км / 6 мес; первое ТО-0 на 5 000 км.",
+    "metadata": {
+      "heading": "Моторное масло Castrol 5W-30 и регламент ТО SQRF4J16 (Tiggo 7 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "engine": "1.6 TGDI SQRF4J16",
+      "engineCode": "SQRF4J16",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-7-pro-max-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "ТО-0, регламент ТО и технические данные, стр. 256–257 & 263 (PDF pp. 272–273, 279)",
+      "documentHash": "5f2e1554839249ec9451ceee0d3bf7386f7432548435cff3dbd89c822ae3ef33",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/crdfivqto5r6o3lgi6q0/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-7-pro-max-ru-7dct-awd",
+    "text": "Для роботизированной коробки передач 7DCT (730DHB/730DHC) автомобиля Chery Tiggo 7 PRO MAX 1.6 TGDI (РФ, 2023–2024, полный привод 4x4) предписана жидкость Sinopec DCTF-GS объёмом 4.25±0.2 л (замена каждые 60 000 км). Для узлов полного привода указаны: раздаточная коробка Castrol SAF PD 0.4 л и задний дифференциал SAF CARBON MOD 0.6 л.",
+    "metadata": {
+      "heading": "Робот 7DCT (730DHB/DHC) и масла 4x4 (Tiggo 7 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "engine": "1.6 TGDI SQRF4J16",
+      "engineCode": "SQRF4J16",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-7-pro-max-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО, технические данные и тип автомобиля, стр. 258, 263 & 269 (PDF pp. 274, 279, 285)",
+      "documentHash": "5f2e1554839249ec9451ceee0d3bf7386f7432548435cff3dbd89c822ae3ef33",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/crdfivqto5r6o3lgi6q0/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-7-pro-max-ru-coolant-brake-tires",
+    "text": "Для Chery Tiggo 7 PRO MAX 1.6 TGDI (РФ, SQRF4J16) объём органического антифриза LEC-II составляет 7.5 л, тормозная жидкость — DOT4 (замена каждые 2 года или 40 000 км), свечи зажигания 3707AAG, очистка дросселя рекомендуется каждые 15 000 км, адсорбер — каждые 60 000 км. Штатные шины — 225/65 R17, 225/60 R18, 225/55 R19 (220 кПа; запаска T125/80 R17 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз LEC-II, DOT4, свечи и шины (Tiggo 7 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 7 Pro Max",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2024,
+      "engine": "1.6 TGDI SQRF4J16",
+      "engineCode": "SQRF4J16",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-7-pro-max-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО, жидкости и колёса/шины, стр. 258–260, 263 & 274 (PDF pp. 274–276, 279, 290)",
+      "documentHash": "5f2e1554839249ec9451ceee0d3bf7386f7432548435cff3dbd89c822ae3ef33",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 7 PRO MAX (SQRF4J16, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/crdfivqto5r6o3lgi6q0/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-ru-engine-oil-specs",
+    "text": "Для двигателя 2.0 TGDI SQRF4J20 (Chery Tiggo 8 PRO MAX, РФ, 2022–2024, 1 998 см³, 187 кВт, 375 Н·м) предписано моторное масло класса ACEA C5 0W-20 заправочным объёмом 4.0±0.2 л (с одновременной заменой масляного фильтра); бензин ≥ 92 RON, бак 51/60 л, регламент ТО — каждые 10 000 км / 12 мес (в тяжёлых условиях — 5 000 км / 6 мес).",
+    "metadata": {
+      "heading": "Моторное масло C5 0W-20 и характеристики SQRF4J20 (Tiggo 8 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2024,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО и технические данные двигателя, стр. 300, 304–305 & 313 (PDF pp. 316, 320–321, 329)",
+      "documentHash": "de90331a6eba599ce55b6d009a33e02db5b013c4a8a8068b0f418dbf9d8c911c",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cak97maeibkpivcnav60/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-ru-7dct380-awd",
+    "text": "Для 7-ступенчатой роботизированной КПП 738DHA (Chery Tiggo 8 PRO MAX, РФ, SQRF4J20) применяется жидкость KunLun DCTF-7S объёмом 6.5±0.1 л с обязательной заменой каждые 60 000 км вместе с фильтром охладителя; для полноприводных исполнений указаны масло раздаточной коробки SAF PD 0.5 л и заднего дифференциала SAF CARBON MOD 0.6 л.",
+    "metadata": {
+      "heading": "Робот 738DHA KunLun DCTF-7S и полный привод (Tiggo 8 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2024,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО и технические данные, стр. 301 & 305 (PDF pp. 317, 321)",
+      "documentHash": "de90331a6eba599ce55b6d009a33e02db5b013c4a8a8068b0f418dbf9d8c911c",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cak97maeibkpivcnav60/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-ru-brake-maintenance-tires",
+    "text": "Для Chery Tiggo 8 PRO MAX (РФ, SQRF4J20 + 738DHA) предписана тормозная жидкость DOT4 (замена каждые 2 года или 40 000 км), свечи 3707AAG, очистка дросселя каждые 15 000 км, сход-развал каждые 20 000 км. Штатные шины — 215/60 R17, 235/55 R18, 235/50 R18, 235/50 R19 (230 кПа; докатка T125/80 R17 — 420 кПа).",
+    "metadata": {
+      "heading": "DOT4, свечи, сход-развал и шины (Tiggo 8 PRO MAX, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2024,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО, тормозная система и шины, стр. 300–302, 305 & 315–316 (PDF pp. 316–318, 321, 331–332)",
+      "documentHash": "de90331a6eba599ce55b6d009a33e02db5b013c4a8a8068b0f418dbf9d8c911c",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX (SQRF4J20, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cak97maeibkpivcnav60/original"
+    }
+  },
+  {
+    "id": "kb-omoda-c5-dct-ru-engine-oil-specs",
+    "text": "Для двигателя 1.5T SQRE4T15C (OMODA C5 в исполнениях 626DHA / 730DHE DCT, РФ, 2024–2026, 1 498 см³, 108 кВт, 210 Н·м) предписано моторное масло API SN 5W-40 либо API SN+/SP 5W-30 объёмом 4.7±0.2 л. Плановое ТО проводится каждые 10 000 км или 12 мес (в тяжёлых условиях замена масла и фильтра — каждые 5 000 км / 6 мес); бензин ≥ 95 RON, бак 51/57 л.",
+    "metadata": {
+      "heading": "Моторное масло SQRE4T15C и регламент ТО (OMODA C5 DCT, RU)",
+      "brand": "Omoda",
+      "model": "C5",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T SQRE4T15C",
+      "engineCode": "SQRE4T15C",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-omoda-c5-dct-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "ТО-0, регламент ТО и технические данные, стр. 274, 278, 280 & 286–287 (PDF pp. 290, 294, 296, 302–303)",
+      "documentHash": "d8064cf55a98c2311b5c951637428e1cfba9f0c38d3d3bd784757353fd6e55d1",
+      "documentName": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceUrl": "https://files.omoda.ru/manuals.pdf"
+    }
+  },
+  {
+    "id": "kb-omoda-c5-dct-ru-transmission-awd",
+    "text": "Для роботизированных КПП OMODA C5 (РФ, исполнения DCT 2WD/AWD) предписана жидкость Sinopec DCTF-GS объёмом 4.0±0.2 л для коробки 626DHA и 5.6±0.3 л для 730DHE с заменой каждые 60 000 км; для AWD: раздаточная коробка TITAN EG 3201 (0.335–0.38 л) и задний дифференциал Castrol SAF CARBON MOD (0.55±0.05 л) — замена каждые 50 000 км.",
+    "metadata": {
+      "heading": "Робот 626DHA/730DHE DCTF-GS и масла AWD (OMODA C5 DCT, RU)",
+      "brand": "Omoda",
+      "model": "C5",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T SQRE4T15C",
+      "engineCode": "SQRE4T15C",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-omoda-c5-dct-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО и технические данные трансмиссии, стр. 275, 280 & 285 (PDF pp. 291, 296, 301)",
+      "documentHash": "d8064cf55a98c2311b5c951637428e1cfba9f0c38d3d3bd784757353fd6e55d1",
+      "documentName": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceUrl": "https://files.omoda.ru/manuals.pdf"
+    }
+  },
+  {
+    "id": "kb-omoda-c5-dct-ru-coolant-brake-tires",
+    "text": "Для OMODA C5 (РФ, SQRE4T15C + 626DHA/730DHE DCT) объём органического антифриза OAT / LEC-II составляет 9 л (замена каждые 2 года / 40 000 км), тормозная жидкость DOT4 (каждые 2 года / 40 000 км), свечи зажигания 3707AAG (замена каждые 30 000 км). Штатные шины — 215/60 R17 и 215/55 R18 (220 кПа; докатка T125/80 D17/R17 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз OAT/LEC-II, свечи 30k и шины (OMODA C5 DCT, RU)",
+      "brand": "Omoda",
+      "model": "C5",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "1.5T SQRE4T15C",
+      "engineCode": "SQRE4T15C",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-omoda-c5-dct-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО, жидкости и колёса/шины, стр. 274–276, 280 & 288 (PDF pp. 290–292, 296, 304)",
+      "documentHash": "d8064cf55a98c2311b5c951637428e1cfba9f0c38d3d3bd784757353fd6e55d1",
+      "documentName": "Руководство по эксплуатации OMODA C5 (SQRE4T15C, 6DCT/7DCT, RU)",
+      "sourceUrl": "https://files.omoda.ru/manuals.pdf"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-sx11-a5-ru-engine-oil",
+    "text": "Для 4-цилиндрового двигателя 1.5T BHE15-AFZ (Geely Coolray SX11-A5, РФ, 2023–2025, 1 499 см³, 108 кВт, 270 Н·м) предписано моторное масло API SP SAE 0W-20 объёмом 4.3 л (сухой двигатель) или 4.0 л (сервисный объём). Рекомендован неэтилированный бензин не ниже 95 (допускается 92), бак 45 л.",
+    "metadata": {
+      "heading": "Моторное масло API SP 0W-20 и характеристики BHE15-AFZ (Coolray SX11-A5, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "SX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2025,
+      "engine": "1.5T BHE15-AFZ",
+      "engineCode": "BHE15-AFZ",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-sx11-a5-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические характеристики двигателя и рабочие жидкости, стр. 206–207 (PDF pp. 211–212)",
+      "documentHash": "eefb78b848b39e214f74a483be947cd01c28e3984b5f9c34ab8a8ef014c48711",
+      "documentName": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d8fd7tobeucc73ceqlf0/original"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-sx11-a5-ru-7dct-fwd",
+    "text": "Конфигурация Geely Coolray SX11-A5 с двигателем BHE15-AFZ (РФ, 2023–2025) агрегатируется 7-ступенчатой роботизированной КПП 7DCT и имеет передний привод (максимальная скорость 195 км/ч, буксировка прицепа не предусмотрена; снаряжённая масса 1400–1445 кг).",
+    "metadata": {
+      "heading": "Силовой агрегат BHE15-AFZ + 7DCT и передний привод (Coolray SX11-A5, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "SX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2025,
+      "engine": "1.5T BHE15-AFZ",
+      "engineCode": "BHE15-AFZ",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-sx11-a5-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические характеристики и весовые параметры, стр. 205 (PDF p. 210)",
+      "documentHash": "eefb78b848b39e214f74a483be947cd01c28e3984b5f9c34ab8a8ef014c48711",
+      "documentName": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d8fd7tobeucc73ceqlf0/original"
+    }
+  },
+  {
+    "id": "kb-geely-coolray-sx11-a5-ru-coolant-brake-tires",
+    "text": "Для Geely Coolray SX11-A5 (РФ, BHE15-AFZ + 7DCT) объём охлаждающей жидкости Geely на основе этиленгликоля составляет 6.2 л, тормозной жидкости DOT4 — 0.78 л, омывателя — 3.5 / 4.5 л. Штатные шины — 215/60 R17 и 215/55 R18 (230 кПа при частичной нагрузке, 250 кПа при полной; докатка T125/80 D16 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз 6.2 л, DOT4 и шины R17/R18 (Coolray SX11-A5, RU)",
+      "brand": "Geely",
+      "model": "Coolray",
+      "generation": "SX11",
+      "market": "RU",
+      "yearStart": 2023,
+      "yearEnd": 2025,
+      "engine": "1.5T BHE15-AFZ",
+      "engineCode": "BHE15-AFZ",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-coolray-sx11-a5-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Характеристики шин и рабочие жидкости, стр. 206–207 (PDF pp. 211–212)",
+      "documentHash": "eefb78b848b39e214f74a483be947cd01c28e3984b5f9c34ab8a8ef014c48711",
+      "documentName": "Руководство по эксплуатации Geely Coolray (SX11-A5 BHE15-AFZ, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d8fd7tobeucc73ceqlf0/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-a3-ru-engine-oil",
+    "text": "Для двигателя 2.0T JLH-4G20TDB (Geely Monjaro KX11-A3, РФ, 2024–2026, 1.969 л, 175 кВт, 350 Н·м) заправочный объём моторного масла составляет 6.5 л (полный) или 5.6 л (при сервисной замене). Выше −10 °C допускаются VCC RBS0-2AE 0W-20, API SP SAE 0W-20 или Shell Helix Ultra 5W-40 (SN PLUS A3/B4); ниже −10 °C — VCC RBS0-2AE 0W-20 или API SP 0W-20.",
+    "metadata": {
+      "heading": "Моторное масло VCC RBS0-2AE / SP 0W-20 (Monjaro KX11-A3, 2024–2026, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-a3-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Техническая информация и рекомендуемые жидкости, стр. 191–192 (PDF pp. 196–197)",
+      "documentHash": "31daaf07eb9102d40761af3a961e15b0f7c35c70c124152117e25d3510b55f25",
+      "documentName": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d77m1v8beucc73cefsqg/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-a3-ru-8at-drivetrain",
+    "text": "В редакции руководства Geely Monjaro KX11-A3 (РФ, 2024–2026, JLH-4G20TDB) указано, что рабочая жидкость 8-ступенчатой АКПП (8AT), масло раздаточной коробки, главной передачи/дифференциала и муфты распределения крутящего момента рассчитаны на весь срок службы узлов по заводскому регламенту (проверка при ТО по сервисной книжке).",
+    "metadata": {
+      "heading": "Регламент жидкостей 8AT и полного привода (Monjaro KX11-A3, 2024–2026, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-a3-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Рекомендуемые рабочие жидкости и заправочные объёмы, стр. 192 (PDF p. 197)",
+      "documentHash": "31daaf07eb9102d40761af3a961e15b0f7c35c70c124152117e25d3510b55f25",
+      "documentName": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d77m1v8beucc73cefsqg/original"
+    }
+  },
+  {
+    "id": "kb-geely-monjaro-kx11-a3-ru-coolant-brake-tires",
+    "text": "Для Geely Monjaro KX11-A3 (РФ, 2024–2026, JLH-4G20TDB + 8AT) объём охлаждающей жидкости на основе этиленгликоля составляет 7 л, тормозной жидкости DOT4 (вакуумный усилитель) — 0.825 л, омывателя — 5 л, бензин ≥ 95 RON (бак 62 л). Штатные шины — 235/50 R19 и 245/45 R20 (230 кПа; докатка T125/80 R18 — 420 кПа).",
+    "metadata": {
+      "heading": "Антифриз 7 л, DOT4 0.825 л и шины R19/R20 (Monjaro KX11-A3, 2024–2026, RU)",
+      "brand": "Geely",
+      "model": "Monjaro",
+      "generation": "KX11",
+      "market": "RU",
+      "yearStart": 2024,
+      "yearEnd": 2026,
+      "engine": "2.0T JLH-4G20TDB",
+      "engineCode": "JLH-4G20TDB",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-geely-monjaro-kx11-a3-ru-2024",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Характеристики шин и рекомендуемые рабочие жидкости, стр. 191–192 (PDF pp. 196–197)",
+      "documentHash": "31daaf07eb9102d40761af3a961e15b0f7c35c70c124152117e25d3510b55f25",
+      "documentName": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
+      "sourceUrl": "https://cdn.perxis.ru/originals/d77m1v8beucc73cefsqg/original"
+    }
   }
 ]
