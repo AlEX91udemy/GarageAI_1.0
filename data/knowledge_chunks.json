@@ -3130,5 +3130,1058 @@
       "documentName": "Руководство по эксплуатации Geely Monjaro (KX11-A3, 2024–2026, RU)",
       "sourceUrl": "https://cdn.perxis.ru/originals/d77m1v8beucc73cefsqg/original"
     }
+  },
+  {
+    "id": "kb-chery-tiggo-4-pro-ru-engine-oil",
+    "text": "Для двигателя 1.5L SQRE4G15C (Chery Tiggo 4 PRO T19FL, РФ, 2022–2025, 1 499 см³, 83 кВт, 138 Н·м, 4x2) предписано моторное масло Castrol API SN/SP SAE 5W-30, Total API SN+/SP SAE 5W-30, Shell Helix Ultra API SN+ 5W-30 / SN 5W-40 или ЛУКОЙЛ GENESIS ARMORTECH API SN SAE 5W-40 объёмом 4.7±0.2 л. Плановое ТО — каждые 10 000 км / 12 мес (тяжёлые условия — 5 000 км / 6 мес); бензин ≥ 92 RON, бак 51/55 л.",
+    "metadata": {
+      "heading": "Моторное масло SQRE4G15C и регламент ТО (Tiggo 4 PRO, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 4 Pro",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "1.5L SQRE4G15C",
+      "engineCode": "SQRE4G15C",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-4-pro-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Технические характеристики двигателя, масла и регламент ТО (T19FL MY OM22RU01), PDF pp. 259–277",
+      "documentHash": "525caa117c9e46f84efcd8b121678f6dfa7a4c9fa54cb11a1bc1438ee0f87ad3",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7hbl2to5rf56sq3u1g/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-4-pro-ru-cvt-transmission",
+    "text": "Для вариаторов Chery Tiggo 4 PRO CVT18 (018CHA) и CVT25 (025CHC) предписана жидкость Royal Dutch Shell CVTF WCF-1 объёмом 7.3±0.2 л с первой заменой на 40 000 км (далее без замены по регламенту). В руководстве также указаны спецификации для 019CHA (Idemitsu ATF-SP III 4.8±0.1 л), МКПП 517MHA (API GL-4 75W-90) и DCT 625DHA (Sinopec DCTF-GS).",
+    "metadata": {
+      "heading": "Вариатор CVT18/CVT25 Shell CVTF WCF-1 (Tiggo 4 PRO, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 4 Pro",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "1.5L SQRE4G15C",
+      "engineCode": "SQRE4G15C",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-4-pro-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Трансмиссии, жидкости и регламент замены масла CVT, PDF pp. 165–166, 260, 264, 272",
+      "documentHash": "525caa117c9e46f84efcd8b121678f6dfa7a4c9fa54cb11a1bc1438ee0f87ad3",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7hbl2to5rf56sq3u1g/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-4-pro-ru-coolant-plugs-tires",
+    "text": "Для Chery Tiggo 4 PRO (РФ, SQRE4G15C + CVT) предписан антифриз LEC-II объёмом 7.5±0.5 л (9.0±0.5 л для турбомодификаций, замена каждые 2 года / 40 000 км), тормозная жидкость DOT4 (каждые 2 года / 40 000 км) и свечи зажигания 3707AAG (замена каждые 30 000 км). Штатные шины — 215/65 R16, 215/60 R17, 215/55 R18 (давление 220 кПа, момент затяжки 130±10 Н·м).",
+    "metadata": {
+      "heading": "Антифриз LEC-II, DOT4, свечи 30k и шины (Tiggo 4 PRO, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 4 Pro",
+      "generation": "I Рестайлинг",
+      "market": "RU",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "1.5L SQRE4G15C",
+      "engineCode": "SQRE4G15C",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-4-pro-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Рекомендуемые жидкости, свечи и колёса/шины, PDF pp. 259–277",
+      "documentHash": "525caa117c9e46f84efcd8b121678f6dfa7a4c9fa54cb11a1bc1438ee0f87ad3",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 4 PRO (SQRE4G15C, CVT, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/cp7hbl2to5rf56sq3u1g/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-new-ru-engine-oil",
+    "text": "В актуальном руководстве Chery Tiggo 8 PRO MAX New (РФ, 2025–2026, 2.0 TGDI SQRF4J20, 1 998 см³, 145/180 кВт, 375 Н·м) предписано моторное масло Fuchs C5 0W-20 объёмом 4.0±0.1 л (для версии SQRF4J16 указано Castrol SN/SP 5W-30 4.3±0.2 л). Топливо — неэтилированный бензин ≥ 92 RON (бак 51/57 л).",
+    "metadata": {
+      "heading": "Моторное масло SQRF4J20 Fuchs C5 0W-20 (Tiggo 8 PRO MAX New, 2025–2026, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-new-ru-2025",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Масла и характеристики двигателя/топлива, PDF pp. 325, 331–334",
+      "documentHash": "9a168ceaf26186495448751a58d8406e9c14c918ad8cf84f3099a765df29396b",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/d6slujqto5r7ch3upa5g/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-new-ru-7dct380-4x4",
+    "text": "В актуальном руководстве Chery Tiggo 8 PRO MAX New (РФ, 2025–2026) для связки SQRF4J20 + 738DHA прямо подтверждён подключаемый полный привод (4x4): жидкость DCT — Kunlun DCTF-7S 6.5±0.2 л (замена с фильтром каждые 60 000 км), раздаточная коробка — Castrol SAF PD 0.4±0.015 л, задний дифференциал — SAF CARBON MOD 0.6±0.02 л.",
+    "metadata": {
+      "heading": "7DCT 738DHA и полный привод 4x4 (Tiggo 8 PRO MAX New, 2025–2026, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-new-ru-2025",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Подключаемый полный привод (4x4), 738DHA и жидкости трансмиссии, стр. 315 (PDF pp. 319–320, 325, 331)",
+      "documentHash": "9a168ceaf26186495448751a58d8406e9c14c918ad8cf84f3099a765df29396b",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/d6slujqto5r7ch3upa5g/original"
+    }
+  },
+  {
+    "id": "kb-chery-tiggo-8-pro-max-new-ru-coolant-tires",
+    "text": "Для Chery Tiggo 8 PRO MAX New (РФ, 2025–2026, SQRF4J20 + 738DHA) предписан антифриз LEC-II 7.5±0.5 л и тормозная жидкость DOT4 с заменой каждые 2 года / 40 000 км, а также свечи зажигания 3707AAG (каждые 30 000 км). Штатные шины — 215/60 R17, 235/55 R18 и 235/50 R19 (давление 230 кПа).",
+    "metadata": {
+      "heading": "Антифриз LEC-II, DOT4, свечи 30k и шины (Tiggo 8 PRO MAX New, 2025–2026, RU)",
+      "brand": "Chery",
+      "model": "Tiggo 8 Pro Max",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2025,
+      "yearEnd": 2026,
+      "engine": "2.0 TGDI SQRF4J20",
+      "engineCode": "SQRF4J20",
+      "transmission": "DCT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-chery-tiggo-8-pro-max-new-ru-2025",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Регламент ТО, жидкости и колёса/шины, PDF pp. 319–325, 337",
+      "documentHash": "9a168ceaf26186495448751a58d8406e9c14c918ad8cf84f3099a765df29396b",
+      "documentName": "Руководство по эксплуатации Chery Tiggo 8 PRO MAX New (2025–2026, RU)",
+      "sourceUrl": "https://1.cdn.perxis.ru/originals/d6slujqto5r7ch3upa5g/original"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-2020-ru-engine-oil",
+    "text": "Для Mitsubishi Pajero (РФ, 2020) с бензиновым двигателем 3.0L V6 6G72 (2 972 см³, 128 кВт, 255 Н·м) предписано моторное масло API SM или выше / ILSAC / ACEA A3/B3, A3/B4 или A5/B5 (объём 4.3 л картер + 0.3 л фильтр; бензин EN 228 ≥ 90 RON, бак 88 л); для дизеля 3.2L 4M41 (3 200 см³, 138 кВт, 441 Н·м) — 7.5 л картер + 1.0 л фильтр + 1.3 л маслоохладитель.",
+    "metadata": {
+      "heading": "Моторное масло 6G72 / 4M41 и топливо (Mitsubishi Pajero 2020, RU)",
+      "brand": "Mitsubishi",
+      "model": "Pajero",
+      "generation": "IV",
+      "market": "RU",
+      "yearStart": 2018,
+      "yearEnd": 2021,
+      "engine": "3.0L 6G72",
+      "engineCode": "6G72",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-ru-2020",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Выбор топлива, масла и заправочные объёмы, стр. 2, 8-8, 9-8, 9-11 (PDF pp. 10–11, 458, 514, 517)",
+      "documentHash": "ed0b00c26a7bc1f70de43eb6394229bdd7cab55bc5590ca571f8ae255aff4180",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero/pajero2020.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-2020-ru-at-4wd",
+    "text": "В АКПП Mitsubishi Pajero (РФ, 2020) для 3.0L 6G72 используется только MITSUBISHI MOTORS GENUINE ATF SPIII (9.7 л), для дизеля 3.2L 4M41 — GENUINE ATF-PA (10.9 л / 10.6 л). Раздаточная коробка — 2.8 л (GENUINE MTF API GL-3 SAE 75W-85 или Multi Gear Oil API GL-4 SAE 75W-85), передний и задний дифференциалы — 1.15 л и 1.6 л Super Hypoid Gear Oil API GL-5 SAE 80.",
+    "metadata": {
+      "heading": "АКПП ATF SPIII / ATF-PA и трансмиссия 4WD (Mitsubishi Pajero 2020, RU)",
+      "brand": "Mitsubishi",
+      "model": "Pajero",
+      "generation": "IV",
+      "market": "RU",
+      "yearStart": 2018,
+      "yearEnd": 2021,
+      "engine": "3.0L 6G72",
+      "engineCode": "6G72",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-ru-2020",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные объёмы АКПП, раздаточной коробки и дифференциалов, стр. 9-11..9-12 (PDF pp. 517–518)",
+      "documentHash": "ed0b00c26a7bc1f70de43eb6394229bdd7cab55bc5590ca571f8ae255aff4180",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero/pajero2020.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-pajero-2020-ru-coolant-plugs-tires",
+    "text": "Для Mitsubishi Pajero (РФ, 2020) предписана охлаждающая жидкость MITSUBISHI MOTORS GENUINE SUPER LONG LIFE COOLANT объёмом 9.0 л (без заднего кондиционера) или 10.5 л (с задним кондиционером), тормозная жидкость DOT3 или DOT4, жидкость ГУР GENUINE PSF и свечи NGK DIFR6C11 (6G72). Шины — 265/65 R17 112H и 265/60 R18 110H (вылет 46 мм).",
+    "metadata": {
+      "heading": "Антифриз SLLC, DOT3/DOT4, свечи и шины (Mitsubishi Pajero 2020, RU)",
+      "brand": "Mitsubishi",
+      "model": "Pajero",
+      "generation": "IV",
+      "market": "RU",
+      "yearStart": 2018,
+      "yearEnd": 2021,
+      "engine": "3.0L 6G72",
+      "engineCode": "6G72",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-pajero-ru-2020",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Электрооборудование, шины и эксплуатационные жидкости, стр. 9-9..9-12 (PDF pp. 515–518)",
+      "documentHash": "ed0b00c26a7bc1f70de43eb6394229bdd7cab55bc5590ca571f8ae255aff4180",
+      "documentName": "Руководство по эксплуатации Mitsubishi Pajero (2020, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/pajero/pajero2020.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-asx-2022-ru-engine-oil",
+    "text": "Для Mitsubishi ASX (РФ, 2022) с двигателем 1.6L 4A92 (1 590 см³, 86 кВт) объём моторного масла составляет 4.0 л картер + 0.2 л фильтр (бензин EN 228 ≥ 95 RON), для 2.0L 4B11/4J11 (1 998 см³, 110 кВт) — 4.0 л картер + 0.3 л фильтр + 0.1 л маслоохладитель (допускается бензин ≥ 90/95 RON по спецификации рынка).",
+    "metadata": {
+      "heading": "Моторное масло 4A92 / 4B11 и топливо (Mitsubishi ASX 2022, RU)",
+      "brand": "Mitsubishi",
+      "model": "ASX",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2020,
+      "yearEnd": 2023,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-asx-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Топливо, характеристики двигателя и заправочные объёмы, PDF pp. 10, 305, 338–341",
+      "documentHash": "72241264e43a722bde96a7700d4ef3fa2ea55bdc65d443327dbda31b9149a6f6",
+      "documentName": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/asx/asx2022.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-asx-2022-ru-cvt-diff",
+    "text": "Для вариатора Mitsubishi ASX (РФ, 2022, 4B11/4J11) предписана оригинальная жидкость CVTF-J4 / CVTF-J4+ объёмом 6.9 л, для заднего дифференциала полноприводных версий — 0.4 л масла MITSUBISHI MOTORS GENUINE Super Hypoid Gear Oil API GL-5 SAE 80.",
+    "metadata": {
+      "heading": "Вариатор CVTF-J4 / J4+ и задний дифференциал (Mitsubishi ASX 2022, RU)",
+      "brand": "Mitsubishi",
+      "model": "ASX",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2020,
+      "yearEnd": 2023,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-asx-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные объёмы CVT и заднего дифференциала, стр. 11-12 (PDF pp. 340–342)",
+      "documentHash": "72241264e43a722bde96a7700d4ef3fa2ea55bdc65d443327dbda31b9149a6f6",
+      "documentName": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/asx/asx2022.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-asx-2022-ru-coolant-plugs-tires",
+    "text": "Для Mitsubishi ASX (РФ, 2022) объём охлаждающей жидкости Super Long Life Coolant составляет 6.0 л (4A92) и 7.5 л (4B11/4J11), тормозная жидкость DOT3/DOT4; свечи зажигания — NGK LZFR5BI-11 (4A92) или FR5EI / FR6EI / K20PSR-B8 (2.0L). Штатные шины — 215/65 R16, 215/70 R16 и 225/55 R18.",
+    "metadata": {
+      "heading": "Антифриз, DOT3/DOT4, свечи и шины (Mitsubishi ASX 2022, RU)",
+      "brand": "Mitsubishi",
+      "model": "ASX",
+      "generation": "I",
+      "market": "RU",
+      "yearStart": 2020,
+      "yearEnd": 2023,
+      "engine": "2.0L 4B11",
+      "engineCode": "4B11",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-asx-ru-2022",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Электрооборудование, шины и заправочные объёмы, PDF pp. 338–341",
+      "documentHash": "72241264e43a722bde96a7700d4ef3fa2ea55bdc65d443327dbda31b9149a6f6",
+      "documentName": "Руководство по эксплуатации Mitsubishi ASX (2022, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/asx/asx2022.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-l200-2023-ru-engine-oil-fuel",
+    "text": "Для дизельных двигателей Mitsubishi L200 (РФ, 2023) 2.4d 4N15 (2 442 см³, 113/133 кВт, 380/430 Н·м) и 2.2d 4N14 (2 268 см³, 110 кВт, 400 Н·м) предписано моторное масло ACEA C1–C4 или JASO DL-1 объёмом 8.0+0.3+0.1 л (4N15) / 6.2+0.3+0.1 л (4N14); дизельное топливо EN 590 с цетановым числом ≥ 51 (до B7), бак 75 л.",
+    "metadata": {
+      "heading": "Моторное масло 4N15/4N14 ACEA C1-C4 / DL-1 и дизель EN 590 (L200 2023, RU)",
+      "brand": "Mitsubishi",
+      "model": "L200",
+      "generation": "V",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2024,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-l200-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Выбор топлива, масла и характеристики двигателя, стр. 2-2..2-3, 10-6, 11-11, 11-13 (PDF pp. 20–21, 396, 437, 439)",
+      "documentHash": "e73499603f423876f62e5a0bc73a777b4b9bcca4b2aff5e1ce91cfdb5704d0b0",
+      "documentName": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/l200/l2002023.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-l200-2023-ru-transmission-4wd",
+    "text": "В трансмиссии Mitsubishi L200 (РФ, 2023): АКПП — MITSUBISHI MOTORS GENUINE ATF-PA 10.4 л; МКПП — 2.2 л NEW MULTI GEAR OIL ECO API GL-4 SAE 75W-80; раздаточная коробка — 1.34 л (Super Select 4WD II) / 1.15 л (Easy Select 4WD) GL-4 75W-80; дифференциалы — 1.2 л (передний) и 2.3 л (задний) Super Hypoid Gear Oil ECOLOGY API GL-5 SAE 80.",
+    "metadata": {
+      "heading": "АКПП ATF-PA, МКПП GL-4 и раздатка Super Select 4WD II (L200 2023, RU)",
+      "brand": "Mitsubishi",
+      "model": "L200",
+      "generation": "V",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2024,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-l200-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные объёмы трансмиссии, стр. 11-14 (PDF p. 440)",
+      "documentHash": "e73499603f423876f62e5a0bc73a777b4b9bcca4b2aff5e1ce91cfdb5704d0b0",
+      "documentName": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/l200/l2002023.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-l200-2023-ru-coolant-tires-adblue",
+    "text": "Для Mitsubishi L200 (РФ, 2023) объём охлаждающей жидкости GENUINE SUPER LONG LIFE COOLANT PREMIUM составляет 7.7 л (включая 0.65 л в расширительном бачке), тормозной жидкости и сцепления — DOT3/DOT4, жидкости ГУР — GENUINE PSF, реагента AdBlue — примерно 21 л. Штатные шины — 205 R16C, 245/70 R16 и 265/60 R18 (вылет 38 мм).",
+    "metadata": {
+      "heading": "Антифриз 7.7 л, AdBlue ~21 л и шины R16/R18 (L200 2023, RU)",
+      "brand": "Mitsubishi",
+      "model": "L200",
+      "generation": "V",
+      "market": "RU",
+      "yearStart": 2019,
+      "yearEnd": 2024,
+      "engine": "2.4d 4N15",
+      "engineCode": "4N15",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-l200-ru-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Шины, диски и заправочные объёмы, стр. 11-11, 11-13..11-15 (PDF pp. 437, 439–441)",
+      "documentHash": "e73499603f423876f62e5a0bc73a777b4b9bcca4b2aff5e1ce91cfdb5704d0b0",
+      "documentName": "Руководство по эксплуатации Mitsubishi L200 (2023, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/l200/l2002023.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-lancer-2015-ru-engine-oil",
+    "text": "Для Mitsubishi Lancer (РФ, 2015) с двигателями 1.6L 4A92 (1 590 см³, 86 кВт, 154 Н·м) и 1.8L 4B10 (1 798 см³, 103 кВт, 177 Н·м) предписано моторное масло 0W-20, 0W-30, 5W-30 или 5W-40 классов API SM или выше / ILSAC / ACEA A1/B1, A3/B3, A3/B4 или A5/B5: 4.0+0.2 л для 1.6L и 4.0+0.3 л для 1.8L; бензин EN228 ≥ 95 RON (допускается 90 RON в крайнем случае).",
+    "metadata": {
+      "heading": "Моторное масло 4A92/4B10 и топливо ≥95 RON (Mitsubishi Lancer 2015, RU)",
+      "brand": "Mitsubishi",
+      "model": "Lancer",
+      "generation": "X",
+      "market": "RU",
+      "yearStart": 2012,
+      "yearEnd": 2016,
+      "engine": "1.8L 4B10",
+      "engineCode": "4B10",
+      "transmission": "CVT",
+      "category": "fluids",
+      "source": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-lancer-ru-2015",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Выбор топлива, масла, двигатель и объёмы, стр. 2, 8-8, 9-10, 9-16 (PDF pp. 12, 482, 546, 552)",
+      "documentHash": "767678e182d8a35ff3c75d02aabdf8d130c74c0c0e87e85542d70334ec712fd6",
+      "documentName": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/lancer/lancer2015.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-lancer-2015-ru-transmissions",
+    "text": "В трансмиссиях Mitsubishi Lancer (РФ, 2015) предписано: для вариатора CVT моделей 1.8L — 7.1 л MITSUBISHI MOTORS GENUINE CVTF-J4; для АКПП моделей 1.6L — 7.7 л GENUINE ATF SP III; для МКПП — 2.0 л (1.6L) и 2.5 л (1.8L) GENUINE NEW MULTI GEAR OIL API GL-3 SAE 75W-80.",
+    "metadata": {
+      "heading": "Вариатор CVTF-J4 7.1 л, АКПП SP III и МКПП (Lancer 2015, RU)",
+      "brand": "Mitsubishi",
+      "model": "Lancer",
+      "generation": "X",
+      "market": "RU",
+      "yearStart": 2012,
+      "yearEnd": 2016,
+      "engine": "1.8L 4B10",
+      "engineCode": "4B10",
+      "transmission": "CVT",
+      "category": "transmission",
+      "source": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-lancer-ru-2015",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Заправочные объёмы CVT, АКПП и МКПП, стр. 9-16..9-17 (PDF pp. 552–553)",
+      "documentHash": "767678e182d8a35ff3c75d02aabdf8d130c74c0c0e87e85542d70334ec712fd6",
+      "documentName": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/lancer/lancer2015.pdf"
+    }
+  },
+  {
+    "id": "kb-mitsubishi-lancer-2015-ru-coolant-brake-tires",
+    "text": "Для Mitsubishi Lancer (РФ, 2015) объём охлаждающей жидкости GENUINE SUPER LONG LIFE COOLANT PREMIUM составляет 6.0 л (1.6L) и 7.0 л (1.8L, включая 0.65 л в бачке), тормозная жидкость и привод сцепления — DOT3 или DOT4, ГУР — GENUINE PSF. Штатные шины — 205/60R16 92H и 215/45R18 89W (вылет 46 мм).",
+    "metadata": {
+      "heading": "Антифриз SLLC 6.0/7.0 л, DOT3/4 и шины R16/R18 (Lancer 2015, RU)",
+      "brand": "Mitsubishi",
+      "model": "Lancer",
+      "generation": "X",
+      "market": "RU",
+      "yearStart": 2012,
+      "yearEnd": 2016,
+      "engine": "1.8L 4B10",
+      "engineCode": "4B10",
+      "transmission": "CVT",
+      "category": "maintenance",
+      "source": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mitsubishi-lancer-ru-2015",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Шины, диски и заправочные объёмы, стр. 9-13, 9-16 (PDF pp. 549, 552)",
+      "documentHash": "767678e182d8a35ff3c75d02aabdf8d130c74c0c0e87e85542d70334ec712fd6",
+      "documentName": "Руководство по эксплуатации Mitsubishi Lancer (2015, RU)",
+      "sourceUrl": "https://www.mitsubishi-motors.ru/files/manuals/lancer/lancer2015.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-elantra-2023-us-engine-oil",
+    "text": "Для Hyundai Elantra 2023 (CN7, US) с двигателями Smartstream G 2.0 Atkinson (1 999 см³) и Smartstream G1.6 T-GDi (1 598 см³) предписано полностью синтетическое моторное масло SAE 0W-20 API SN PLUS/SP или ILSAC GF-6 объёмом 4.54 US qt (2.0L) и 5.07 US qt (1.6T). Интервал ТО — каждые 8 000 миль (13 000 км) / 12 мес (тяжёлые условия — 5 000 миль / 6 мес); бензин ≥ 87 AKI (91 RON).",
+    "metadata": {
+      "heading": "Моторное масло 0W-20 и регламент ТО (Hyundai Elantra 2023, US)",
+      "brand": "Hyundai",
+      "model": "Elantra",
+      "generation": "CN7",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.0L Smartstream G 2.0 Atkinson",
+      "engineCode": "Smartstream G 2.0",
+      "transmission": "IVT",
+      "category": "fluids",
+      "source": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-elantra-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Engine Specification, Recommended Lubricants & Normal Maintenance Schedule, pp. 2-9, 2-13..2-14, 9-9 (PDF pp. 9, 21, 25–26, 505)",
+      "documentHash": "5f0baef6df2e97cdcf3006198e3223443a8869299671250fabbd76ccff5f944f",
+      "documentName": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/elantra/2023-Elantra-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-elantra-2023-us-transmissions",
+    "text": "В трансмиссиях Hyundai Elantra 2023 (CN7, US): вариатор IVT — 6.87 US qt Hyundai genuine SP-CVT1 (в нормальных условиях не требует проверки и замены); 7DCT — 1.7–1.8 US qt SAE 70W API GL-4 (HK D DCTF TGO-10 PLUS / SPIRAX S6 GHDE 70W); МКПП — 1.6–1.7 US qt SAE 70W GL-4 (замена 40 000 миль / 4 года).",
+    "metadata": {
+      "heading": "Вариатор IVT SP-CVT1, 7DCT и МКПП (Hyundai Elantra 2023, US)",
+      "brand": "Hyundai",
+      "model": "Elantra",
+      "generation": "CN7",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.0L Smartstream G 2.0 Atkinson",
+      "engineCode": "Smartstream G 2.0",
+      "transmission": "IVT",
+      "category": "transmission",
+      "source": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-elantra-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants & Normal Maintenance Schedule, pp. 2-13, 9-10 (PDF pp. 25, 506)",
+      "documentHash": "5f0baef6df2e97cdcf3006198e3223443a8869299671250fabbd76ccff5f944f",
+      "documentName": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/elantra/2023-Elantra-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-elantra-2023-us-coolant-plugs-tires",
+    "text": "Для Hyundai Elantra 2023 (CN7, US): фосфатный этиленгликолевый антифриз 7.82 US qt (2.0L) / 7.19 US qt (1.6T), первая замена на 120 000 миль / 10 лет, далее каждые 24 000 миль / 24 мес; тормозная жидкость SAE J1704 DOT-4 LV / ISO 4925 Class-6 (0.74–0.85 US qt, замена каждые 48 000 миль / 48 мес); свечи — 96 000 миль (2.0) / 48 000 миль (1.6T); шины — 195/65 R15, 205/55 R16, 225/45 R17, 235/40 R18.",
+    "metadata": {
+      "heading": "Антифриз, DOT-4 LV, свечи и шины (Hyundai Elantra 2023, US)",
+      "brand": "Hyundai",
+      "model": "Elantra",
+      "generation": "CN7",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.0L Smartstream G 2.0 Atkinson",
+      "engineCode": "Smartstream G 2.0",
+      "transmission": "IVT",
+      "category": "maintenance",
+      "source": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-elantra-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Tires & Wheels, Lubricants and Normal Maintenance Schedule, pp. 2-11, 2-13, 9-9..9-11 (PDF pp. 23, 25, 505–507)",
+      "documentHash": "5f0baef6df2e97cdcf3006198e3223443a8869299671250fabbd76ccff5f944f",
+      "documentName": "Elantra Owner's Manual (CN7, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/elantra/2023-Elantra-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-santa-fe-2023-us-engine-oil",
+    "text": "Для Hyundai Santa Fe 2023 (TM, US) с атмосферным мотором Smartstream G2.5 GDI (2 497 см³) предписано моторное масло SAE 0W-20 API SN PLUS/SP или ILSAC GF-6 объёмом 6.13 US qt, для турбоверсии G2.5 T-GDI — SAE 0W-30 (при тяжёлой эксплуатации замена каждые 5 000 миль / 8 000 км / 6 мес). Топливо — неэтилированный бензин ≥ 87 AKI (91 RON), бак 17.7 US gal.",
+    "metadata": {
+      "heading": "Моторное масло 0W-20/0W-30 и топливо (Hyundai Santa Fe 2023, US)",
+      "brand": "Hyundai",
+      "model": "Santa Fe",
+      "generation": "TM",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G2.5 GDI",
+      "engineCode": "Smartstream G2.5",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-santa-fe-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Fuel Requirements, Engine & Lubricants, pp. 1-5, 2-8, 2-12..2-13, 9-12 (PDF pp. 10, 21, 25–26, 558)",
+      "documentHash": "9599b59e473b7d4bc8eeb696978d028b35669d537ea736028b1c77e0e9b9761c",
+      "documentName": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/santa-fe/2023-Santa-Fe-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-santa-fe-2023-us-transmissions-awd",
+    "text": "В трансмиссиях Hyundai Santa Fe 2023 (TM, US): 8AT (G2.5 GDI) — 6.87 US qt HYUNDAI genuine ATF SP-IV (тяжёлые условия — замена каждые 60 000 миль / 96 000 км); 8DCT (G2.5 T-GDI) — GS WDCTF HD G (3.4–3.6 US qt) и HD H (2.58–2.64 US qt, замена на 91 000 км в тяжёлых условиях). Для 4WD/AWD — задний редуктор 0.56–0.67 US qt GL-5 75W/85 и раздатка 0.51–0.55 (DCT) / 0.66–0.72 US qt (AT).",
+    "metadata": {
+      "heading": "АКПП SP-IV, 8DCT WDCTF и масла 4WD (Hyundai Santa Fe 2023, US)",
+      "brand": "Hyundai",
+      "model": "Santa Fe",
+      "generation": "TM",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G2.5 GDI",
+      "engineCode": "Smartstream G2.5",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-santa-fe-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants & Severe Maintenance Schedule, pp. 2-12..2-13, 9-11..9-13 (PDF pp. 25–26, 557–559)",
+      "documentHash": "9599b59e473b7d4bc8eeb696978d028b35669d537ea736028b1c77e0e9b9761c",
+      "documentName": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/santa-fe/2023-Santa-Fe-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-santa-fe-2023-us-coolant-brake-tires",
+    "text": "Для Hyundai Santa Fe 2023 (TM, US): фосфатный этиленгликолевый антифриз 7.5 US qt (G2.5 GDI) и 8.17 US qt (G2.5 T-GDI), тормозная жидкость SAE J1704 DOT-4 LV / FMVSS 116 DOT-4 / ISO 4925 Class-6. Штатные шины — 235/60 R18, 235/55 R19, 255/45 R20 (240 кПа / 35 psi, момент 107–127 Н·м).",
+    "metadata": {
+      "heading": "Антифриз, DOT-4 LV и шины R18–R20 (Hyundai Santa Fe 2023, US)",
+      "brand": "Hyundai",
+      "model": "Santa Fe",
+      "generation": "TM",
+      "market": "US",
+      "yearStart": 2021,
+      "yearEnd": 2023,
+      "engine": "2.5L Smartstream G2.5 GDI",
+      "engineCode": "Smartstream G2.5",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-santa-fe-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Tires & Wheels and Recommended Lubricants, pp. 2-10, 2-13 (PDF pp. 23, 26)",
+      "documentHash": "9599b59e473b7d4bc8eeb696978d028b35669d537ea736028b1c77e0e9b9761c",
+      "documentName": "Santa Fe Owner's Manual (TM, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/santa-fe/2023-Santa-Fe-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-palisade-2023-us-engine-oil",
+    "text": "Для Hyundai Palisade 2023 (LX2, US, 3.8 GDI V6, 3 778 см³) предписано моторное масло SAE 5W-30 класса ACEA A5 или выше, а также бензин ≥ 87 AKI (91 RON). Плановая замена масла и фильтра проводится каждые 8 000 миль / 12 мес в обычных условиях и каждые 5 000 миль / 6 мес в тяжёлых условиях.",
+    "metadata": {
+      "heading": "Моторное масло ACEA A5 5W-30 и регламент ТО (Hyundai Palisade 2023, US)",
+      "brand": "Hyundai",
+      "model": "Palisade",
+      "generation": "LX2",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "3.8 GDI V6",
+      "engineCode": "3.8 GDI",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-palisade-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Fuel Requirements, Engine Spec & Recommended Lubricants, PDF pp. 10, 21, 25–26",
+      "documentHash": "7fba85b8ad20d2b9ed6d5842eb76357c931e9e3899f7a2049f3ebbbfa04b10f1",
+      "documentName": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/palisade/2023-Palisade-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-palisade-2023-us-at-awd",
+    "text": "Для 8-ступенчатой АКПП Hyundai Palisade 2023 (LX2, US, 3.8 GDI) предписана жидкость HYUNDAI genuine ATF SP-IV (замена каждые 60 000 миль / 100 000 км в тяжёлых условиях), а для заднего дифференциала и раздаточной коробки AWD — гипоидное масло API GL-5 SAE 75W/85 (тяжёлые условия — замена каждые 72 000 миль / 120 000 км).",
+    "metadata": {
+      "heading": "АКПП ATF SP-IV и узлы AWD GL-5 75W/85 (Hyundai Palisade 2023, US)",
+      "brand": "Hyundai",
+      "model": "Palisade",
+      "generation": "LX2",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "3.8 GDI V6",
+      "engineCode": "3.8 GDI",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-palisade-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Recommended Lubricants & Severe Maintenance Schedule, PDF pp. 25, 595–598",
+      "documentHash": "7fba85b8ad20d2b9ed6d5842eb76357c931e9e3899f7a2049f3ebbbfa04b10f1",
+      "documentName": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/palisade/2023-Palisade-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-hyundai-palisade-2023-us-maintenance-tires",
+    "text": "Для Hyundai Palisade 2023 (LX2, US): замена свечей зажигания каждые 96 000 миль, первая замена охлаждающей жидкости — на 120 000 миль / 10 лет (далее каждые 24 000 миль / 2 года), замена тормозной жидкости DOT-4 LV — каждые 48 000 миль / 48 мес. Штатные шины — 245/60 R18 и 245/50 R20 (давление 35 psi).",
+    "metadata": {
+      "heading": "Регламент свечей, антифриза, DOT-4 LV и шин (Palisade 2023, US)",
+      "brand": "Hyundai",
+      "model": "Palisade",
+      "generation": "LX2",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "3.8 GDI V6",
+      "engineCode": "3.8 GDI",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-hyundai-palisade-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Tires & Wheels and Normal Maintenance Schedule, PDF pp. 23, 595–598",
+      "documentHash": "7fba85b8ad20d2b9ed6d5842eb76357c931e9e3899f7a2049f3ebbbfa04b10f1",
+      "documentName": "Palisade Owner's Manual (LX2, 2023, US)",
+      "sourceUrl": "https://owners.hyundaiusa.com/content/dam/hyundai/us/myhyundai/manuals/glovebox-manual/2023/palisade/2023-Palisade-Owners-Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx30-2023-us-engine-oil",
+    "text": "Для Mazda CX-30 2023 (DM, US) предписано моторное масло SAE 0W-20 объёмом 4.5 л (с фильтром; 4.3 л без замены фильтра) для SKYACTIV-G 2.5 и SAE 5W-30 объёмом 4.8 л (4.6 л без фильтра) для турбоверсии SKYACTIV-G 2.5T (для 2.0 — 4.2 / 4.0 л). Топливо — неэтилированный бензин ≥ 87 AKI (91 RON), бак 51 л (FWD) / 48 л (AWD).",
+    "metadata": {
+      "heading": "Моторное масло SKYACTIV-G 2.5 / 2.5T и топливо (Mazda CX-30 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-30",
+      "generation": "DM",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "SKYACTIV-G 2.5",
+      "engineCode": "SKYACTIV-G 2.5",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx30-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Fuel Requirements & Specifications, PDF pp. 119, 449, 579–580",
+      "documentHash": "544630b230186e4612c9ecbea70e4147337d79c7925abef978e8d192806fcfc3",
+      "documentName": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-30/2023-cx-30-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx30-2023-us-transmissions-awd",
+    "text": "В автоматической коробке передач Mazda CX-30 2023 (DM, US) применяется жидкость ATF FZ / ATF A7 объёмом 7.6 л (SKYACTIV-G 2.0 / 2.5) или 8.0 л (SKYACTIV-G 2.5T); для полноприводных версий в раздаточную коробку и задний дифференциал заливается Mazda Long Life Hypoid Gear Oil SG1 объёмом по 0.35 л в каждый узел.",
+    "metadata": {
+      "heading": "АКПП ATF FZ / A7 и масла AWD SG1 (Mazda CX-30 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-30",
+      "generation": "DM",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "SKYACTIV-G 2.5",
+      "engineCode": "SKYACTIV-G 2.5",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx30-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Capacities (Automatic Transmission, Transfer & Differential), PDF pp. 580–581",
+      "documentHash": "544630b230186e4612c9ecbea70e4147337d79c7925abef978e8d192806fcfc3",
+      "documentName": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-30/2023-cx-30-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx30-2023-us-coolant-plugs-tires",
+    "text": "Для Mazda CX-30 2023 (DM, US): антифриз FL-22 объёмом 6.3 л (2.5) или 8.2 л + 1.6 л (2.5T), тормозная жидкость DOT-3; свечи зажигания PE5R/PE5S-18-110 (2.0 / 2.5 без отключения цилиндров), P5SP-18-110 (2.5 с отключением, 75 000 миль) или PY8V-18-110 (2.5T, 40 000 миль). Шины — 215/65 R16 и 215/55 R18 (250–260 кПа).",
+    "metadata": {
+      "heading": "Антифриз FL-22, DOT-3, свечи и шины (Mazda CX-30 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-30",
+      "generation": "DM",
+      "market": "US",
+      "yearStart": 2020,
+      "yearEnd": 2025,
+      "engine": "SKYACTIV-G 2.5",
+      "engineCode": "SKYACTIV-G 2.5",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx30-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Maintenance Schedule, Spark Plugs & Tire Specifications, PDF pp. 437, 579–583",
+      "documentHash": "544630b230186e4612c9ecbea70e4147337d79c7925abef978e8d192806fcfc3",
+      "documentName": "CX-30 Owner's Manual (DM, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-30/2023-cx-30-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx9-2023-us-engine-oil",
+    "text": "Для Mazda CX-9 2023 (TC, US) с турбодвигателем SKYACTIV-G 2.5T (2 488.5 см³) предписано моторное масло SAE 5W-30 объёмом 4.8 л с фильтром (4.6 л без замены фильтра), а также неэтилированный бензин ≥ 87 AKI (91 RON), бак 72 л (FWD) / 74 л (AWD).",
+    "metadata": {
+      "heading": "Моторное масло SAE 5W-30 SKYACTIV-G 2.5T (Mazda CX-9 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-9",
+      "generation": "TC",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2023,
+      "engine": "SKYACTIV-G 2.5T",
+      "engineCode": "SKYACTIV-G 2.5T",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx9-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Engine Oil, Fuel & Capacities, PDF pp. 128, 559, 721–722",
+      "documentHash": "184c4332927a98ef86ff24dff6926085f0fb5bee134953e66e5aae91f53dc216",
+      "documentName": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-9/2023-cx-9-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx9-2023-us-at-awd",
+    "text": "В автоматической коробке передач Mazda CX-9 2023 (TC, US, SKYACTIV-G 2.5T) используется жидкость ATF FZ объёмом 8.0 л; для версий AWD в раздаточную коробку предписано Mazda Long Life Hypoid Gear Oil SG1 (0.45 л), в задний дифференциал — SG1 (0.35 л).",
+    "metadata": {
+      "heading": "АКПП ATF FZ и масла AWD SG1 (Mazda CX-9 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-9",
+      "generation": "TC",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2023,
+      "engine": "SKYACTIV-G 2.5T",
+      "engineCode": "SKYACTIV-G 2.5T",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx9-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Capacities (ATF FZ, Transfer & Rear Differential), PDF pp. 722–723",
+      "documentHash": "184c4332927a98ef86ff24dff6926085f0fb5bee134953e66e5aae91f53dc216",
+      "documentName": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-9/2023-cx-9-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-mazda-cx9-2023-us-coolant-plugs-tires",
+    "text": "Для Mazda CX-9 2023 (TC, US, SKYACTIV-G 2.5T): охлаждающая жидкость FL-22 объёмом 9.9 л, тормозная жидкость DOT-3 и свечи зажигания PY8V-18-110. Штатные шины — P255/60 R18 и P255/50 R20 (давление 230 кПа).",
+    "metadata": {
+      "heading": "Антифриз FL-22 9.9 л, DOT-3, свечи PY8V-18-110 и шины (Mazda CX-9 2023, US)",
+      "brand": "Mazda",
+      "model": "CX-9",
+      "generation": "TC",
+      "market": "US",
+      "yearStart": 2016,
+      "yearEnd": 2023,
+      "engine": "SKYACTIV-G 2.5T",
+      "engineCode": "SKYACTIV-G 2.5T",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-mazda-cx9-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Specifications (Coolant, Brake Fluid, Spark Plugs & Tires), PDF pp. 721–724",
+      "documentHash": "184c4332927a98ef86ff24dff6926085f0fb5bee134953e66e5aae91f53dc216",
+      "documentName": "CX-9 Owner's Manual (TC, 2023, US)",
+      "sourceUrl": "https://www.mazdausa.com/siteassets/pdf/owners-optimized/2023/cx-9/2023-cx-9-owners-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-pathfinder-2023-us-engine-oil",
+    "text": "Для Nissan Pathfinder 2023 (R53, US, 3.5L V6 VQ35DD, 3 498 см³) предписано моторное масло SAE 0W-20 API SP / ILSAC GF-6 объёмом 4.8 л с фильтром (4.5 л без фильтра). Интервал замены масла и фильтра — каждые 10 000 миль / 12 мес (тяжёлые условия — 5 000 миль / 6 мес); топливо ≥ 87 AKI (91 RON), бак 70 л.",
+    "metadata": {
+      "heading": "Моторное масло VQ35DD 0W-20 и регламент ТО (Pathfinder 2023, US)",
+      "brand": "Nissan",
+      "model": "Pathfinder",
+      "generation": "R53",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "3.5L VQ35DD",
+      "engineCode": "VQ35DD",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-pathfinder-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Maintenance Schedule & Capacities/Recommended Fluids, PDF pp. 602, 617–624",
+      "documentHash": "f9595b30bae90f39d61b8af97c6838e62a55387cace8a954239671d96b1ea8ce",
+      "documentName": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/pathfinder/2023/2023-nissan-pathfinder-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-pathfinder-2023-us-9at-awd",
+    "text": "В 9-ступенчатой АКПП Nissan Pathfinder 2023 (R53, US, VQ35DD) предписана жидкость Genuine NISSAN Matic R ATF (регламентная замена на 90 000 миль), в раздаточной коробке и дифференциалах — масло API GL-5 SAE 75W-90, а в муфте подключения задней оси — LSC Coupling Transmission Fluid 12-301.",
+    "metadata": {
+      "heading": "9AT Matic R ATF и жидкости 4WD (Pathfinder 2023, US)",
+      "brand": "Nissan",
+      "model": "Pathfinder",
+      "generation": "R53",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "3.5L VQ35DD",
+      "engineCode": "VQ35DD",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-pathfinder-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Recommended Fluids & Maintenance Schedules, PDF pp. 610, 617–620",
+      "documentHash": "f9595b30bae90f39d61b8af97c6838e62a55387cace8a954239671d96b1ea8ce",
+      "documentName": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/pathfinder/2023/2023-nissan-pathfinder-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-pathfinder-2023-us-coolant-plugs-tires",
+    "text": "Для Nissan Pathfinder 2023 (R53, US, VQ35DD): антифриз Genuine NISSAN Long Life Antifreeze/Coolant (Blue) объёмом 11.6–11.9 л (первая замена на 105 000 миль / 84 мес), тормозная жидкость DOT 3, свечи зажигания FXE22HR-11 (замена каждые 105 000 миль). Шины — 255/60 R18, 265/60 R18 и 255/50 R20 (момент затяжки колёс 113 Н·м).",
+    "metadata": {
+      "heading": "Антифриз Blue, DOT 3, свечи 105k и шины (Pathfinder 2023, US)",
+      "brand": "Nissan",
+      "model": "Pathfinder",
+      "generation": "R53",
+      "market": "US",
+      "yearStart": 2022,
+      "yearEnd": 2025,
+      "engine": "3.5L VQ35DD",
+      "engineCode": "VQ35DD",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-pathfinder-us-2023",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Capacities, Spark Plugs & Wheel Torque, PDF pp. 612, 617–625",
+      "documentHash": "f9595b30bae90f39d61b8af97c6838e62a55387cace8a954239671d96b1ea8ce",
+      "documentName": "Pathfinder Owner's Manual (R53, 2023, US)",
+      "sourceUrl": "https://www.nissanusa.com/content/dam/Nissan/us/manuals-and-guides/pathfinder/2023/2023-nissan-pathfinder-owner-manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-almera-n17-za-engine-oil",
+    "text": "Для Nissan Almera N17 (рынок ЮАР ZA, двигатель 1.5L HR15DE) предписано моторное масло 10W-30 API SM/SN (или 0W-20 / ACEA по допускам ZA) объёмом 3.0 л с фильтром (2.8 л без замены фильтра), а также неэтилированный бензин ≥ 91 RON (бак 41 л). Не относится к российским модификациям G15 (K4M), Classic B10 (QG16DE) и N16 (QG15DE).",
+    "metadata": {
+      "heading": "Моторное масло HR15DE и топливо (Nissan Almera N17, ZA)",
+      "brand": "Nissan",
+      "model": "Almera",
+      "generation": "N17",
+      "market": "ZA",
+      "yearStart": 2013,
+      "yearEnd": 2024,
+      "engine": "1.5L HR15DE",
+      "engineCode": "HR15DE",
+      "transmission": "АКПП",
+      "category": "fluids",
+      "source": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-almera-za-n17",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Recommended Fuel & Capacities / Engine Oil (ZA N17 HR15DE), PDF pp. 254–257",
+      "documentHash": "0939166403635093b4fb67b8a5186e289a4bc5ddd6daa03aa6b6dbc72b4e662c",
+      "documentName": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Almera%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-almera-n17-za-transmissions",
+    "text": "В трансмиссиях Nissan Almera N17 (рынок ZA, HR15DE) применяются: для АКПП — Genuine NISSAN ATF Matic S, для вариатора CVT — NISSAN CVT Fluid NS-3, для МКПП с HR15DE — Nissan HQ Multi 75W-85 (для дизельных версий K9K указано TRANSELF NFJ 75W-80).",
+    "metadata": {
+      "heading": "АКПП Matic S, CVT NS-3 и МКПП 75W-85 (Nissan Almera N17, ZA)",
+      "brand": "Nissan",
+      "model": "Almera",
+      "generation": "N17",
+      "market": "ZA",
+      "yearStart": 2013,
+      "yearEnd": 2024,
+      "engine": "1.5L HR15DE",
+      "engineCode": "HR15DE",
+      "transmission": "АКПП",
+      "category": "transmission",
+      "source": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-almera-za-n17",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Capacities and Recommended Fluids/Lubricants, PDF pp. 254–258",
+      "documentHash": "0939166403635093b4fb67b8a5186e289a4bc5ddd6daa03aa6b6dbc72b4e662c",
+      "documentName": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Almera%20Manual.pdf"
+    }
+  },
+  {
+    "id": "kb-nissan-almera-n17-za-coolant-plugs-tires",
+    "text": "Для Nissan Almera N17 (рынок ZA, HR15DE) объём охлаждающей жидкости Genuine NISSAN Blue составляет 6.0–6.4 л, свечи зажигания — REA12WMB4 / LZKAR6AP-11 (HR15DE). Штатные шины — 175/70 R14, 185/70 R14 и 185/65 R15.",
+    "metadata": {
+      "heading": "Антифриз Blue, свечи HR15DE и шины R14/R15 (Almera N17, ZA)",
+      "brand": "Nissan",
+      "model": "Almera",
+      "generation": "N17",
+      "market": "ZA",
+      "yearStart": 2013,
+      "yearEnd": 2024,
+      "engine": "1.5L HR15DE",
+      "engineCode": "HR15DE",
+      "transmission": "АКПП",
+      "category": "maintenance",
+      "source": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceType": "official_manual",
+      "sourceId": "source-nissan-almera-za-n17",
+      "reviewedAt": "2026-12-16"
+    },
+    "citation": {
+      "locator": "Engine, Spark Plugs & Tire Specifications (ZA N17), PDF pp. 256–260",
+      "documentHash": "0939166403635093b4fb67b8a5186e289a4bc5ddd6daa03aa6b6dbc72b4e662c",
+      "documentName": "Nissan Almera Owner's Manual (N17, ZA)",
+      "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Almera%20Manual.pdf"
+    }
   }
 ]
