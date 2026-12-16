@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 116, rejected: 0 });
+    expect(result).toEqual({ loaded: 155, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -315,5 +315,81 @@ describe("reviewed vehicle knowledge corpus", () => {
     expect(getVehicleRecommendations({
       make: "Mitsubishi", model: "Outlander", generation: "III Рестайлинг (2015–2022)", market: "RU", year: 2019, engine: "2.0L 4B11 (146 л.с.)", transmission: "Вариатор e-CVT",
     }, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    // Block 10: Chery Tiggo 4 Pro / Tiggo 8 Pro Max New (2025-2026 vs 2022-2024), Mitsubishi Pajero/ASX/L200/Lancer, Hyundai Elantra/Santa Fe/Palisade, Mazda CX-30/CX-9, Nissan Pathfinder/Almera N17 ZA
+    const tiggo4ProRu = getVehicleRecommendations({
+      make: "Chery", model: "Tiggo 4 Pro", generation: "I Рестайлинг (2022–н.в.)", market: "RU", year: 2024, engine: "1.5L SQRE4G15C (113 л.с.)", transmission: "Вариатор CVT18/CVT25",
+    }, "wcf-1", target);
+    expect(tiggo4ProRu.find((item) => item.id === "kb-chery-tiggo-4-pro-ru-cvt-transmission")?.text).toContain("CVTF WCF-1");
+
+    const tiggo8NewRu = getVehicleRecommendations({
+      make: "Chery", model: "Tiggo 8 Pro Max", generation: "I (2022–н.в.)", market: "RU", year: 2025, engine: "2.0 TGDI SQRF4J20 (197 л.с.)", transmission: "РКПП 7DCT380",
+    }, "", target);
+    expect(tiggo8NewRu.filter((item) => item.evidenceType === "vehicle_document_excerpt")).toHaveLength(3);
+    expect(tiggo8NewRu.find((item) => item.id === "kb-chery-tiggo-8-pro-max-new-ru-7dct380-4x4")?.text).toContain("6.5±0.2 л");
+    expect(tiggo8Ru.filter((item) => item.evidenceType === "vehicle_document_excerpt").some((item) => item.id.startsWith("kb-chery-tiggo-8-pro-max-new-"))).toBe(false);
+
+    const pajeroRu = getVehicleRecommendations({
+      make: "Mitsubishi", model: "Pajero", generation: "IV (2018–2021)", market: "RU", year: 2020, engine: "3.0L 6G72", transmission: "АКПП 5AT",
+    }, "spiii", target);
+    expect(pajeroRu.find((item) => item.id === "kb-mitsubishi-pajero-2020-ru-at-4wd")?.text).toContain("ATF SPIII");
+
+    const asxRu = getVehicleRecommendations({
+      make: "Mitsubishi", model: "ASX", generation: "I (2020–2023)", market: "RU", year: 2022, engine: "2.0L 4B11", transmission: "Вариатор CVT",
+    }, "cvtf", target);
+    expect(asxRu.find((item) => item.id === "kb-mitsubishi-asx-2022-ru-cvt-diff")?.text).toContain("CVTF-J4");
+
+    const l200Ru = getVehicleRecommendations({
+      make: "Mitsubishi", model: "L200", generation: "V (2019–2024)", market: "RU", year: 2023, engine: "2.4d 4N15", transmission: "АКПП",
+    }, "adblue", target);
+    expect(l200Ru.find((item) => item.id === "kb-mitsubishi-l200-2023-ru-coolant-tires-adblue")?.text).toContain("AdBlue");
+
+    const lancerRu = getVehicleRecommendations({
+      make: "Mitsubishi", model: "Lancer", generation: "X (2012–2016)", market: "RU", year: 2015, engine: "1.8L 4B10", transmission: "Вариатор CVT",
+    }, "cvtf", target);
+    expect(lancerRu.find((item) => item.id === "kb-mitsubishi-lancer-2015-ru-transmissions")?.text).toContain("CVTF-J4");
+
+    const elantraUs = getVehicleRecommendations({
+      make: "Hyundai", model: "Elantra", generation: "CN7 (2021–н.в.)", market: "US", year: 2023, engine: "2.0L Smartstream G 2.0", transmission: "IVT",
+    }, "sp-cvt1", target);
+    expect(elantraUs.find((item) => item.id === "kb-hyundai-elantra-2023-us-transmissions")?.text).toContain("SP-CVT1");
+
+    const santaFeUs = getVehicleRecommendations({
+      make: "Hyundai", model: "Santa Fe", generation: "TM (2021–2023)", market: "US", year: 2023, engine: "2.5L Smartstream G2.5 GDI", transmission: "АКПП 8AT",
+    }, "wdctf", target);
+    expect(santaFeUs.find((item) => item.id === "kb-hyundai-santa-fe-2023-us-transmissions-awd")?.text).toContain("ATF SP-IV");
+
+    const palisadeUs = getVehicleRecommendations({
+      make: "Hyundai", model: "Palisade", generation: "LX2 (2020–2025)", market: "US", year: 2023, engine: "3.8 GDI V6", transmission: "АКПП 8AT",
+    }, "acea", target);
+    expect(palisadeUs.find((item) => item.id === "kb-hyundai-palisade-2023-us-engine-oil")?.text).toContain("ACEA A5");
+
+    const cx30Us = getVehicleRecommendations({
+      make: "Mazda", model: "CX-30", generation: "DM (2020–н.в.)", market: "US", year: 2023, engine: "SKYACTIV-G 2.5", transmission: "АКПП 6AT",
+    }, "atf", target);
+    expect(cx30Us.find((item) => item.id === "kb-mazda-cx30-2023-us-transmissions-awd")?.text).toContain("ATF FZ");
+
+    const cx9Us = getVehicleRecommendations({
+      make: "Mazda", model: "CX-9", generation: "TC (2016–2023)", market: "US", year: 2023, engine: "SKYACTIV-G 2.5T", transmission: "АКПП 6AT",
+    }, "fl-22", target);
+    expect(cx9Us.find((item) => item.id === "kb-mazda-cx9-2023-us-coolant-plugs-tires")?.text).toContain("FL-22");
+
+    const pathfinderUs = getVehicleRecommendations({
+      make: "Nissan", model: "Pathfinder", generation: "R53 (2022–н.в.)", market: "US", year: 2023, engine: "3.5L VQ35DD", transmission: "АКПП 9AT",
+    }, "matic r", target);
+    expect(pathfinderUs.find((item) => item.id === "kb-nissan-pathfinder-2023-us-9at-awd")?.text).toContain("Matic R");
+
+    const almeraZa = getVehicleRecommendations({
+      make: "Nissan", model: "Almera", generation: "N17 (2013–2024)", market: "ZA", year: 2020, engine: "1.5L HR15DE", transmission: "АКПП 4AT",
+    }, "hr15de", target);
+    expect(almeraZa.find((item) => item.id === "kb-nissan-almera-n17-za-engine-oil")?.text).toContain("10W-30");
+    // Almera N17 ZA must stay strictly isolated from RU catalog configurations (G15 K4M, B10 QG16DE, N16 QG15DE)
+    for (const ruProfile of [
+      { make: "Nissan", model: "Almera", generation: "G15 (2012–2018)", market: "RU", year: 2015, engine: "1.6L K4M (102 л.с.)", transmission: "АКПП 4-ст DP2" },
+      { make: "Nissan", model: "Almera", generation: "Classic B10 (2006–2013)", market: "RU", year: 2010, engine: "1.6L QG16DE (107 л.с.)", transmission: "АКПП 4-ст" },
+      { make: "Nissan", model: "Almera", generation: "N16 (2000–2006)", market: "RU", year: 2004, engine: "1.5L QG15DE (98 л.с.)", transmission: "АКПП 4-ст" },
+    ]) {
+      expect(getVehicleRecommendations(ruProfile, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    }
   });
 });
