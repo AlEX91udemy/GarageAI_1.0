@@ -191,6 +191,62 @@ for (const modification of modifications) {
         && year >= 2024 && year <= 2026
         && Boolean(engine?.name.includes("GW4G15K"))
         && transmission?.type === "DCT";
+      const shouldMatchTank300RuManual = brand.name === "Tank"
+        && model.name === "300"
+        && /^I\b/i.test(generation.name)
+        && market === "RU"
+        && year >= 2022 && year <= 2026
+        && Boolean(engine?.name.includes("E20CB"))
+        && transmission?.type === "Автомат";
+      const shouldMatchTank500RuManual = brand.name === "Tank"
+        && model.name === "500"
+        && /^I\b/i.test(generation.name)
+        && market === "RU"
+        && year >= 2022 && year <= 2026
+        && Boolean(engine?.name.includes("E30Z"))
+        && transmission?.type === "Автомат";
+      const shouldMatchChanganUniKRuManual = brand.name === "Changan"
+        && model.name === "UNI-K"
+        && /^I\b/i.test(generation.name)
+        && market === "RU"
+        && year >= 2021 && year <= 2026
+        && Boolean(engine?.name.includes("JL486ZQ5"))
+        && transmission?.type === "Автомат";
+      const shouldMatchChanganCs55PlusRuManual = brand.name === "Changan"
+        && model.name === "CS55 Plus"
+        && /^II\b/i.test(generation.name)
+        && market === "RU"
+        && year >= 2022 && year <= 2026
+        && Boolean(engine?.name.includes("JL473ZQ7"))
+        && transmission?.type === "DCT";
+      const shouldMatchOutlander2019RuManual = brand.name === "Mitsubishi"
+        && model.name === "Outlander"
+        && /^III\s+Рестайлинг/i.test(generation.name)
+        && market === "RU"
+        && year === 2019
+        && Boolean(engine?.name.includes("4B11"))
+        && transmission?.type === "CVT";
+      const shouldMatchPajeroSport2021RuManual = brand.name === "Mitsubishi"
+        && model.name === "Pajero Sport"
+        && /^III\b/i.test(generation.name)
+        && market === "RU"
+        && year === 2021
+        && Boolean(engine?.name.includes("4N15"))
+        && transmission?.type === "Автомат";
+      const shouldMatchTiggo7ProMaxRuManual = brand.name === "Chery"
+        && model.name === "Tiggo 7 Pro Max"
+        && /^I\s+Рестайлинг/i.test(generation.name)
+        && market === "RU"
+        && year >= 2023 && year <= 2024
+        && Boolean(engine?.name.includes("SQRF4J16"))
+        && transmission?.type === "DCT";
+      const shouldMatchTiggo8ProMaxRuManual = brand.name === "Chery"
+        && model.name === "Tiggo 8 Pro Max"
+        && /^I\b/i.test(generation.name)
+        && market === "RU"
+        && year >= 2022 && year <= 2024
+        && Boolean(engine?.name.includes("SQRF4J20"))
+        && transmission?.type === "DCT";
       if (shouldMatchNissanManual && excerpts.length !== 5) {
         errors.push(modification.id + ": exact Nissan positive case expected 5 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchXtrailT32FaceliftEuManual && excerpts.length !== 3) {
@@ -217,6 +273,22 @@ for (const modification of modifications) {
         errors.push(modification.id + ": exact Haval Jolion 2021 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (shouldMatchJolion2024RuManual && excerpts.length !== 3) {
         errors.push(modification.id + ": exact Haval Jolion 2024 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchTank300RuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Tank 300 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchTank500RuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Tank 500 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchChanganUniKRuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Changan UNI-K RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchChanganCs55PlusRuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Changan CS55 Plus RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchOutlander2019RuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Mitsubishi Outlander 2019 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchPajeroSport2021RuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Mitsubishi Pajero Sport 2021 RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchTiggo7ProMaxRuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Chery Tiggo 7 Pro Max RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
+      } else if (shouldMatchTiggo8ProMaxRuManual && excerpts.length !== 3) {
+        errors.push(modification.id + ": exact Chery Tiggo 8 Pro Max RU positive case expected 3 excerpts, got " + excerpts.length + " for " + market + "/" + year);
       } else if (
         !shouldMatchNissanManual
         && !shouldMatchXtrailT32FaceliftEuManual
@@ -231,6 +303,14 @@ for (const modification of modifications) {
         && !shouldMatchDargoRuManual
         && !shouldMatchJolion2021RuManual
         && !shouldMatchJolion2024RuManual
+        && !shouldMatchTank300RuManual
+        && !shouldMatchTank500RuManual
+        && !shouldMatchChanganUniKRuManual
+        && !shouldMatchChanganCs55PlusRuManual
+        && !shouldMatchOutlander2019RuManual
+        && !shouldMatchPajeroSport2021RuManual
+        && !shouldMatchTiggo7ProMaxRuManual
+        && !shouldMatchTiggo8ProMaxRuManual
         && excerpts.length > 0
       ) {
         errors.push(modification.id + ": unexpected document evidence for " + (market || "unknown-market") + "/" + year);
@@ -347,7 +427,51 @@ const exactHavalF7New2025 = getVehicleRecommendations({
   make: "Haval", model: "F7", generation: "II", market: "RU", year: 2025,
   engine: "1.5T GW4B15L", transmission: "7DCT",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 83 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const exactTank3002024 = getVehicleRecommendations({
+  make: "Tank", model: "300", generation: "I (2022–н.в.)", market: "RU", year: 2024,
+  engine: "2.0T E20CB (220 л.с.)", transmission: "Автомат 8HP50",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactTank5002024 = getVehicleRecommendations({
+  make: "Tank", model: "500", generation: "I (2022–н.в.)", market: "RU", year: 2024,
+  engine: "3.0 V6 Twin-Turbo E30Z (299 л.с.)", transmission: "Автомат",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactChanganUniK2023 = getVehicleRecommendations({
+  make: "Changan", model: "UNI-K", generation: "I (2021–н.в.)", market: "RU", year: 2023,
+  engine: "2.0T BlueCore JL486ZQ5 (226 л.с.)", transmission: "АКПП 8-ст. (Aisin)",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactChanganCs55Plus2024 = getVehicleRecommendations({
+  make: "Changan", model: "CS55 Plus", generation: "II (2022–н.в.)", market: "RU", year: 2024,
+  engine: "1.5T BlueCore JL473ZQ7 (181 л.с.)", transmission: "РКПП 7DCT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactOutlander2019 = getVehicleRecommendations({
+  make: "Mitsubishi", model: "Outlander", generation: "III Рестайлинг (2015–2022)", market: "RU", year: 2019,
+  engine: "2.0L 4B11 (146 л.с.)", transmission: "Вариатор CVT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactPajeroSport2021 = getVehicleRecommendations({
+  make: "Mitsubishi", model: "Pajero Sport", generation: "III (2015–н.в.)", market: "RU", year: 2021,
+  engine: "2.4d 4N15 (181 л.с.)", transmission: "АКПП 8-ст. (Aisin)",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactTiggo7ProMax2024 = getVehicleRecommendations({
+  make: "Chery", model: "Tiggo 7 Pro Max", generation: "I Рестайлинг (2023–н.в.)", market: "RU", year: 2024,
+  engine: "1.6 TGDI SQRF4J16 (150 л.с.)", transmission: "РКПП 7DCT300",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactTiggo8ProMax2023 = getVehicleRecommendations({
+  make: "Chery", model: "Tiggo 8 Pro Max", generation: "I (2022–н.в.)", market: "RU", year: 2023,
+  engine: "2.0 TGDI SQRF4J20 (197 л.с.)", transmission: "РКПП 7DCT380",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactOmodaC5Dct2025 = getVehicleRecommendations({
+  make: "Omoda", model: "C5", generation: "I (2022–н.в.)", market: "RU", year: 2025,
+  engine: "1.5T SQRE4T15C (147 л.с.)", transmission: "РКПП 7DCT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactGeelyCoolraySx11A52024 = getVehicleRecommendations({
+  make: "Geely", model: "Coolray", generation: "SX11 (2020–2023)", market: "RU", year: 2024,
+  engine: "1.5T BHE15-AFZ", transmission: "РКПП 7DCT",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+const exactGeelyMonjaroKx11A32025 = getVehicleRecommendations({
+  make: "Geely", model: "Monjaro", generation: "KX11 (2022–н.в.)", market: "RU", year: 2025,
+  engine: "2.0T JLH-4G20TDB", transmission: "АКПП 8-ст. (Aisin)",
+}, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+if (corpusStatus.loaded !== 116 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
@@ -375,12 +499,23 @@ if (exactHavalJolion2023.length !== 3) errors.push("Exact Haval Jolion 2023 posi
 if (exactHavalJolion2025.length !== 3) errors.push("Exact Haval Jolion 2025 positive control expected 3 excerpts, got " + exactHavalJolion2025.length);
 if (exactHavalF72022.length !== 3) errors.push("Exact Haval F7 2022 positive control expected 3 excerpts, got " + exactHavalF72022.length);
 if (exactHavalF7New2025.length !== 3) errors.push("Exact Haval F7 II 2025 positive control expected 3 excerpts, got " + exactHavalF7New2025.length);
+if (exactTank3002024.length !== 3) errors.push("Exact Tank 300 2024 positive control expected 3 excerpts, got " + exactTank3002024.length);
+if (exactTank5002024.length !== 3) errors.push("Exact Tank 500 2024 positive control expected 3 excerpts, got " + exactTank5002024.length);
+if (exactChanganUniK2023.length !== 3) errors.push("Exact Changan UNI-K 2023 positive control expected 3 excerpts, got " + exactChanganUniK2023.length);
+if (exactChanganCs55Plus2024.length !== 3) errors.push("Exact Changan CS55 Plus 2024 positive control expected 3 excerpts, got " + exactChanganCs55Plus2024.length);
+if (exactOutlander2019.length !== 3) errors.push("Exact Mitsubishi Outlander 2019 positive control expected 3 excerpts, got " + exactOutlander2019.length);
+if (exactPajeroSport2021.length !== 3) errors.push("Exact Mitsubishi Pajero Sport 2021 positive control expected 3 excerpts, got " + exactPajeroSport2021.length);
+if (exactTiggo7ProMax2024.length !== 3) errors.push("Exact Chery Tiggo 7 Pro Max 2024 positive control expected 3 excerpts, got " + exactTiggo7ProMax2024.length);
+if (exactTiggo8ProMax2023.length !== 3) errors.push("Exact Chery Tiggo 8 Pro Max 2023 positive control expected 3 excerpts, got " + exactTiggo8ProMax2023.length);
+if (exactOmodaC5Dct2025.length !== 3) errors.push("Exact Omoda C5 DCT 2025 positive control expected 3 excerpts, got " + exactOmodaC5Dct2025.length);
+if (exactGeelyCoolraySx11A52024.length !== 3) errors.push("Exact Geely Coolray SX11-A5 2024 positive control expected 3 excerpts, got " + exactGeelyCoolraySx11A52024.length);
+if (exactGeelyMonjaroKx11A32025.length !== 3) errors.push("Exact Geely Monjaro KX11-A3 2025 positive control expected 3 excerpts, got " + exactGeelyMonjaroKx11A32025.length);
 
 const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length + exactNissanMurano2014.length + exactNissanXtrailT32Facelift2021.length + exactNissanRogueSport2020.length + exactNissanAltima2018.length + exactNissanTeanaL332018.length + exactNissanQashqaiJ122021.length + exactGeelyCoolrayNew2024.length + exactGeelyTugella2022.length + exactGeelyMonjaro2023.length + exactCheryArrizo82024.length + exactHavalDargo2023.length + exactHavalJolion2023.length + exactHavalJolion2025.length + exactHavalF72022.length + exactHavalF7New2025.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length + exactNissanMurano2014.length + exactNissanXtrailT32Facelift2021.length + exactNissanRogueSport2020.length + exactNissanAltima2018.length + exactNissanTeanaL332018.length + exactNissanQashqaiJ122021.length + exactGeelyCoolrayNew2024.length + exactGeelyTugella2022.length + exactGeelyMonjaro2023.length + exactCheryArrizo82024.length + exactHavalDargo2023.length + exactHavalJolion2023.length + exactHavalJolion2025.length + exactHavalF72022.length + exactHavalF7New2025.length + exactTank3002024.length + exactTank5002024.length + exactChanganUniK2023.length + exactChanganCs55Plus2024.length + exactOutlander2019.length + exactPajeroSport2021.length + exactTiggo7ProMax2024.length + exactTiggo8ProMax2023.length + exactOmodaC5Dct2025.length + exactGeelyCoolraySx11A52024.length + exactGeelyMonjaroKx11A32025.length,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,

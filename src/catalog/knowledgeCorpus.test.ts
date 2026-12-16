@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 83, rejected: 0 });
+    expect(result).toEqual({ loaded: 116, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -245,5 +245,75 @@ describe("reviewed vehicle knowledge corpus", () => {
       make: "Haval", model: "F7", generation: "II", market: "RU", year: 2025, engine: "1.5T GW4B15L", transmission: "7DCT",
     }, "", target);
     expect(f7NewRu2025.find((item) => item.id === "kb-haval-f7-new-ru-engine-oil")?.text).toContain("HAVAL MOTOR OIL SP 0W-20");
+
+    // Block 9: Tank 300/500, Changan UNI-K/CS55 Plus, Mitsubishi Outlander/Pajero Sport, Chery Tiggo 7/8 Pro Max, Omoda C5 DCT, Geely Coolray SX11-A5/Monjaro KX11-A3 & CVT25 vs e-CVT isolation
+    const tank300Ru = getVehicleRecommendations({
+      make: "Tank", model: "300", generation: "I (2022–н.в.)", market: "RU", year: 2024, engine: "2.0T E20CB (220 л.с.)", transmission: "Автомат 8HP50",
+    }, "масло", target);
+    expect(tank300Ru.find((item) => item.id === "kb-tank-300-ru-engine-oil-maintenance")?.text).toContain("TANK MOTOR OIL C2 0W-30");
+
+    const tank500Ru = getVehicleRecommendations({
+      make: "Tank", model: "500", generation: "I (2022–н.в.)", market: "RU", year: 2024, engine: "3.0 V6 Twin-Turbo E30Z (299 л.с.)", transmission: "Автомат 9AT",
+    }, "9at", target);
+    expect(tank500Ru.find((item) => item.id === "kb-tank-500-ru-9at-transfer-diff")?.text).toContain("SEID ATF 9");
+
+    const uniKRu = getVehicleRecommendations({
+      make: "Changan", model: "UNI-K", generation: "I (2021–н.в.)", market: "RU", year: 2023, engine: "2.0T BlueCore JL486ZQ5 (226 л.с.)", transmission: "АКПП 8-ст. Aisin",
+    }, "акпп", target);
+    expect(uniKRu.find((item) => item.id === "kb-changan-uni-k-ru-8at-awd-schedule")?.text).toContain("AW-1");
+
+    const cs55PlusRu = getVehicleRecommendations({
+      make: "Changan", model: "CS55 Plus", generation: "II (2022–н.в.)", market: "RU", year: 2024, engine: "1.5T BlueCore JL473ZQ7 (181 л.с.)", transmission: "РКПП 7DCT",
+    }, "tm047fdb", target);
+    expect(cs55PlusRu.find((item) => item.id === "kb-changan-cs55-plus-ru-7dct-fluid")?.text).toContain("Castrol BOT 351 C4");
+
+    const outlanderRu = getVehicleRecommendations({
+      make: "Mitsubishi", model: "Outlander", generation: "III Рестайлинг (2015–2022)", market: "RU", year: 2019, engine: "2.0L 4B11 (146 л.с.)", transmission: "Вариатор CVT (Jatco)",
+    }, "cvtf", target);
+    expect(outlanderRu.find((item) => item.id === "kb-mitsubishi-outlander-2019-ru-cvt-awd")?.text).toContain("CVTF J4");
+
+    const pajeroSportRu = getVehicleRecommendations({
+      make: "Mitsubishi", model: "Pajero Sport", generation: "III (2015–н.в.)", market: "RU", year: 2021, engine: "2.4d 4N15 (181 л.с.)", transmission: "АКПП 8-ст. Aisin",
+    }, "atf-ma1", target);
+    expect(pajeroSportRu.find((item) => item.id === "kb-mitsubishi-pajero-sport-2021-ru-8at-super-select")?.text).toContain("12.8 л");
+
+    const tiggo7Ru = getVehicleRecommendations({
+      make: "Chery", model: "Tiggo 7 Pro Max", generation: "I Рестайлинг (2023–н.в.)", market: "RU", year: 2024, engine: "1.6 TGDI SQRF4J16 (150 л.с.)", transmission: "РКПП 7DCT300",
+    }, "sinopec", target);
+    expect(tiggo7Ru.find((item) => item.id === "kb-chery-tiggo-7-pro-max-ru-7dct-awd")?.text).toContain("4.25±0.2 л");
+
+    const tiggo8Ru = getVehicleRecommendations({
+      make: "Chery", model: "Tiggo 8 Pro Max", generation: "I (2022–н.в.)", market: "RU", year: 2023, engine: "2.0 TGDI SQRF4J20 (197 л.с.)", transmission: "РКПП 7DCT380",
+    }, "kunlun", target);
+    expect(tiggo8Ru.find((item) => item.id === "kb-chery-tiggo-8-pro-max-ru-7dct380-awd")?.text).toContain("6.5±0.1 л");
+
+    const omodaC5DctRu = getVehicleRecommendations({
+      make: "Omoda", model: "C5", generation: "I (2022–н.в.)", market: "RU", year: 2025, engine: "1.5T SQRE4T15C (147 л.с.)", transmission: "РКПП 7DCT",
+    }, "626dha", target);
+    expect(omodaC5DctRu.find((item) => item.id === "kb-omoda-c5-dct-ru-transmission-awd")?.text).toContain("Sinopec DCTF-GS");
+    expect(getVehicleRecommendations({
+      make: "Omoda", model: "C5", generation: "I (2022–н.в.)", market: "RU", year: 2025, engine: "1.5T SQRE4T15C (147 л.с.)", transmission: "Вариатор CVT25",
+    }, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const coolraySx11A5Ru = getVehicleRecommendations({
+      make: "Geely", model: "Coolray", generation: "SX11 (2020–2023)", market: "RU", year: 2024, engine: "1.5T BHE15-AFZ", transmission: "РКПП 7DCT",
+    }, "bhe15-afz", target);
+    expect(coolraySx11A5Ru.find((item) => item.id === "kb-geely-coolray-sx11-a5-ru-engine-oil")?.text).toContain("API SP SAE 0W-20");
+    expect(getVehicleRecommendations({
+      make: "Geely", model: "Coolray", generation: "SX11 (2020–2023)", market: "RU", year: 2022, engine: "1.5T 3-цил JLH-3G15TD (150 л.с.)", transmission: "РКПП 7DCT",
+    }, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+
+    const monjaroKx11A3Ru = getVehicleRecommendations({
+      make: "Geely", model: "Monjaro", generation: "KX11 (2022–н.в.)", market: "RU", year: 2025, engine: "2.0T JLH-4G20TDB", transmission: "АКПП 8-ст. (Aisin)",
+    }, "shell", target);
+    expect(monjaroKx11A3Ru.find((item) => item.id === "kb-geely-monjaro-kx11-a3-ru-engine-oil")?.text).toContain("6.5 л");
+
+    // Verify CVT25/CVT18 numbered CVT matching accepts Outlander CVT while rejecting e-CVT
+    expect(getVehicleRecommendations({
+      make: "Mitsubishi", model: "Outlander", generation: "III Рестайлинг (2015–2022)", market: "RU", year: 2019, engine: "2.0L 4B11 (146 л.с.)", transmission: "Вариатор CVT25",
+    }, "cvtf", target).some((item) => item.id === "kb-mitsubishi-outlander-2019-ru-cvt-awd")).toBe(true);
+    expect(getVehicleRecommendations({
+      make: "Mitsubishi", model: "Outlander", generation: "III Рестайлинг (2015–2022)", market: "RU", year: 2019, engine: "2.0L 4B11 (146 л.с.)", transmission: "Вариатор e-CVT",
+    }, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
   });
 });

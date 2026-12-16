@@ -64,9 +64,10 @@ function matchesTransmission(documentTransmission: string, vehicleTransmission: 
     return /(?:dct|ркпп|робот|dsg|s[\s-]*tronic)/i.test(vehicleTransmission)
       && !/(?:акпп|автомат|cvt|вариатор|мкпп|механ)/i.test(vehicleTransmission);
   }
-  if (expected !== "cvt") return false;
-  return !/(^|[^a-z0-9])e[\s-]*cvt([^a-z0-9]|$)/i.test(vehicleTransmission)
-    && /(^|[^a-z0-9])cvt([^a-z0-9]|$)/i.test(vehicleTransmission);
+  if (expected !== "cvt" && expected !== "вариатор") return false;
+  return !/(^|[^a-z0-9])e[\s-]*cvt(?:\d+)?([^a-z0-9]|$)/i.test(vehicleTransmission)
+    && !/(?:акпп|автомат|робот|dct|ркпп|dsg|мкпп|механ)/i.test(vehicleTransmission)
+    && (/(^|[^a-z0-9])cvt(?:\d+)?([^a-z0-9]|$)/i.test(vehicleTransmission) || /вариатор/i.test(vehicleTransmission));
 }
 
 /** Require exact known vehicle dimensions; never broaden a document's scope. */
