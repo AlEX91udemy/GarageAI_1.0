@@ -118,6 +118,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
   const [fuelDate, setFuelDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [fuelInputError, setFuelInputError] = useState("");
   const [fuelMileage, setFuelMileage] = useState(vehicle.currentMileage);
   const [liters, setLiters] = useState(() => toDisplayVolume(50));
   const [pricePerLiter, setPricePerLiter] = useState(() => toDisplayVolumePrice(59.5));
@@ -253,6 +254,11 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
 
     const litersValue = toLiters(Number(liters));
     const pricePerLiterValue = toPricePerLiter(Number(pricePerLiter));
+    if (!Number.isFinite(litersValue) || litersValue <= 0 || litersValue > 5_000 || !Number.isFinite(pricePerLiterValue) || pricePerLiterValue < 0 || pricePerLiterValue > 100_000) {
+      setFuelInputError("Проверьте объём (больше 0, до 5000 л) и цену (от 0 до 100 000 за литр).");
+      return;
+    }
+    setFuelInputError("");
     const totalCost = Math.round(litersValue * pricePerLiterValue);
 
     // Calculate consumption from previous fuel record if full tank
@@ -958,6 +964,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
             </div>
 
             <form onSubmit={handleSaveFuel} className="overflow-y-auto p-4 sm:p-6 flex-1 space-y-3 text-xs">
+              {fuelInputError && <p role="alert">{fuelInputError}</p>}
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-semibold text-neutral-700 mb-1">
@@ -993,8 +1000,8 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
                   </label>
                   <input
                     type="number"
-                    step="0.1"
-                    min="1"
+                    step="any"
+                    min="0"
                     value={liters}
                     onChange={(e) => setLiters(Number(e.target.value))}
                     className="w-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-2 text-xs font-mono font-bold"
@@ -1008,8 +1015,8 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
                   </label>
                   <input
                     type="number"
-                    step="0.1"
-                    min="1"
+                    step="any"
+                    min="0"
                     value={pricePerLiter}
                     onChange={(e) => setPricePerLiter(Number(e.target.value))}
                     className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"

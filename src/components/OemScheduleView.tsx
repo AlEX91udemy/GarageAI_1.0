@@ -159,7 +159,7 @@ export const OemScheduleView: React.FC<OemScheduleViewProps> = ({
     e.preventDefault();
     const intervalKm = Number(newIntervalKm);
     const intervalMonths = Number(newIntervalMonths);
-    if (!newTitle.trim() || !Number.isFinite(intervalKm) || intervalKm <= 0 || intervalKm > 1_000_000 || !Number.isFinite(intervalMonths) || intervalMonths <= 0 || intervalMonths > 240) {
+    if (!newTitle.trim() || !Number.isFinite(intervalKm) || intervalKm <= 0 || intervalKm > 1_000_000 || !Number.isInteger(intervalMonths) || intervalMonths <= 0 || intervalMonths > 240) {
       setAiError("Укажите корректные интервалы: километраж больше 0 (до 1 000 000 км), срок от 1 до 240 месяцев.");
       return;
     }

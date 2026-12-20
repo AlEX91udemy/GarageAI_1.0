@@ -29,6 +29,7 @@ import {
   ReminderRecord,
   ReminderKind,
 } from "./src/types";
+import { MAINTENANCE_CATEGORIES } from "./src/types";
 import {
   brands as catalogBrands,
   models as catalogModels,
@@ -1539,7 +1540,7 @@ app.post("/api/services", async (req, res) => {
   const partsCost = parts.reduce((sum, p) => sum + p.quantity * p.unitPrice, 0);
   const laborCost = body.laborCost === undefined ? 0 : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
   const totalCost = body.totalCost === undefined ? (laborCost === null ? null : laborCost + partsCost) : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
-  if (laborCost === null || totalCost === null) {
+  if (laborCost === null || totalCost === null || totalCost > 1_000_000_000) {
     return res.status(400).json({ error: "Стоимость должна быть неотрицательным числом" });
   }
 
@@ -1839,6 +1840,13 @@ app.post("/api/inventory", async (req, res) => {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
 
+  if (body.purchaseDate !== undefined && !isValidDate(body.purchaseDate)) {
+    return res.status(400).json({ error: "Укажите корректную дату покупки" });
+  }
+  if (body.category !== undefined && !MAINTENANCE_CATEGORIES.some((category) => category === body.category)) {
+    return res.status(400).json({ error: "Укажите категорию из списка" });
+  }
+
   const newPart: GaragePart = {
     id: uniqueId(body.id, "gp", dbMemory.garageParts),
     vehicleId: body.vehicleId || "all",
@@ -1881,6 +1889,19 @@ app.put("/api/inventory/:id", async (req, res) => {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
 
+  const quantity = body.quantity === undefined ? current.quantity : asStrictNonNegativeNumber(body.quantity, 1_000_000);
+  const purchasePrice = body.purchasePrice === undefined ? current.purchasePrice : asStrictNonNegativeNumber(body.purchasePrice, 1_000_000_000);
+  if (quantity === null || (body.quantity !== undefined && quantity <= 0) || purchasePrice === null) {
+    return res.status(400).json({ error: "Проверьте количество и цену детали" });
+  }
+
+  if (body.purchaseDate !== undefined && !isValidDate(body.purchaseDate)) {
+    return res.status(400).json({ error: "Укажите корректную дату покупки" });
+  }
+  if (body.category !== undefined && !MAINTENANCE_CATEGORIES.some((category) => category === body.category)) {
+    return res.status(400).json({ error: "Укажите категорию из списка" });
+  }
+
   dbMemory.garageParts[index] = {
     ...current,
     vehicleId: typeof body.vehicleId === "string" && body.vehicleId.trim() ? body.vehicleId : current.vehicleId,
@@ -1890,8 +1911,8 @@ app.put("/api/inventory/:id", async (req, res) => {
       typeof body.partNumber === "string" && body.partNumber.trim()
         ? body.partNumber.trim().toUpperCase()
         : current.partNumber,
-    quantity: body.quantity !== undefined ? asStrictNonNegativeNumber(body.quantity, 1_000_000) ?? current.quantity : current.quantity,
-    purchasePrice: body.purchasePrice !== undefined ? asStrictNonNegativeNumber(body.purchasePrice, 1_000_000_000) ?? current.purchasePrice : current.purchasePrice,
+    quantity,
+    purchasePrice,
     purchaseDate: typeof body.purchaseDate === "string" ? body.purchaseDate : current.purchaseDate,
     location: typeof body.location === "string" ? body.location : current.location,
     status:
@@ -2195,7 +2216,7 @@ app.post("/api/oem-schedule", async (req, res) => {
     // Keep the API compatible with older clients that only sent the mileage interval.
     const intervalMonths = item.intervalMonths === undefined ? 12 : asStrictNonNegativeNumber(item.intervalMonths, 240);
     const lastDoneKm = item.lastDoneKm === undefined ? undefined : asStrictNonNegativeNumber(item.lastDoneKm, 1_000_000_000);
-    if (!title || intervalKm === null || intervalKm <= 0 || intervalMonths === null || intervalMonths <= 0 || (item.lastDoneKm !== undefined && lastDoneKm === null)) {
+    if (!title || intervalKm === null || intervalKm <= 0 || intervalMonths === null || !Number.isInteger(intervalMonths) || intervalMonths <= 0 || (item.lastDoneKm !== undefined && lastDoneKm === null)) {
       return res.status(400).json({ error: `Некорректные данные пункта регламента №${index + 1}` });
     }
     if (item.lastDoneDate !== undefined && item.lastDoneDate !== "" && !isValidDate(item.lastDoneDate)) {
@@ -2239,7 +2260,7 @@ app.put("/api/oem-schedule/:id", async (req, res) => {
   const intervalKm = body.intervalKm === undefined ? current.intervalKm : asStrictNonNegativeNumber(body.intervalKm, 1_000_000);
   const intervalMonths = body.intervalMonths === undefined ? current.intervalMonths : asStrictNonNegativeNumber(body.intervalMonths, 240);
   const lastDoneKm = body.lastDoneKm === undefined ? current.lastDoneKm : asStrictNonNegativeNumber(body.lastDoneKm, 1_000_000_000);
-  if (intervalKm === null || intervalKm <= 0 || intervalMonths === null || intervalMonths <= 0 || (body.lastDoneKm !== undefined && lastDoneKm === null)) {
+  if (intervalKm === null || intervalKm <= 0 || intervalMonths === null || !Number.isInteger(intervalMonths) || intervalMonths <= 0 || (body.lastDoneKm !== undefined && lastDoneKm === null)) {
     return res.status(400).json({ error: "Интервалы регламента и пробег должны быть корректными положительными числами" });
   }
   if (body.lastDoneDate !== undefined && body.lastDoneDate !== "" && !isValidDate(body.lastDoneDate)) {

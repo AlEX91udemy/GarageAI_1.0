@@ -403,7 +403,11 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         return;
       }
       const pPrice = enteredPartPrice;
-      const pQty = parseInt(partQuantity, 10) || 1;
+      const pQty = partQuantity.trim() ? Number(partQuantity.trim().replace(",", ".")) : NaN;
+      if (!Number.isFinite(pQty) || pQty <= 0 || pQty > 1_000_000) {
+        setSaveError("Укажите количество детали больше нуля (до 1 000 000).");
+        return;
+      }
       onSavePart?.({
         vehicleId: vehicle.id,
         name: partName || "Запасная деталь",
@@ -684,7 +688,7 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0" max="1000000" step="any"
                   value={partQuantity}
                   onChange={(e) => setPartQuantity(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-neutral-900 text-xs focus:outline-none focus:border-brand font-mono font-bold text-center"

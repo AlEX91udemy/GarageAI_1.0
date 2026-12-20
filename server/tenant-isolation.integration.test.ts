@@ -446,6 +446,14 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       body: JSON.stringify({ id: "owner-part", vehicleId: "resource-owner-car", name: "Private brake pads", partNumber: "OWNER-TEST-001", quantity: 2 }),
     });
     expect(part.status).toBe(201);
+    for (const update of [{ quantity: -1 }, { purchasePrice: -1 }, { purchaseDate: "not-a-date" }, { category: "unknown-category" }]) {
+      const result = await request(owner, "/api/inventory/owner-part", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(update) });
+      expect(result.status).toBe(400);
+    }
+    const fractional = await request(owner, "/api/inventory/owner-part", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ quantity: 0.5 }) });
+    expect(fractional.status).toBe(200);
+    expect(await fractional.json()).toMatchObject({ quantity: 0.5 });
+
 
     const task = await request(owner, "/api/to-fix", {
       method: "POST",
@@ -460,6 +468,9 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       body: JSON.stringify({ vehicleId: "resource-owner-car", items: [{ id: "owner-oem", title: "Private service interval", intervalKm: 10000 }] }),
     });
     expect(schedule.status).toBe(201);
+    const fractionalMonths = await request(owner, "/api/oem-schedule/owner-oem", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ intervalMonths: 1.5 }) });
+    expect(fractionalMonths.status).toBe(400);
+
 
     const tuning = await request(owner, "/api/tuning", {
       method: "POST",
