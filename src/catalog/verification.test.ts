@@ -14,6 +14,16 @@ describe("verification evidence rules", () => {
     const all = (["engine", "transmission", "drivetrain", "body", "year", "fuel"] as const).map((claim) => evidence(claim));
     expect(verifyModification(base, [...all, evidence("full_configuration")], catalogSources).status).toBe("verified");
   });
+  it("does not promote a single model year or different drivetrain to a whole catalog modification", () => {
+    const all = (["engine", "transmission", "drivetrain", "body", "year", "fuel"] as const).map((claim) => evidence(claim));
+    const full = evidence("full_configuration");
+    for (const wrongScope of [
+      { yearStart: 2020, yearEnd: 2020 }, { drivetrainId: "different-drive" },
+      { engineId: "different-engine" }, { transmissionId: "different-transmission" },
+    ]) {
+      expect(verifyModification(base, [...all, { ...full, scope: { ...full.scope, ...wrongScope } }], catalogSources).status).toBe("partially_verified");
+    }
+  });
   it("marks an authoritative contradiction invalid", () => expect(verifyModification(base, [evidence("full_configuration", "contradicts")], catalogSources).status).toBe("invalid"));
   it("does not promote conflicting support and contradiction to verified", () => {
     const all = (["engine", "transmission", "drivetrain", "body", "year", "fuel"] as const).map((claim) => evidence(claim));

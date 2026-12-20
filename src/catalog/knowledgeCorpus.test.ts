@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 155, rejected: 0 });
+    expect(result).toEqual({ loaded: 163, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -80,25 +80,25 @@ describe("reviewed vehicle knowledge corpus", () => {
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
 
     const murano2020 = getVehicleRecommendations({
-      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2020, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2020, engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Вариатор Xtronic CVT", driveType: "AWD",
     }, "масла", target);
     expect(murano2020.find((item) => item.id === "kb-nissan-murano-z52-2020-us-engine-oil")?.text).toContain("4.8 L");
     expect(getVehicleRecommendations({
-      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "RU", year: 2020, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "RU", year: 2020, engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Вариатор Xtronic CVT", driveType: "AWD",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     expect(getVehicleRecommendations({
       make: "Nissan", model: "Murano", generation: "Z51 (2008–2015)", market: "US", year: 2012, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
 
     const murano2023 = getVehicleRecommendations({
-      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Вариатор Xtronic CVT", driveType: "AWD",
     }, "масла", target);
     expect(murano2023.find((item) => item.id === "kb-nissan-murano-z52-2023-us-engine-oil")?.text).toContain("0W-20 SP");
     expect(getVehicleRecommendations({
-      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2022, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT",
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2022, engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Вариатор Xtronic CVT", driveType: "AWD",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     expect(getVehicleRecommendations({
-      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "e-CVT",
+      make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2023, engine: "3.5L V6 VQ35DE (260 hp)", transmission: "e-CVT", driveType: "AWD",
     }, "масла", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
 
     const cx5Kf2023 = getVehicleRecommendations({
@@ -391,5 +391,68 @@ describe("reviewed vehicle knowledge corpus", () => {
     ]) {
       expect(getVehicleRecommendations(ruProfile, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
     }
+  });
+
+  it("isolates Toyota Corolla Cross Hybrid OEM specifications by model year and exact configuration", () => {
+    const target: IngestedKnowledgeChunk[] = [];
+    const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
+    expect(loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources])).toEqual({ loaded: 163, rejected: 0 });
+    const exact = {
+      make: "Toyota", model: "Corolla Cross", generation: "XG10 (2020–н.в.)", market: "US", year: 2023,
+      engine: "2.0L Dynamic Force Hybrid (196 л.с.)", transmission: "E-CVT", driveType: "Полный привод AWD-i",
+    };
+    const excerpts = (vehicle: Parameters<typeof getVehicleRecommendations>[0]) =>
+      getVehicleRecommendations(vehicle, "", target).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    expect(excerpts({ ...exact, market: "us", engine: "2.0L Dynamic Force Hybrid (196 hp)" })).toHaveLength(2);
+    for (const year of [2023, 2024]) {
+      const prefix = `kb-toyota-corolla-cross-hybrid-${year}-us-`;
+      const items = excerpts({ ...exact, year });
+      expect(items.map((item) => item.id)).toEqual([`${prefix}powertrain`, `${prefix}fuel-tank`]);
+      expect(items[1].text).toContain("10,6 галлона США");
+      expect(items.every((item) => item.knowledgeLevel === "configuration")).toBe(true);
+      expect(items[1].citation?.sourceUrl).toContain(`/pdf/${year}/`);
+    }
+    for (const wrong of [
+      { year: 2022 }, { year: 2025 }, { market: "RU" }, { market: undefined }, { generation: "E210" },
+      { engine: "2.0L M20A-FKS (169 л.с.)" }, { engine: "1.8L Hybrid 2ZR-FXE (140 л.с.)" },
+      { transmission: "Вариатор Direct Shift-CVT" }, { transmission: "CVT" },
+      { driveType: "FWD" }, { driveType: undefined }, { engine: "20L Dynamic Force Hybrid (196 л.с.)" },
+    ]) {
+      expect(excerpts({ ...exact, ...wrong })).toEqual([]);
+    }
+  });
+
+  it("matches Nissan Z52 US by model year and excludes AWD procedures from FWD", () => {
+    const target: IngestedKnowledgeChunk[] = [];
+    const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
+    expect(loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources])).toEqual({ loaded: 163, rejected: 0 });
+    const options = { matchPolicy: "exact_configuration" } as const;
+    const exact = { make: "Nissan", model: "Murano", generation: "Z52", market: "US", year: 2020,
+      engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Xtronic CVT", driveType: "AWD" };
+    const hits = (vehicle: Parameters<typeof getVehicleRecommendations>[0]) =>
+      getVehicleRecommendations(vehicle, "", target, options).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    for (const year of [2020, 2023]) {
+      const prefix = "kb-nissan-murano-z52-" + year + "-us-";
+      const awd = hits({ ...exact, year });
+      expect(awd).toHaveLength(5);
+      expect(awd.every((item) => item.id.startsWith(prefix) && item.knowledgeLevel === "configuration")).toBe(true);
+      expect(awd.find((item) => item.id === prefix + "powertrain")?.text).toContain("260 hp");
+      expect(hits({ ...exact, year, driveType: "Передний привод FWD" }).map((item) => item.id)).toEqual(
+        awd.filter((item) => item.id !== prefix + "awd-fluids").map((item) => item.id));
+      expect(awd.find((item) => item.id === prefix + "engine-oil")?.text).toContain(year === 2020 ? "0W-20 SN" : "0W-20 SP");
+    }
+    expect(hits({ ...exact, engine: "VQ35DE", transmission: "Вариатор Xtronic CVT" })).toHaveLength(5);
+    for (const wrong of [
+      { market: "RU" }, { market: undefined }, { model: "Rogue" }, { generation: "Z51" }, { year: 2019 }, { year: 2021 }, { year: 2022 }, { year: 2024 },
+      { year: 2020.5 }, { engine: "3.5L V6 VQ35DE (249 л.с.)" }, { engine: "3.5L V6 VQ35DD" },
+      { transmission: "e-CVT" }, { transmission: "CVT" }, { driveType: "4WD" }, { driveType: undefined },
+    ]) expect(hits({ ...exact, ...wrong })).toEqual([]);
+    const searchFilters = { brand: "Nissan", model: exact.model, yearStart: exact.year, yearEnd: exact.year,
+      generation: exact.generation, market: "us", engine: exact.engine, transmission: exact.transmission };
+    expect(searchKnowledge("", { ...searchFilters, driveType: "AWD" }, target, options).some((item) => item.id.endsWith("awd-fluids"))).toBe(true);
+    expect(searchKnowledge("", { ...searchFilters, driveType: "FWD" }, target, options).some((item) => item.id.endsWith("awd-fluids"))).toBe(false);
+    expect(searchKnowledge("", searchFilters, target, options).some((item) => item.metadata.sourceType === "official_manual")).toBe(false);
+    expect(hits({ make: "Nissan", model: "Murano", generation: "Z51", year: 2014, market: "US",
+      engine: "VQ35DE", transmission: "CVT", driveType: "AWD" })).toEqual([]);
   });
 });

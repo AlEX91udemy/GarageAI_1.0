@@ -1,3 +1,4 @@
+import { receiptReplay } from "./server/receiptReplay";
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -28,6 +29,7 @@ import {
   ReminderRecord,
   ReminderKind,
 } from "./src/types";
+import { MAINTENANCE_CATEGORIES } from "./src/types";
 import {
   brands as catalogBrands,
   models as catalogModels,
@@ -49,6 +51,7 @@ import { acceptKnowledgeChunkImport, loadReviewedKnowledgeChunks } from "./src/c
 import type { IngestedKnowledgeChunk } from "./src/catalog/types";
 import { publicKnowledgeSources } from "./src/catalog/publicSources";
 import { getVehicleRecommendations } from "./src/catalog/recommendations";
+import { isOwnerManualRecommendation, ownerManualRecommendations } from "./src/catalog/ownerManualPages";
 import { verifyModification } from "./src/catalog/verification";
 import {
   prepareDocumentImage,
@@ -64,7 +67,10 @@ import { validateGarageBackup } from "./server/backup";
 import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/emailCodeAuth";
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
+import { recoverLegacyStsPhotoFields } from "./server/legacyStsPhotoOcr";
 import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
+import { sanitizeVehicleRegistrationData } from "./server/vehicleRegistrationData";
+import { resolveConfirmedGroundingVehicle, resolveConfirmedSeriesVehicle, resolveVehicleMarketUpdate } from "./server/vehicleMarketConfirmation";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaComplaints, fetchNhtsaRecalls, fetchNhtsaSafetySnapshot, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
@@ -81,16 +87,16 @@ import {
   ManualLibraryStore,
   normalizeExtractedManualSpecs,
 } from "./server/manualLibrary";
-import {
-  buildEstimateAuditPrompt,
-  normalizeEstimateAuditAiResponse,
-} from "./server/estimateAuditAi";
+import { auditEstimateWithEvidence } from "./server/estimateAuditAi";
 import {
   buildDiagnosticFallbackResponse,
   extractObdCodes,
   lookupObdCodes,
 } from "./server/diagnosticSupport";
+import { buildDiagnosticSelectionPrompt, buildLocalDiagnosticResponse, buildSelectedDiagnosticResponse, combineDiagnosticComplaint } from "./server/diagnosticHypothesisSelection";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
+import { parseVehicleManufactureYear } from "./src/utils/vehicleYear";
+import { parseOptionalVehicleVin, parseVehicleMileage } from "./src/utils/vehicleInput";
 import {
   SESSION_RENEW_THRESHOLD_MS,
   SESSION_TTL_MS,
@@ -109,8 +115,6 @@ import {
   isValidDate,
   isValidYear,
   validateCredentials,
-  validateDiagnosticResult,
-  sanitizeDiagnosticResult,
 } from "./server/validation";
 
 // Production logs must stay focused on request and startup failures.
@@ -118,6 +122,7 @@ dotenv.config({ quiet: true });
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const isLoopbackDemo = process.env.NODE_ENV === "development" && process.env.GARAGE_DEMO_LOOPBACK === "1";
 
 // Express 4 does not forward rejected promises from async route handlers.
 // Wrap route registration once so unexpected failures reach the JSON error
@@ -215,6 +220,12 @@ async function processWithDocumentAi(content: Buffer, mimeType: string, processo
 // based rate limits from being bypassed by spoofed X-Forwarded-For headers.
 const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "0", 10);
 app.set("trust proxy", Number.isInteger(trustedProxyHops) && trustedProxyHops >= 0 ? trustedProxyHops : 0);
+
+// Backups contain private garage data; apply this before parsing/auth so errors are not cacheable either.
+app.use("/api/backup", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 
 // Middleware for parsing JSON with a 10mb limit for receipt photos
 app.use(express.json({ limit: "10mb" }));
@@ -783,12 +794,12 @@ function mapManualChunksToKnowledgeSources(
   applicability: string,
 ) {
   return chunks.map((chunk) => ({
-    evidenceType: "vehicle_document_excerpt" as const,
+    evidenceType: "general_guidance" as const,
     title: chunk.sectionTitle || chunk.manualTitle,
     documentName: chunk.manualTitle,
     locator: `Стр. ${chunk.pageNumber}`,
     sourceUrl: undefined as string | undefined,
-    applicability,
+    applicability: `${applicability}; загруженный документ, полная применимость к комплектации не подтверждена.`,
   }));
 }
 
@@ -1207,6 +1218,7 @@ app.get("/api/nhtsa/decode/:vin", async (req, res) => {
     const decoded = await decodeNhtsaVin(vin);
     let recalls = [] as Awaited<ReturnType<typeof fetchNhtsaRecalls>>["recalls"];
     let recallsCount = 0;
+    let recallsStatus: "available" | "unavailable" = "unavailable";
     if (decoded.make && decoded.model && decoded.year) {
       try {
         const recallData = await fetchNhtsaRecalls({
@@ -1216,11 +1228,12 @@ app.get("/api/nhtsa/decode/:vin", async (req, res) => {
         });
         recalls = recallData.recalls;
         recallsCount = recallData.count;
+        recallsStatus = "available";
       } catch {
         // Recalls lookup is supplementary; VIN decode still succeeds if recalls fail.
       }
     }
-    return res.json({ decoded, recallsCount, recalls, source: "NHTSA" });
+    return res.json({ decoded, recallsCount, recalls, recallsStatus, recallScope: "make_model_year", source: "NHTSA" });
   } catch {
     return res.status(502).json({ error: "Сервис NHTSA временно недоступен. Попробуйте позже." });
   }
@@ -1269,12 +1282,16 @@ app.post("/api/vehicles", async (req, res) => {
   if (body.bodyType !== undefined && !VALID_BODY_TYPES.has(body.bodyType)) {
     return res.status(400).json({ error: "Некорректный тип кузова" });
   }
-  if (body.year !== undefined && (!Number.isInteger(Number(body.year)) || Number(body.year) < 1886 || Number(body.year) > new Date().getFullYear() + 1)) {
-    return res.status(400).json({ error: "Некорректный год выпуска" });
+  const vehicleYear = parseVehicleManufactureYear(body.year);
+  if (vehicleYear === undefined) {
+    return res.status(400).json({ error: "Укажите корректный год выпуска" });
   }
-  if (body.currentMileage !== undefined && (!Number.isFinite(Number(body.currentMileage)) || Number(body.currentMileage) < 0)) {
-    return res.status(400).json({ error: "Некорректный пробег" });
+  const currentMileage = parseVehicleMileage(body.currentMileage);
+  if (currentMileage === undefined) {
+    return res.status(400).json({ error: "Укажите пробег целым числом километров, от 0 до 9 999 999" });
   }
+  const vin = parseOptionalVehicleVin(body.vin);
+  if (vin === null) return res.status(400).json({ error: "VIN должен содержать 17 латинских букв и цифр без I, O и Q" });
 
   const colorHex =
     typeof body.colorHex === "string" && /^#[0-9a-f]{6}$/i.test(body.colorHex)
@@ -1290,23 +1307,27 @@ app.post("/api/vehicles", async (req, res) => {
     return res.status(400).json({ error: "Некорректные условия эксплуатации" });
   }
 
+  const market = resolveVehicleMarketUpdate({}, req.body);
+  if (market.error) return res.status(400).json({ error: market.error });
   const newVehicle: Vehicle = {
+    ...market.fields,
     id: uniqueId(body.id, "car", dbMemory.vehicles),
     make: asTrimmedString(body.make, 100),
     model: asTrimmedString(body.model, 100),
     generation: asTrimmedString(body.generation, 100),
-    year: Number(body.year) || new Date().getFullYear(),
+    year: vehicleYear,
     licensePlate: asTrimmedString(body.licensePlate, 32),
-    vin: asTrimmedString(body.vin, 32),
-    engine: asTrimmedString(body.engine, 100) || "Стандарт",
-    fuelType: asTrimmedString(body.fuelType, 60) || "Бензин (АИ-95)",
-    transmission: asTrimmedString(body.transmission, 60) || "Автомат",
-    driveType: asTrimmedString(body.driveType, 60) || "Передний",
+    vin,
+    engine: asTrimmedString(body.engine, 100),
+    fuelType: asTrimmedString(body.fuelType, 60) || undefined,
+    transmission: asTrimmedString(body.transmission, 60),
+    driveType: asTrimmedString(body.driveType, 60) || undefined,
+    registrationData: sanitizeVehicleRegistrationData(body.registrationData),
     ...(body.drivingConditions ? { drivingConditions: body.drivingConditions } : {}),
-    currentMileage: Number(body.currentMileage) || 0,
+    currentMileage,
     lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
     colorHex,
-    bodyType: body.bodyType || "sedan",
+    bodyType: body.bodyType,
     photoUrl: isSafeAssetUrl(body.photoUrl) ? body.photoUrl.trim() : undefined,
     model3dUrl: isSafeAssetUrl(body.model3dUrl) ? body.model3dUrl.trim() : undefined,
   };
@@ -1332,11 +1353,13 @@ app.put("/api/vehicles/:id", async (req, res) => {
   if (updates.bodyType !== undefined && !VALID_BODY_TYPES.has(updates.bodyType)) {
     return res.status(400).json({ error: "Некорректный тип кузова" });
   }
-  if (updates.year !== undefined && !isValidYear(updates.year)) {
+  const vehicleYear = parseVehicleManufactureYear(updates.year);
+  if (updates.year !== undefined && vehicleYear === undefined) {
     return res.status(400).json({ error: "Некорректный год выпуска" });
   }
-  if (updates.currentMileage !== undefined && asNonNegativeNumber(updates.currentMileage) === null) {
-    return res.status(400).json({ error: "Некорректный пробег" });
+  const currentMileage = parseVehicleMileage(updates.currentMileage);
+  if (updates.currentMileage !== undefined && currentMileage === undefined) {
+    return res.status(400).json({ error: "Укажите пробег целым числом километров, от 0 до 9 999 999" });
   }
   if (
     updates.colorHex !== undefined &&
@@ -1355,20 +1378,33 @@ app.put("/api/vehicles/:id", async (req, res) => {
   }
 
   const current = dbMemory.vehicles[index];
+  const vin = parseOptionalVehicleVin(updates.vin);
+  if (vin === null && updates.vin !== current.vin) {
+    return res.status(400).json({ error: "VIN должен содержать 17 латинских букв и цифр без I, O и Q" });
+  }
+  const market = resolveVehicleMarketUpdate(current, updates);
+  if (market.error) return res.status(400).json({ error: market.error });
   dbMemory.vehicles[index] = {
     ...current,
+    ...market.fields,
     make: updates.make !== undefined ? asTrimmedString(updates.make, 100) : current.make,
     model: updates.model !== undefined ? asTrimmedString(updates.model, 100) : current.model,
     generation: updates.generation !== undefined ? asTrimmedString(updates.generation, 100) : current.generation,
-    year: updates.year !== undefined ? Number(updates.year) : current.year,
+    year: vehicleYear ?? current.year,
     licensePlate: updates.licensePlate !== undefined ? asTrimmedString(updates.licensePlate, 32) : current.licensePlate,
-    vin: updates.vin !== undefined ? asTrimmedString(updates.vin, 32) : current.vin,
+    vin: updates.vin === undefined || vin === null ? current.vin : vin,
     engine: updates.engine !== undefined ? asTrimmedString(updates.engine, 100) : current.engine,
+    registrationData: updates.registrationData !== undefined
+      ? sanitizeVehicleRegistrationData({
+          ...sanitizeVehicleRegistrationData(current.registrationData),
+          ...sanitizeVehicleRegistrationData(updates.registrationData),
+        })
+      : current.registrationData,
     fuelType: updates.fuelType !== undefined ? asTrimmedString(updates.fuelType, 60) : current.fuelType,
     transmission: updates.transmission !== undefined ? asTrimmedString(updates.transmission, 60) : current.transmission,
     driveType: updates.driveType !== undefined ? asTrimmedString(updates.driveType, 60) : current.driveType,
     drivingConditions: updates.drivingConditions !== undefined ? updates.drivingConditions : current.drivingConditions,
-    currentMileage: updates.currentMileage !== undefined ? Number(updates.currentMileage) : current.currentMileage,
+    currentMileage: currentMileage ?? current.currentMileage,
     colorHex: updates.colorHex !== undefined ? updates.colorHex : current.colorHex,
     bodyType: updates.bodyType !== undefined ? updates.bodyType : current.bodyType,
     photoUrl:
@@ -1392,8 +1428,8 @@ app.put("/api/vehicles/:id", async (req, res) => {
 
 app.patch("/api/vehicles/:id/mileage", async (req, res) => {
   const { mileage } = req.body;
-  const numMileage = Number(mileage);
-  if (isNaN(numMileage) || numMileage < 0) {
+  const numMileage = parseVehicleMileage(mileage);
+  if (numMileage === undefined) {
     return res.status(400).json({ error: "Некорректное значение пробега" });
   }
 
@@ -1476,7 +1512,7 @@ app.post("/api/services", async (req, res) => {
   if (!dbMemory.vehicles.some((vehicle) => vehicle.id === body.vehicleId)) {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
-  const mileage = asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = parseVehicleMileage(body.mileage) ?? null;
   if (!isValidDate(body.date) || mileage === null) {
     return res.status(400).json({ error: "Некорректная дата или пробег" });
   }
@@ -1504,8 +1540,8 @@ app.post("/api/services", async (req, res) => {
   const partsCost = parts.reduce((sum, p) => sum + p.quantity * p.unitPrice, 0);
   const laborCost = body.laborCost === undefined ? 0 : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
   const totalCost = body.totalCost === undefined ? (laborCost === null ? null : laborCost + partsCost) : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
-  if (laborCost === null || totalCost === null) {
-    return res.status(400).json({ error: "Стоимость должна быть неотрицательным числом" });
+  if (laborCost === null || totalCost === null || totalCost > 1_000_000_000) {
+    return res.status(400).json({ error: "Итоговая стоимость должна быть от 0 до 1 000 000 000" });
   }
 
   const newRecord: ServiceRecord = {
@@ -1526,6 +1562,10 @@ app.post("/api/services", async (req, res) => {
     notes: asTrimmedString(body.notes, 2000),
   };
 
+  if (typeof body.id === "string" && body.id.startsWith("srv-scan-") && (body.completedTaskId || body.installedPartIds?.length)) return res.status(400).json({ error: "Чек не может завершать задачи или устанавливать выбранные детали" });
+  const replay = receiptReplay("srv", body.id, dbMemory.serviceRecords, newRecord);
+  if (replay.status === "match") return res.status(200).json(replay.record);
+  if (replay.status === "conflict") return res.status(409).json({ error: "Этот чек уже сохранён с другими данными. Проверьте запись в гараже." });
   dbMemory.serviceRecords.unshift(newRecord);
 
   // Auto-update car mileage if record mileage is higher
@@ -1590,10 +1630,10 @@ app.put("/api/services/:id", async (req, res) => {
   if (body.date !== undefined && !isValidDate(body.date)) {
     return res.status(400).json({ error: "Некорректная дата записи" });
   }
-  const mileage = body.mileage === undefined ? current.mileage : asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = body.mileage === undefined ? current.mileage : parseVehicleMileage(body.mileage) ?? null;
   const laborCost = body.laborCost === undefined ? current.laborCost : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
-  const totalCost = body.totalCost === undefined ? current.totalCost : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
-  if (mileage === null || laborCost === null || totalCost === null) {
+  const explicitTotal = body.totalCost === undefined ? undefined : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
+  if (mileage === null || laborCost === null || explicitTotal === null) {
     return res.status(400).json({ error: "Пробег и стоимость должны быть неотрицательными числами" });
   }
 
@@ -1616,6 +1656,13 @@ app.put("/api/services/:id", async (req, res) => {
       return res.status(400).json({ error: "Количество и цена запчастей должны быть корректными" });
     }
     parts = normalizedParts as NonNullable<typeof normalizedParts[number]>[];
+  }
+
+  const totalCost = explicitTotal ?? (body.laborCost !== undefined || Array.isArray(body.parts)
+    ? laborCost + (parts ?? []).reduce((sum, part) => sum + part.quantity * part.unitPrice, 0)
+    : current.totalCost);
+  if (!Number.isFinite(totalCost) || totalCost < 0 || totalCost > 1_000_000_000) {
+    return res.status(400).json({ error: "Итоговая стоимость должна быть от 0 до 1 000 000 000" });
   }
 
   dbMemory.serviceRecords[index] = {
@@ -1705,7 +1752,7 @@ app.post("/api/fuel", async (req, res) => {
   if (totalCost === null) {
     return res.status(400).json({ error: "Сумма заправки должна быть неотрицательным числом" });
   }
-  const mileage = body.mileage === undefined ? 0 : asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = body.mileage === undefined ? 0 : parseVehicleMileage(body.mileage) ?? null;
   if (mileage === null) {
     return res.status(400).json({ error: "Пробег должен быть неотрицательным числом" });
   }
@@ -1739,6 +1786,9 @@ app.post("/api/fuel", async (req, res) => {
     calculatedConsumption,
   };
 
+  const replay = receiptReplay("fuel", body.id, dbMemory.fuelRecords, newFuel);
+  if (replay.status === "match") return res.status(200).json(replay.record);
+  if (replay.status === "conflict") return res.status(409).json({ error: "Этот чек уже сохранён с другими данными. Проверьте запись в гараже." });
   dbMemory.fuelRecords.unshift(newFuel);
 
   // Update vehicle mileage if higher
@@ -1797,6 +1847,13 @@ app.post("/api/inventory", async (req, res) => {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
 
+  if (body.purchaseDate !== undefined && !isValidDate(body.purchaseDate)) {
+    return res.status(400).json({ error: "Укажите корректную дату покупки" });
+  }
+  if (body.category !== undefined && !MAINTENANCE_CATEGORIES.some((category) => category === body.category)) {
+    return res.status(400).json({ error: "Укажите категорию из списка" });
+  }
+
   const newPart: GaragePart = {
     id: uniqueId(body.id, "gp", dbMemory.garageParts),
     vehicleId: body.vehicleId || "all",
@@ -1839,6 +1896,19 @@ app.put("/api/inventory/:id", async (req, res) => {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
 
+  const quantity = body.quantity === undefined ? current.quantity : asStrictNonNegativeNumber(body.quantity, 1_000_000);
+  const purchasePrice = body.purchasePrice === undefined ? current.purchasePrice : asStrictNonNegativeNumber(body.purchasePrice, 1_000_000_000);
+  if (quantity === null || (body.quantity !== undefined && quantity <= 0) || purchasePrice === null) {
+    return res.status(400).json({ error: "Проверьте количество и цену детали" });
+  }
+
+  if (body.purchaseDate !== undefined && !isValidDate(body.purchaseDate)) {
+    return res.status(400).json({ error: "Укажите корректную дату покупки" });
+  }
+  if (body.category !== undefined && !MAINTENANCE_CATEGORIES.some((category) => category === body.category)) {
+    return res.status(400).json({ error: "Укажите категорию из списка" });
+  }
+
   dbMemory.garageParts[index] = {
     ...current,
     vehicleId: typeof body.vehicleId === "string" && body.vehicleId.trim() ? body.vehicleId : current.vehicleId,
@@ -1848,8 +1918,8 @@ app.put("/api/inventory/:id", async (req, res) => {
       typeof body.partNumber === "string" && body.partNumber.trim()
         ? body.partNumber.trim().toUpperCase()
         : current.partNumber,
-    quantity: body.quantity !== undefined ? asStrictNonNegativeNumber(body.quantity, 1_000_000) ?? current.quantity : current.quantity,
-    purchasePrice: body.purchasePrice !== undefined ? asStrictNonNegativeNumber(body.purchasePrice, 1_000_000_000) ?? current.purchasePrice : current.purchasePrice,
+    quantity,
+    purchasePrice,
     purchaseDate: typeof body.purchaseDate === "string" ? body.purchaseDate : current.purchaseDate,
     location: typeof body.location === "string" ? body.location : current.location,
     status:
@@ -2153,7 +2223,7 @@ app.post("/api/oem-schedule", async (req, res) => {
     // Keep the API compatible with older clients that only sent the mileage interval.
     const intervalMonths = item.intervalMonths === undefined ? 12 : asStrictNonNegativeNumber(item.intervalMonths, 240);
     const lastDoneKm = item.lastDoneKm === undefined ? undefined : asStrictNonNegativeNumber(item.lastDoneKm, 1_000_000_000);
-    if (!title || intervalKm === null || intervalKm <= 0 || intervalMonths === null || intervalMonths <= 0 || (item.lastDoneKm !== undefined && lastDoneKm === null)) {
+    if (!title || intervalKm === null || intervalKm <= 0 || intervalMonths === null || !Number.isInteger(intervalMonths) || intervalMonths <= 0 || (item.lastDoneKm !== undefined && lastDoneKm === null)) {
       return res.status(400).json({ error: `Некорректные данные пункта регламента №${index + 1}` });
     }
     if (item.lastDoneDate !== undefined && item.lastDoneDate !== "" && !isValidDate(item.lastDoneDate)) {
@@ -2197,7 +2267,7 @@ app.put("/api/oem-schedule/:id", async (req, res) => {
   const intervalKm = body.intervalKm === undefined ? current.intervalKm : asStrictNonNegativeNumber(body.intervalKm, 1_000_000);
   const intervalMonths = body.intervalMonths === undefined ? current.intervalMonths : asStrictNonNegativeNumber(body.intervalMonths, 240);
   const lastDoneKm = body.lastDoneKm === undefined ? current.lastDoneKm : asStrictNonNegativeNumber(body.lastDoneKm, 1_000_000_000);
-  if (intervalKm === null || intervalKm <= 0 || intervalMonths === null || intervalMonths <= 0 || (body.lastDoneKm !== undefined && lastDoneKm === null)) {
+  if (intervalKm === null || intervalKm <= 0 || intervalMonths === null || !Number.isInteger(intervalMonths) || intervalMonths <= 0 || (body.lastDoneKm !== undefined && lastDoneKm === null)) {
     return res.status(400).json({ error: "Интервалы регламента и пробег должны быть корректными положительными числами" });
   }
   if (body.lastDoneDate !== undefined && body.lastDoneDate !== "" && !isValidDate(body.lastDoneDate)) {
@@ -3146,8 +3216,16 @@ app.get("/api/auth/session", async (req, res) => {
 // ---------------------------------------------------------------------------
 
 app.get("/api/backup/export", requireAuth, (req, res) => {
-  const requestedVehicleId = typeof req.query.vehicleId === "string" ? req.query.vehicleId : null;
-  const vehicleId = requestedVehicleId && dbMemory.vehicles.some((vehicle) => vehicle.id === requestedVehicleId) ? requestedVehicleId : null;
+  const requestedVehicleId = req.query.vehicleId;
+  const hasArraySelector = Object.keys(req.query).some((key) => key.startsWith("vehicleId["));
+  if (hasArraySelector || (requestedVehicleId !== undefined && (
+    typeof requestedVehicleId !== "string"
+    || !requestedVehicleId.trim()
+    || !dbMemory.vehicles.some((vehicle) => vehicle.id === requestedVehicleId)
+  ))) {
+    return res.status(404).json({ error: "Автомобиль не найден" });
+  }
+  const vehicleId = requestedVehicleId;
   const exported = vehicleId ? {
     ...dbMemory,
     vehicles: dbMemory.vehicles.filter((vehicle) => vehicle.id === vehicleId),
@@ -3327,9 +3405,9 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
 // 1. Diagnostic Assistant
 app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
   try {
-    const rawProblem = asTrimmedString(
-      req.body.problemDescription || req.body.symptoms,
-      4_000,
+    const rawProblem = combineDiagnosticComplaint(
+      asTrimmedString(req.body.problemDescription || req.body.symptoms, 4_000),
+      asTrimmedString(req.body.userNotes, 2_000),
     );
     const detectedObdCodes = extractObdCodes(rawProblem, req.body.obdCodes);
     const conditionTags: string[] = Array.isArray(req.body.conditionTags)
@@ -3343,6 +3421,7 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       req.body.vehicle && typeof req.body.vehicle === "object" && !Array.isArray(req.body.vehicle)
         ? req.body.vehicle
         : {
+            id: req.body.vehicleId,
             make: req.body.make,
             model: req.body.model,
             generation: req.body.generation,
@@ -3355,15 +3434,11 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
             driveType: req.body.driveType,
           };
     const vehicle = rawVehicle;
-    const userNotes = asTrimmedString(req.body.userNotes, 2_000);
-    const rawRecentHistory = req.body.recentHistory ||
-      (Array.isArray(req.body.serviceHistory) ? JSON.stringify(req.body.serviceHistory) : req.body.serviceHistory);
-    const recentHistory = asTrimmedString(rawRecentHistory, 8_000);
     const currentMileage = asNonNegativeNumber(vehicle.currentMileage, 1_000_000_000);
     const vehicleMake = asTrimmedString(vehicle.make, 80);
     const vehicleModel = asTrimmedString(vehicle.model, 120);
     const vehicleGeneration = asTrimmedString(vehicle.generation, 120);
-    const vehicleMarket = asTrimmedString(vehicle.market, 24);
+
     const vehicleEngine = asTrimmedString(vehicle.engine, 120);
     const vehicleTransmission = asTrimmedString(vehicle.transmission, 80);
     const vehicleDriveType = asTrimmedString(vehicle.driveType, 80);
@@ -3384,17 +3459,28 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       .filter(Boolean)
       .join(" ");
 
-    const knowledgeContext = searchKnowledge(enrichedQuery, {
-      brand: vehicleMake || undefined,
-      model: vehicleModel || undefined,
-      generation: vehicleGeneration || undefined,
-      market: vehicleMarket || undefined,
-      yearStart: vehicleYear ? Number(vehicleYear) : undefined,
-      yearEnd: vehicleYear ? Number(vehicleYear) : undefined,
-      engine: vehicleEngine || undefined,
-      transmission: vehicleTransmission || undefined,
-    }).slice(0, 5);
-    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, enrichedQuery).slice(0, 5);
+    const confirmedVehicle = resolveConfirmedGroundingVehicle(dbMemory.vehicles, vehicle);
+    const confirmedSeries = resolveConfirmedSeriesVehicle(dbMemory.vehicles, vehicle);
+    const officialSeriesReferences = confirmedSeries ? ownerManualRecommendations(confirmedSeries, [problemDescription, ...conditionTags].join(" ")) : [];
+    if (isLoopbackDemo) {
+      return res.json(buildLocalDiagnosticResponse({
+        vehicleMake, vehicleModel, problemDescription, obdCodes: detectedObdCodes, conditionTags,
+        officialSeriesReferences,
+      }));
+    }
+    const confirmedMarket = confirmedVehicle?.market;
+    const catalogContext = getVehicleRecommendations({
+      make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: confirmedMarket,
+      year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission,
+      fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0,
+    }, enrichedQuery, undefined, { matchPolicy: "exact_configuration" });
+    const exactContext = catalogContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    // Match official series pages to the complaint, not to injected OBD search keywords.
+    const recommendationContext = [
+      ...exactContext,
+      ...officialSeriesReferences,
+      ...catalogContext.filter((item) => item.evidenceType !== "vehicle_document_excerpt" && !isOwnerManualRecommendation(item.id)),
+    ].slice(0, 5);
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const numericDiagnosticYear = vehicleYear ? Number(vehicleYear) : null;
     const [uploadedManualChunks, nhtsaSafetyContext] = await Promise.all([
@@ -3408,9 +3494,12 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
             transmission: vehicleTransmission || undefined,
             query: enrichedQuery,
             limit: 4,
+          }).catch(() => {
+            console.warn("Diagnostic manual lookup unavailable");
+            return [];
           })
         : Promise.resolve([]),
-      vehicleMake && vehicleModel && numericDiagnosticYear
+      vehicleMake && vehicleModel && numericDiagnosticYear && confirmedMarket === "US"
         ? fetchNhtsaSafetySnapshot({
             make: vehicleMake,
             model: vehicleModel,
@@ -3418,17 +3507,6 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
           })
         : Promise.resolve(null),
     ]);
-    const nhtsaSafetyBlock = nhtsaSafetyContext
-      ? [
-          nhtsaSafetyContext.recallsCount > 0
-            ? `Отзывные кампании (${nhtsaSafetyContext.recallsCount}): ${nhtsaSafetyContext.recalls.map((r) => `${r.campaignNumber} [${r.component}]${r.parkIt ? " [STOP/Park It]" : ""}`).join("; ")}`
-            : "Отзывные кампании: не найдено.",
-          nhtsaSafetyContext.complaintsCount > 0
-            ? `Жалобы владельцев (${nhtsaSafetyContext.complaintsCount}): ${nhtsaSafetyContext.topComplaintComponents.map((c) => `${c.component} (${c.count})`).join("; ")}`
-            : "Жалобы владельцев: не найдено.",
-        ].join("\n")
-      : "Данных NHTSA по конкретной марке/модели/году нет или запрос не выполнялся.";
-    const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
     const knowledgeSources = [
       ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
       ...recommendationContext.map((item) => ({
@@ -3440,78 +3518,6 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
         applicability: item.applicability,
       })),
     ];
-    const retrievedRecommendations = recommendationContext.length
-      ? recommendationContext.map((item) => "[" + item.risk + "; " + item.evidenceType + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + (item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : "") + ")").join("\n")
-      : "Подходящих правил для запроса нет.";
-    const exactLines = [
-      ...uploadedManualChunks.map((chunk) => `${chunk.content} (Документ: ${chunk.manualTitle}; Стр. ${chunk.pageNumber}.)`),
-      ...exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)"),
-    ];
-    const exactManualContext = exactLines.length
-      ? exactLines.join("\n")
-      : "Точной выдержки руководства для всей конфигурации автомобиля в базе нет. Не выдавай общие правила за заводские данные.";
-    const retrievedContext = knowledgeContext.length
-      ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source}${item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : ""})`).join("\n")
-      : "Подходящих подтверждённых фрагментов локальной базы нет. Не выдавай предположения за факт.";
-
-    const prompt = `Ты — ведущий профессиональный автомеханик и диагност в сервисной системе "Garage AI Rev".
-Твоя задача: по профилю автомобиля, пробегу, истории обслуживания и симптомам предложить гипотезы и безопасную последовательность проверок. Это предварительная оценка, не подтверждённый диагноз и не замена осмотру специалиста. Не выдумывай статистическую точность, цены, артикулы или доказательства.
-
-ДАННЫЕ АВТОМОБИЛЯ:
-- Марка и модель: ${vehicleMake || "Не указана"} ${vehicleModel} (${vehicleGeneration})
-- Рынок спецификации: ${vehicleMarket || "Не указан"}
-- Год выпуска: ${vehicleYear || "Не указан"}
-- Текущий пробег: ${currentMileage !== null ? currentMileage.toLocaleString("ru-RU") + " км" : "Не указан"}
-- Двигатель / КПП: ${vehicleEngine || "Стандарт"} / ${vehicleTransmission || "Стандарт"}
-- Тип топлива: ${asTrimmedString(vehicle.fuelType, 80) || "Не указан"}
-- Тип привода: ${vehicleDriveType || "Стандарт"}
-
-ИСТОРИЯ ПРЕДЫДУЩИХ ОБСЛУЖИВАНИЙ:
-${recentHistory || "Ранее зафиксированных записей нет или стандартное ТО."}
-
-ОПИСАНИЕ СИМПТОМОВ / ЖАЛОБА ВЛАДЕЛЬЦА:
-"${problemDescription}"
-${detectedObdCodes.length > 0 ? `КОДЫ ОШИБОК OBD-II (DTC): ${obdEntries.map((e) => `${e.code} (${e.meaning})`).join("; ")}` : ""}
-${conditionTags.length > 0 ? `УСЛОВИЯ ПРОЯВЛЕНИЯ: ${conditionTags.join(", ")}` : ""}
-${userNotes ? `Дополнительные примечания: ${userNotes}` : ""}
-
-РЕЛЕВАНТНЫЙ КОНТЕКСТ KNOWLEDGE BASE (RAG):
-${retrievedContext}
-
-ПРАКТИЧЕСКИЕ РЕКОМЕНДАЦИИ ИЗ РЕЕСТРА ПУБЛИЧНЫХ ИСТОЧНИКОВ И ВЫДЕРЖЕК РУКОВОДСТВА:
-${retrievedRecommendations}
-Если источник имеет тип make_guidance или model_series_guidance, используй его только как низкоуверенную справочную подсказку, не как подтверждённую частоту поломок.
-
-ТОЧНЫЕ ВЫДЕРЖКИ РУКОВОДСТВА ДЛЯ ЭТОЙ КОНФИГУРАЦИИ:
-${exactManualContext}
-
-ОФИЦИАЛЬНЫЕ ОТЗЫВНЫЕ КАМПАНИИ И ЖАЛОБЫ (NHTSA):
-${nhtsaSafetyBlock}
-
-Правила: сведения с evidenceType=vehicle_document_excerpt считаются применимыми только к указанной конфигурации и должны пересказываться с сохранением ссылки на раздел/страницу. Сведения с evidenceType=general_guidance являются общими и не могут выдавать точные объёмы, интервалы, моменты затяжки или совместимость деталей. Отделяй подтверждённые сведения от диагностических гипотез; для тормозов, рулевого управления, перегрева, топлива, двигателя и подушек безопасности явно указывай уровень риска. Если точной выдержки руководства нет, скажи это прямо и направь к официальному руководству или на СТО.
-
-Сформируй ответ в формате JSON строго по следующей схеме:
-{
-  "primaryDiagnosis": "Краткое название наиболее вероятной неисправности",
-  "summary": "краткий профессиональный вывод (1-2 предложения)",
-  "urgency": "high" | "medium" | "low",
-  "safetyAssessment": "оценка риска для безопасности движения",
-  "likelyCauses": [
-    { "cause": "проверяемая диагностическая гипотеза" }
-  ],
-  "possibleCauses": [
-    {
-      "cause": "название причины",
-      "explanation": "подробное объяснение механизма неисправности",
-      "checkMethod": "как проверить в гараже или на СТО"
-    }
-  ],
-  "diagnosticSteps": ["шаг 1 проверки", "шаг 2", "шаг 3"],
-  "mechanicTip": "совет мастера для владельца именно этого кузова/модели/мотора",
-  "proTip": "совет мастера",
-  "knowledgeSources": []
-}`;
-
     const fallbackInput = {
       vehicleMake,
       vehicleModel,
@@ -3524,6 +3530,15 @@ ${nhtsaSafetyBlock}
       nhtsaSafetyContext,
     };
 
+    // The user-entered make/description cannot establish an ECU-specific
+    // definition. Do not let generation invent one from the code string.
+    if (obdEntries.some((entry) => entry.scope === "manufacturer_unverified")) {
+      return res.json(buildDiagnosticFallbackResponse({
+        ...fallbackInput,
+        fallbackReason: "unverified_oem",
+      }));
+    }
+
     if (!hasTextAiConfiguration(process.env)) {
       return res.json(buildDiagnosticFallbackResponse({
         ...fallbackInput,
@@ -3532,21 +3547,16 @@ ${nhtsaSafetyBlock}
     }
 
     try {
+      const prompt = buildDiagnosticSelectionPrompt(problemDescription, detectedObdCodes, conditionTags);
       const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
-      const parsed = parseJsonSafely(responseText, {});
-      if (!validateDiagnosticResult(parsed)) {
+      const result = buildSelectedDiagnosticResponse(fallbackInput, parseJsonSafely(responseText, {}));
+      if (!result) {
         return res.json(buildDiagnosticFallbackResponse({
           ...fallbackInput,
           fallbackReason: "provider_error",
         }));
       }
-      return res.json({
-        ...sanitizeDiagnosticResult(parsed),
-        knowledgeSources,
-        ...(nhtsaSafetyContext ? { nhtsaSafetyContext } : {}),
-        detectedObdCodes,
-        analysisMode: "ai_llm",
-      });
+      return res.json(result);
     } catch {
       return res.json(buildDiagnosticFallbackResponse({
         ...fallbackInput,
@@ -3768,6 +3778,7 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
 
 // 2a. Structured OCR for Russian vehicle registration and title documents
 app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const { imageBase64, mimeType } = req.body;
     if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ error: "Изображение СТС не предоставлено." });
@@ -3851,6 +3862,13 @@ app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => 
       mergedLocalText = mergeOcrText(mergedLocalText, localBinary.text);
       localParsed = parseVehicleDocumentText(mergedLocalText);
     }
+    if (localParsed.documentType !== "sts" || !localParsed.make || !localParsed.model || !localParsed.year) {
+      const verifiedFields = await recoverLegacyStsPhotoFields(decodedImage);
+      if (verifiedFields) {
+        // Never backfill an unreliable VIN or other guessed fields from the full-page pass.
+        return res.json(normalizeVehicleDocumentResult({ ...verifiedFields, _source: "local-tesseract-legacy-sts" }));
+      }
+    }
     return res.json(normalizeVehicleDocumentResult({ ...localParsed, _source: "local-tesseract" }, mergedLocalText));
   } catch {
     console.error("Vehicle document OCR failed");
@@ -3926,7 +3944,7 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
       limit: 5,
     });
     const manualExcerptsText = manualChunks.length > 0
-      ? `\nФрагменты из загруженной инструкции владельца (приоритетный источник):\n${manualChunks.map((c) => `[${c.manualTitle}, Стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
+      ? `\nСправочные фрагменты загруженных документов (полная применимость не подтверждена):\n${manualChunks.map((c) => `[${c.manualTitle}, стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
       : "";
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
@@ -3936,7 +3954,7 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
 - Двигатель / модификация: ${safeEngine || "Стандартный двигатель"}
 - Тип топлива: ${safeFuelType || "Бензин"}${safeTransmission ? `\n- КПП: ${safeTransmission}` : ""}
 ${manualExcerptsText}
-Опирайся на загруженную инструкцию владельца (если приведена выше) и официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) с адаптацией для умеренных условий эксплуатации.
+Не представляй сгенерированный результат как официальный регламент. Загруженные документы не подтверждают рынок и комплектацию: не выводи из них неподтверждённые интервалы, нормы и спецификации. Сверка с официальным руководством для автомобиля обязательна.
 Сформируй JSON со следующими полями:
 {
   "recommendationSummary": "общее описание регламента, например 'Интервал ТО: 10 000 км или 12 месяцев'",
@@ -3966,7 +3984,7 @@ ${manualExcerptsText}
     }
     res.json({
       ...normalized,
-      confidence: manualChunks.length > 0 ? "manual_grounded" : "ai_fallback",
+      confidence: "ai_fallback",
       knowledgeSources: mapManualChunksToKnowledgeSources(manualChunks, `${safeMake} ${safeModel}`),
     });
   } catch (error: any) {
@@ -4275,109 +4293,76 @@ app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
       return res.status(400).json({ error: "Данные сметы СТО не переданы." });
     }
 
-    const safeMake = normalizePartLookupText(rawVehicle.make, 80);
-    const safeModel = normalizePartLookupText(rawVehicle.model, 120);
-    const numericYear = Number(rawVehicle.year);
-    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
-    const works = Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20) : [];
-    const parts = Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20) : [];
+    const vehicle = {
+      make: normalizePartLookupText(rawVehicle.make, 80),
+      model: normalizePartLookupText(rawVehicle.model, 120),
+      year: isValidYear(rawVehicle.year) ? Number(rawVehicle.year) : undefined,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || undefined,
+      market: normalizePartLookupText(rawVehicle.market, 40) || undefined,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+      driveType: normalizePartLookupText(rawVehicle.driveType, 80) || undefined,
+      fuelType: normalizePartLookupText(rawVehicle.fuelType, 40) || undefined,
+      currentMileage: asStrictNonNegativeNumber(rawVehicle.currentMileage) ?? undefined,
+    };
+    const numberField = (value: unknown) =>
+      typeof value === "number" || (typeof value === "string" && value.trim())
+        ? asStrictNonNegativeNumber(value) ?? undefined
+        : undefined;
+    const estimate = {
+      title: normalizePartLookupText(rawEstimate.title, 160),
+      totalCost: numberField(rawEstimate.totalCost),
+      works: Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20).map((w) => ({
+        description: normalizePartLookupText(w?.description, 160),
+        cost: numberField(w?.cost),
+      })) : [],
+      parts: Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20).map((p) => ({
+        name: normalizePartLookupText(p?.name, 140),
+        brand: normalizePartLookupText(p?.brand, 60),
+        partNumber: normalizePartLookupText(p?.partNumber, 40),
+        quantity: numberField(p?.quantity),
+        unitPrice: numberField(p?.unitPrice ?? p?.price),
+      })) : [],
+    };
     const searchQuery = [
-      normalizePartLookupText(rawEstimate.title, 120),
-      ...works.map((w: any) => normalizePartLookupText(w?.description, 80)),
-      ...parts.map((p: any) => normalizePartLookupText(p?.name, 80)),
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .slice(0, 300) || "масло свечи тормоза ТО интервал";
+      estimate.title,
+      ...estimate.works.map((w) => w.description),
+      ...estimate.parts.map((p) => p.name),
+    ].filter(Boolean).join(" ").slice(0, 300);
 
-    const currentUserId = requestContext.getStore()?.userId ?? null;
-    const manualChunks = safeMake && safeModel
-      ? await searchScopedManualChunks({
-          userId: currentUserId,
-          make: safeMake,
-          model: safeModel,
-          year: validYear ?? null,
-          engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
-          transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+    const confirmedVehicle = resolveConfirmedGroundingVehicle(dbMemory.vehicles, rawVehicle);
+    const evidence = searchQuery && confirmedVehicle ? getVehicleRecommendations(confirmedVehicle, searchQuery, undefined, { matchPolicy: "exact_configuration" })
+      .filter((item) => item.evidenceType === "vehicle_document_excerpt" && item.knowledgeLevel === "configuration" && item.citation)
+      .slice(0, 5)
+      .map((item, index) => ({
+        id: `source-${index + 1}`,
+        reference: `${item.citation?.documentName || item.title} · ${item.citation?.locator}`,
+        content: item.text,
+      })) : [];
+    // An owner's uploaded file is a reference lead, not verified evidence for an
+    // external model. Expose its page in this owner's response but never send it.
+    const manualReferenceLeads = vehicle.make && vehicle.model && searchQuery
+      ? (await searchScopedManualChunks({
+          userId: requestContext.getStore()?.userId ?? null,
+          make: vehicle.make,
+          model: vehicle.model,
+          year: vehicle.year ?? null,
+          engine: vehicle.engine,
+          transmission: vehicle.transmission,
           query: searchQuery,
           limit: 5,
-        })
-      : [];
-    const manualReferences = Array.from(
-      new Set(manualChunks.map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)),
-    );
-
-    const serviceHistory = Array.isArray(body.serviceHistory)
-      ? body.serviceHistory
-          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
-          .slice(0, 8)
-          .map((item: any) => ({
-            date: normalizePartLookupText(item.date, 20),
-            mileage: Number(item.mileage) || 0,
-            title: normalizePartLookupText(item.title, 120),
-          }))
+        }).catch(() => [])).map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)
       : [];
 
-    if (!hasTextAiConfiguration(process.env)) {
-      return res.json({
-        verdict: manualChunks.length > 0
-          ? `Найдены фрагменты из вашего мануала (${manualChunks.length}), но для AI-сверки требуется Gemini или OpenRouter API.`
-          : "Для углублённого AI-аудита сметы требуется настройка Gemini или OpenRouter API.",
-        riskLevel: "medium",
-        potentialSavingsRub: 0,
-        findings: manualChunks.slice(0, 3).map((c) => ({
-          title: c.sectionTitle || `${c.manualTitle} (стр. ${c.pageNumber})`,
-          severity: "info",
-          reason: c.content.slice(0, 280),
-          potentialSavingRub: null,
-          sourceBasis: "manual_excerpt",
-        })),
-        questionsForAdvisor: [
-          "Подтвердите соответствие вязкости и допусков жидкостей руководству автомобиля.",
-        ],
-        manualReferences,
-        mode: "catalog_only",
-      });
-    }
-
-    const prompt = buildEstimateAuditPrompt({
-      vehicle: {
-        make: safeMake,
-        model: safeModel,
-        year: validYear,
-        engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
-        transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
-        currentMileage: Number.isFinite(Number(rawVehicle.currentMileage)) ? Number(rawVehicle.currentMileage) : undefined,
-      },
-      estimate: {
-        title: normalizePartLookupText(rawEstimate.title, 160),
-        serviceCenter: normalizePartLookupText(rawEstimate.serviceCenter, 100),
-        totalCost: Number(rawEstimate.totalCost) || 0,
-        works: works.map((w: any) => ({ description: w?.description, cost: Number(w?.cost) || 0 })),
-        parts: parts.map((p: any) => ({
-          name: p?.name,
-          brand: p?.brand,
-          partNumber: p?.partNumber,
-          quantity: Number(p?.quantity) || 1,
-          unitPrice: Number(p?.unitPrice ?? p?.price) || 0,
-        })),
-      },
-      serviceHistory,
-      manualChunks,
+    const result = await auditEstimateWithEvidence({ vehicle, estimate, evidence }, {
+      manualReferenceLeads,
+      ...(hasTextAiConfiguration(process.env) ? {
+        generate: async (prompt) => parseJsonSafely(await generateAiJsonText(prompt, "GarageAI Estimate Audit"), null),
+      } : {}),
     });
-
-    const responseText = await generateAiJsonText(prompt, "GarageAI Estimate Audit");
-    const parsed = parseJsonSafely(responseText, null);
-    const normalized = normalizeEstimateAuditAiResponse(parsed, {
-      manualReferences,
-      mode: "ai_grounded",
-    });
-    if (!normalized) {
-      return res.status(502).json({ error: "Сервис AI-аудита сметы вернул некорректный ответ." });
-    }
-    return res.json(normalized);
+    return res.json(result);
   } catch (error) {
-    console.error("Estimate audit AI error:", error instanceof Error ? error.message : "unknown");
+    console.error("Estimate audit failed");
     return res.status(500).json({ error: "Не удалось выполнить AI-аудит сметы." });
   }
 });
@@ -4463,7 +4448,7 @@ async function startServer() {
     await store.initialize();
     await store.healthCheck();
   }
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production" && !isLoopbackDemo) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -4488,8 +4473,9 @@ async function startServer() {
     return res.status(safe.status).json({ error: safe.message });
   });
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Garage AI Server running on http://0.0.0.0:${PORT}`);
+  const listenHost = isLoopbackDemo ? "127.0.0.1" : "0.0.0.0";
+  app.listen(PORT, listenHost, () => {
+    console.log(`Garage AI Server running on http://${listenHost}:${PORT}`);
   });
 }
 

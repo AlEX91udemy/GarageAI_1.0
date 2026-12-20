@@ -198,6 +198,15 @@ describe("OCR scanner API contracts", () => {
     });
   });
 
+
+  it("passes a scanner cancellation signal to the request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ documentType: "sts" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = new AbortController().signal;
+    await requestVehicleDocumentOcr("AAAA", "image/jpeg", signal);
+    expect(fetchMock.mock.calls[0][1].signal).toBe(signal);
+  });
+
   it("rejects malformed OCR response shapes for all scanner endpoints", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 })));
 

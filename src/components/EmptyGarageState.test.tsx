@@ -24,6 +24,7 @@ describe("EmptyGarageState", () => {
     const onAddVehicle = vi.fn();
     const onLoadDemoGarage = vi.fn();
     const onOpenScanReceipt = vi.fn();
+    const onOpenScanVehicleDocument = vi.fn();
     const onOpenAiDiagnostics = vi.fn();
 
     act(() => {
@@ -32,6 +33,7 @@ describe("EmptyGarageState", () => {
           onAddVehicle={onAddVehicle}
           onLoadDemoGarage={onLoadDemoGarage}
           onOpenScanReceipt={onOpenScanReceipt}
+          onOpenScanVehicleDocument={onOpenScanVehicleDocument}
           onOpenAiDiagnostics={onOpenAiDiagnostics}
         />,
       );
@@ -41,12 +43,14 @@ describe("EmptyGarageState", () => {
       container.querySelector<HTMLButtonElement>("#empty-garage-add-vehicle")?.click();
       container.querySelector<HTMLButtonElement>("#empty-garage-load-demo")?.click();
       container.querySelector<HTMLButtonElement>("#empty-garage-scan-receipt")?.click();
+      container.querySelector<HTMLButtonElement>("#empty-garage-scan-vehicle-document")?.click();
       container.querySelector<HTMLButtonElement>("#empty-garage-ai-diagnostics")?.click();
     });
 
     expect(onAddVehicle).toHaveBeenCalledOnce();
     expect(onLoadDemoGarage).toHaveBeenCalledOnce();
     expect(onOpenScanReceipt).toHaveBeenCalledOnce();
+    expect(onOpenScanVehicleDocument).toHaveBeenCalledOnce();
     expect(onOpenAiDiagnostics).toHaveBeenCalledOnce();
   });
 
@@ -56,5 +60,6 @@ describe("EmptyGarageState", () => {
     });
 
     expect(container.querySelector("#empty-garage-load-demo")).toBeNull();
+    expect(container.querySelector("#empty-garage-scan-vehicle-document")).toBeNull();
   });
 });

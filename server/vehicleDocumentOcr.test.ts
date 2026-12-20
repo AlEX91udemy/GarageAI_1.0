@@ -1,3 +1,4 @@
+import { hasLegacyStsLabels, resolveLegacyStsFields } from "./legacyStsPhotoOcr";
 import { describe, expect, it } from "vitest";
 import {
   extractRussianPlateFromText,
@@ -8,6 +9,28 @@ import {
 } from "./vehicleDocumentOcr";
 
 describe("vehicleDocumentOcr", () => {
+  it("splits a combined STS field without inventing fields on a blank or unrelated document", () => {
+    const title = "Свидетельство о регистрации ТС";
+    for (const [label, make, model] of [["Марка, модель: ГАЗ 3110", "ГАЗ", "3110"], ["Марка. модель\nVOLKSWAGEN POLO", "VOLKSWAGEN", "POLO"], ["Марка, модель LAND ROVER RANGE ROVER", "LAND ROVER", "RANGE ROVER"]]) {
+      expect(parseVehicleDocumentText(title + "\n" + label)).toMatchObject({ make, model });
+    }
+    expect(parseVehicleDocumentText(title + "\nМарка, модель\nТип ТС: седан").model).toBeNull();
+  });
+
+  it("rejects a damaged combined make and the engine-model label as vehicle identity", () => {
+    const parsed = parseVehicleDocumentText("Свидетельство о регистрации ТС\nМарка, модель: yo KSWAGEN POLO\nМодель двигателя");
+    expect(parsed.make).toBeNull();
+    expect(parsed.model).toBeNull();
+  });
+
+  it("does not mistake mass or engine size for a missing year", () => {
+    const title = "Свидетельство о регистрации ТС\nМарка, модель: ГАЗ 3110\n";
+    expect(parseVehicleDocumentText(title + "Масса без нагрузки\n2001").year).toBeNull();
+    expect(parseVehicleDocumentText("СТС\nМарка, модель: PEUGEOT 2008").year).toBeNull();
+    expect(parseVehicleDocumentText(title + "Масса без нагрузки 2001 кг\nОбъём двигателя 1998 см3").year).toBeNull();
+    expect(parseVehicleDocumentText(title + "Масса без нагрузки 2001 кг\nГод выпуска ТС: 1998").year).toBe(1998);
+  });
+
   it("extracts VIN, Russian plate, STS number, make, model, engine specs from STS OCR text", () => {
     const ocrText = [
       "СВИДЕТЕЛЬСТВО О РЕГИСТРАЦИИ ТC",
@@ -48,6 +71,20 @@ describe("vehicleDocumentOcr", () => {
     expect(extractStsNumberFromText("СТС 77 УЕ 654321")).toBe("77 УЕ 654321");
   });
 
+  it("uses OCR text internally without returning any raw provider or fallback text", () => {
+    const rawProviderText = "D.1 TOYOTA\nOWNER_PROVIDER_SENTINEL";
+    const rawFallbackText = "D.2 CAMRY\nOWNER_FALLBACK_SENTINEL";
+    const result = normalizeVehicleDocumentResult(
+      { documentType: "sts", rawText: rawProviderText, _source: "gemini-vision" },
+      rawFallbackText,
+    );
+
+    expect(result).toMatchObject({ make: "TOYOTA", model: "CAMRY", _source: "gemini-vision" });
+    expect(result).not.toHaveProperty("rawText");
+    expect(JSON.stringify(result)).not.toContain("OWNER_");
+  });
+
+
   it("normalizes LLM outputs using canonical VIN and plate formatters and backfills from rawText", () => {
     const normalized = normalizeVehicleDocumentResult(
       {
@@ -87,6 +124,12 @@ describe("vehicleDocumentOcr", () => {
     expect(normalized.seats).toBe(5);
   });
 
+  it("does not mistake issue date or an unrelated date for registration", () => {
+    expect(parseVehicleDocumentText("СТС\nДата выдачи: 05.03.2020")).toMatchObject({ registrationDate: null, stsIssueDate: "2020-03-05" });
+    expect(parseVehicleDocumentText("СТС\nДата: 04.03.2020").registrationDate).toBeNull();
+    expect(parseVehicleDocumentText("СТС\nДата регистрации: 02.03.2020\nДата выдачи: 05.03.2020")).toMatchObject({ registrationDate: "2020-03-02", stsIssueDate: "2020-03-05" });
+  });
+
   it("extracts stsIssueDate across OCR line-splits in the day digits", () => {
     const normalized = normalizeVehicleDocumentResult(
       { documentType: "sts" },
@@ -122,5 +165,27 @@ describe("vehicleDocumentOcr", () => {
     const parsed = parseVehicleDocumentText("E VIN: JTMB1R\nFV00D001234\nP.3 Топливо: Бензин АИ-95");
     expect(parsed.vin).toBe("JTMB1RFV00D001234");
     expect(parsed.fuelType).toBe("Бензин (АИ-95)");
+  });
+});
+
+describe("older portrait STS field reader", () => {
+  const pair = (text: string, other = text, confidence = 85) =>
+    [{ text, confidence }, { text: other, confidence }] as const;
+  it("requires the field labels, not just the proportions or a VIN", () => {
+    expect(hasLegacyStsLabels("CERTIFICAT D'IMMATRICULATION", "Марка, модель", "Год выпуска ТС")).toBe(true);
+    expect(hasLegacyStsLabels("VIN", "Марка, модель", "Год выпуска ТС")).toBe(false);
+    expect(hasLegacyStsLabels("Свидетельство о регистрации", "Модель двигателя", "Год выпуска ТС")).toBe(false);
+    expect(hasLegacyStsLabels("Свидетельство о регистрации", "Марка, модель", "Дата выдачи")).toBe(false);
+  });
+  it("requires matching make/model rows, a repeated model and an independently repeated year", () => {
+    const ru = pair("УАЗ 3151"), en = pair("UAZ 3151"), y = pair("1998");
+    expect(resolveLegacyStsFields(ru, en, y)).toEqual({ documentType: "sts", make: "УАЗ", model: "3151", year: 1998 });
+    expect(resolveLegacyStsFields(pair("УАЗ 3151", "УАЗ 3157"), en, y)).toBeNull();
+    expect(resolveLegacyStsFields(ru, pair("UAZ 3157"), y)).toBeNull();
+    expect(resolveLegacyStsFields(ru, pair("UAZ 3151 3152"), y)).toBeNull();
+    expect(resolveLegacyStsFields(ru, en, pair("1998", "1999"))).toBeNull();
+    expect(resolveLegacyStsFields(ru, en, pair("1998", "1998", 45))).toBeNull();
+    expect(resolveLegacyStsFields(ru, en, pair("2099"))).toBeNull();
+    expect(resolveLegacyStsFields(pair(""), pair(""), pair(""))).toBeNull();
   });
 });

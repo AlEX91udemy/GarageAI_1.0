@@ -12,14 +12,18 @@ import {
 import type { SessionRecord } from "./security";
 import {
   chunkManualPages,
+  classifyManualVehicleScope,
   emptyManualSpecs,
   expandAutomotiveQuery,
   normalizeDimension,
   normalizeExtractedManualSpecs,
+  prepareManualVehicleScope,
   type ExtractedManualSpecs,
   type IngestedManualRecord,
+  type ManualChunkApplicability,
   type ManualChunkRecord,
   type ManualChunkSearchHit,
+  type ManualChunkSearchParams,
   type ManualPageInput,
 } from "./manualLibrary";
 
@@ -687,57 +691,82 @@ export class PostgresPersistence {
     return result.count > 0;
   }
 
-  async searchVehicleManualChunks(params: {
-    userId: string | null;
-    make?: string;
-    model?: string;
-    year?: number | null;
-    engine?: string;
-    transmission?: string;
-    query: string;
-    limit?: number;
-  }): Promise<ManualChunkSearchHit[]> {
+  async searchVehicleManualChunks(params: ManualChunkSearchParams): Promise<ManualChunkSearchHit[]> {
     this.assertInitialized();
     const makeNorm = normalizeDimension(params.make);
     const modelNorm = normalizeDimension(params.model);
-    if (!makeNorm || !modelNorm) return [];
-    const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
-    const year = typeof params.year === "number" && Number.isInteger(params.year) ? params.year : null;
-    const query = params.query.trim() || "ТО масло";
+    const query = params.query.trim();
     const { primary, expanded } = expandAutomotiveQuery(query);
-    const orTerms = [...primary, ...expanded].slice(0, 12);
-    const bilingualOrQuery = orTerms.join(" OR ") || query;
-    const primaryLike = primary[0] ? `%${primary[0]}%` : `%${query.slice(0, 40)}%`;
+    if (!makeNorm || !modelNorm || primary.length === 0) return [];
+
+    const scope = prepareManualVehicleScope(params);
+    const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
+    const bilingualOrQuery = [...primary, ...expanded].slice(0, 12).join(" OR ");
+    const primaryLike = `%${primary[0]}%`;
     const synonymLike = expanded[0] ? `%${expanded[0]}%` : primaryLike;
 
+    // Select only visible metadata first, so exact eligibility can use the same matcher as JSON.
+    // Exclude mismatches before ranking or LIMIT, not just from the final results.
+    const manualRows = await this.sql`
+      SELECT id, year_from, year_to, engine_norm, transmission_norm
+      FROM garageai_vehicle_manuals
+      WHERE (user_id IS NULL OR user_id = ${params.userId})
+        AND make_norm = ${makeNorm} AND model_norm = ${modelNorm}
+    `;
+    const eligibility = new Map<string, ManualChunkApplicability>();
+    for (const row of manualRows) {
+      const applicability = classifyManualVehicleScope({
+        yearFrom: row.year_from == null ? null : Number(row.year_from),
+        yearTo: row.year_to == null ? null : Number(row.year_to),
+        engineNorm: row.engine_norm == null ? null : String(row.engine_norm),
+        transmissionNorm: row.transmission_norm == null ? null : String(row.transmission_norm),
+      }, scope);
+      if (applicability) eligibility.set(String(row.id), applicability);
+    }
+    if (!eligibility.size) return [];
+    const eligibleIds = [...eligibility.keys()];
+    const matchingIds = eligibleIds.filter((id) => eligibility.get(id) === "matched_dimensions");
+
     const rows = await this.sql`
-      SELECT c.manual_id, m.title AS manual_title, m.document_hash, c.page_number, c.section_title, c.content, m.structured_specs,
-             (
-               ts_rank(c.search_tsv, plainto_tsquery('russian', ${query}))
-               + ts_rank(to_tsvector('simple', coalesce(c.section_title, '') || ' ' || c.content), websearch_to_tsquery('simple', ${bilingualOrQuery}))
-               + CASE WHEN c.content ILIKE ${primaryLike} OR coalesce(c.section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
-               + CASE WHEN c.content ILIKE ${synonymLike} OR coalesce(c.section_title, '') ILIKE ${synonymLike} THEN 0.15 ELSE 0 END
-             ) AS rank
-      FROM garageai_vehicle_manual_chunks c
-      JOIN garageai_vehicle_manuals m ON m.id = c.manual_id
-      WHERE (m.user_id IS NULL OR m.user_id = ${params.userId})
-        AND m.make_norm = ${makeNorm}
-        AND m.model_norm = ${modelNorm}
-        AND (${year}::int IS NULL OR ((m.year_from IS NULL OR m.year_from <= ${year}) AND (m.year_to IS NULL OR m.year_to >= ${year})))
-      ORDER BY rank DESC, c.page_number ASC
+      WITH ranked AS (
+        SELECT c.id, c.manual_id, m.title AS manual_title, m.document_hash, c.page_number, c.section_title, c.content, m.structured_specs,
+               (
+                 ts_rank(c.search_tsv, plainto_tsquery('russian', ${query}))
+                 + ts_rank(to_tsvector('simple', coalesce(c.section_title, '') || ' ' || c.content), websearch_to_tsquery('simple', ${bilingualOrQuery}))
+                 + CASE WHEN c.content ILIKE ${primaryLike} OR coalesce(c.section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
+                 + CASE WHEN c.content ILIKE ${synonymLike} OR coalesce(c.section_title, '') ILIKE ${synonymLike} THEN 0.15 ELSE 0 END
+               ) AS rank
+        FROM garageai_vehicle_manual_chunks c
+        JOIN garageai_vehicle_manuals m ON m.id = c.manual_id
+        WHERE (m.user_id IS NULL OR m.user_id = ${params.userId})
+          AND m.make_norm = ${makeNorm} AND m.model_norm = ${modelNorm}
+          AND m.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(eligibleIds)}::jsonb))
+      )
+      SELECT * FROM ranked
+      WHERE rank > 0
+      ORDER BY (manual_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(matchingIds)}::jsonb))) DESC, rank DESC, page_number ASC, id ASC
       LIMIT ${limit}
     `;
 
-    return rows.map((row) => ({
-      manualId: String(row.manual_id),
-      manualTitle: String(row.manual_title),
-      documentHash: String(row.document_hash),
-      pageNumber: Number(row.page_number),
-      sectionTitle: row.section_title ? String(row.section_title) : null,
-      content: String(row.content),
-      score: Number(row.rank) || 1,
-      structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
-    }));
+    const hits: ManualChunkSearchHit[] = [];
+    for (const row of rows) {
+      const manualId = String(row.manual_id);
+      const applicability = eligibility.get(manualId);
+      const score = Number(row.rank);
+      if (!applicability || !Number.isFinite(score) || score <= 0) continue;
+      hits.push({
+        manualId,
+        manualTitle: String(row.manual_title),
+        documentHash: String(row.document_hash),
+        pageNumber: Number(row.page_number),
+        sectionTitle: row.section_title ? String(row.section_title) : null,
+        content: String(row.content),
+        score,
+        applicability,
+        structuredSpecs: normalizeExtractedManualSpecs(row.structured_specs),
+      });
+    }
+    return hits;
   }
 
   async getVehicleManualChunks(params: {
@@ -775,23 +804,29 @@ export class PostgresPersistence {
     }
 
     const { primary, expanded } = expandAutomotiveQuery(trimmed);
-    const orTerms = [...primary, ...expanded].slice(0, 12);
-    const bilingualOrQuery = orTerms.join(" OR ") || trimmed;
-    const primaryLike = primary[0] ? `%${primary[0]}%` : `%${trimmed.slice(0, 40)}%`;
+    if (primary.length === 0) return [];
+    const bilingualOrQuery = [...primary, ...expanded].slice(0, 12).join(" OR ");
+    const primaryLike = `%${primary[0]}%`;
 
     const rows = await this.sql`
-      SELECT id, manual_id, page_number, section_title, content, keywords,
-             (
-               ts_rank(search_tsv, plainto_tsquery('russian', ${trimmed}))
-               + ts_rank(to_tsvector('simple', coalesce(section_title, '') || ' ' || content), websearch_to_tsquery('simple', ${bilingualOrQuery}))
-               + CASE WHEN content ILIKE ${primaryLike} OR coalesce(section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
-             ) AS rank
-      FROM garageai_vehicle_manual_chunks
-      WHERE manual_id = ${params.manualId}
-      ORDER BY rank DESC, page_number ASC
+      WITH ranked AS (
+        SELECT c.id, c.manual_id, c.page_number, c.section_title, c.content, c.keywords,
+               (
+                 ts_rank(c.search_tsv, plainto_tsquery('russian', ${trimmed}))
+                 + ts_rank(to_tsvector('simple', coalesce(c.section_title, '') || ' ' || c.content), websearch_to_tsquery('simple', ${bilingualOrQuery}))
+                 + CASE WHEN c.content ILIKE ${primaryLike} OR coalesce(c.section_title, '') ILIKE ${primaryLike} THEN 0.25 ELSE 0 END
+               ) AS rank
+        FROM garageai_vehicle_manual_chunks c
+        JOIN garageai_vehicle_manuals m ON m.id = c.manual_id
+        WHERE c.manual_id = ${params.manualId}
+          AND (m.user_id IS NULL OR m.user_id = ${params.userId})
+      )
+      SELECT * FROM ranked
+      WHERE rank > 0
+      ORDER BY rank DESC, page_number ASC, id ASC
       LIMIT ${limit}
     `;
-    return rows.map((row) => ({
+    return rows.filter((row) => Number.isFinite(Number(row.rank)) && Number(row.rank) > 0).map((row) => ({
       id: String(row.id),
       manualId: String(row.manual_id),
       pageNumber: Number(row.page_number),

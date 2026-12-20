@@ -16,6 +16,7 @@ export interface ObdCodeEntry {
   causes: string[];
   checks: string[];
   searchKeywords: string;
+  scope?: "manufacturer_unverified";
 }
 
 type ObdDictionaryValue = Omit<ObdCodeEntry, "code">;
@@ -966,15 +967,6 @@ const OBD_DICTIONARY: Record<string, ObdDictionaryValue> = {
     checks: ["Незамедлительно проверить уровень и чистоту масла CVT (наличие стружки на магнитах)", "Считать первичное/вторичное давление масла CVT сканером и проверить масляный насос"],
     searchKeywords: "transmission cvt secondary fluid pressure low трансмиссия вариатор давление масла",
   },
-  P1778: {
-    system: "Трансмиссия (CVT) / Шаговый мотор",
-    meaning: "Нарушение работы шагового мотора (Step Motor) управления передаточным числом вариатора",
-    urgency: "high",
-    safetyNote: "Вариатор фиксируется на одном передаточном отношении — разгон вялый, обороты завышены.",
-    causes: ["Выход из строя шагового двигателя внутри поддона CVT или обрыв его обмотки", "Заклинивание механической тяги / клапана переключения от продуктов износа"],
-    checks: ["Прозвонить все 4 обмотки шагового мотора с разъёма вариатора по мануалу", "Проверить показания STEP по сканеру и осмотреть поддон CVT на наличие стружки"],
-    searchKeywords: "transmission cvt step motor jatco трансмиссия вариатор шаговый мотор",
-  },
   // Chassis / ABS / Body / CAN
   C0037: buildWheelSpeedSensorEntry("заднего левого", "задняя ступица"),
   C0040: buildWheelSpeedSensorEntry("переднего правого", "передняя ступица"),
@@ -988,15 +980,6 @@ const OBD_DICTIONARY: Record<string, ObdDictionaryValue> = {
     checks: ["Проверить угол поворота руля по сканеру при прямолинейном положении колёс", "Выполнить калибровку нулевого положения датчика угла руля и проверить развал-схождение"],
     searchKeywords: "steering angle sensor sas esp calibration руль датчик угла esp",
   },
-  C1201: {
-    system: "Тормоза / ESP / Связь с ЭБУ (Toyota/Lexus)",
-    meaning: "Системная ошибка блока управления двигателем — отключение систем ABS/VSC/TRC",
-    urgency: "medium",
-    safetyNote: "Системы курсовой устойчивости и антибукса принудительно отключены до устранения ошибки в двигателе.",
-    causes: ["Вторичный флаг в блоке ABS/VSC, вызванный любой активной ошибкой Check Engine в ECM", "Неисправность связи между блоком двигателя и блоком ABS"],
-    checks: ["Сначала считать и устранить коды неисправностей в блоке управления двигателем (P-коды)", "После ремонта ДВС сбросить ошибки в ECM и ABS/VSC"],
-    searchKeywords: "abs vsc trc engine control toyota lexus стабилизация эбу",
-  },
   B0001: {
     system: "Безопасность / Подушки (SRS Airbag)",
     meaning: "Неисправность цепи фронтальной подушки безопасности водителя (ступень 1)",
@@ -1005,15 +988,6 @@ const OBD_DICTIONARY: Record<string, ObdDictionaryValue> = {
     causes: ["Перетирание или обрыв подрулевого контактного кольца (часовой пружины/шлейфа)", "Окисление жёлтого разъёма под рулевой колонкой или отказ пиропатрона"],
     checks: ["Считать сопротивление контура водительской подушки сканером в блоке SRS", "Осмотреть подрулевой шлейф (работают ли кнопки на руле/сигнал) и разъёмы"],
     searchKeywords: "airbag srs driver clockspring spiral cable подушка безопасности шлейф",
-  },
-  B1000: {
-    system: "Кузовная электроника (BCM)",
-    meaning: "Внутренняя неисправность или сбой памяти блока кузовной электроники (BCM)",
-    urgency: "medium",
-    safetyNote: "Возможны отказы центрального замка, освещения, стеклоочистителей или иммобилайзера.",
-    causes: ["Просадка напряжения АКБ, попадание влаги на блок BCM или окисление разъёмов", "Внутренний программный/аппаратный сбой блока кузовной электроники"],
-    checks: ["Проверить состояние АКБ, точки массы и отсутствие влаги в ногах водителя/пассажира", "Считать сопутствующие ошибки питания и связи в блоке BCM"],
-    searchKeywords: "bcm body control module ecu voltage кузовная электроника блок",
   },
   U0001: {
     system: "CAN-шина / Высокоскоростная шина",
@@ -1089,11 +1063,32 @@ export function parseObdCodesFromInput(text: string, extraText = ""): string[] {
 
 function resolveSingleObdCode(code: string): ObdCodeEntry {
   const upper = code.toUpperCase();
+  // Do not infer the meaning of manufacturer-scoped codes from a saved or
+  // user-entered make alone; controller, software and code suffix can matter.
+  if (/^[PCBU]1[0-9A-F]{3}$/.test(upper)) {
+    return {
+      code: upper,
+      scope: "manufacturer_unverified",
+      system: "Код производителя: блок и расшифровка не подтверждены",
+      meaning: `Значение ${upper} зависит от производителя, блока управления и комплектации.`,
+      urgency: "medium",
+      safetyNote: "По одному коду нельзя оценить безопасность движения. Сообщите специалисту о предупреждающих индикаторах и симптомах.",
+      causes: [],
+      checks: [
+        "Сохраните полный код с экрана сканера, включая суффикс, и название блока, который его выдал.",
+        "Сверьте код с сервисной документацией для конкретной комплектации и блока.",
+      ],
+      searchKeywords: "",
+    };
+  }
   if (OBD_DICTIONARY[upper]) {
     return { code: upper, ...OBD_DICTIONARY[upper] };
   }
-  if (/^P030[1-9A-C]$/.test(upper)) {
-    const cyl = upper.slice(4);
+  // Decimal cylinder numbers, not hexadecimal suffixes. OEM Bentley bulletin
+  // 2061054/1 (Mode 03/07 DTC table, not Mode 06 counter indices):
+  // https://static.nhtsa.gov/odi/tsbs/2020/MC-10183655-0001.pdf
+  if (/^P03(?:0[1-9]|1[0-2])$/.test(upper)) {
+    const cyl = Number(upper.slice(3));
     return {
       code: upper,
       system: `Зажигание / Цилиндр ${cyl}`,

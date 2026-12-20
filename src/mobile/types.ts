@@ -65,6 +65,7 @@ export type QuickActionType =
 
 export interface PrefilledScanData {
   targetType: "service" | "part";
+  source?: "barcode";
   title?: string;
   category?: MaintenanceCategory;
   name?: string;
@@ -93,5 +94,11 @@ export interface MobileNotification {
 }
 
 export type DeviceFrameType = "iphone" | "android" | "fluid";
+
+export const syncLabels = {
+  loading: "Проверяем синхронизацию", synced: "Синхронизировано с сервером",
+  guest: "Локально • аккаунт не подключён", offline: "Офлайн • синхронизация не подтверждена",
+  error: "Синхронизация недоступна",
+} as const;
 
 export type SyncStatus = "loading" | "synced" | "guest" | "offline" | "error";

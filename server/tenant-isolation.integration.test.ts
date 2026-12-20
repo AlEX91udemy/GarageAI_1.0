@@ -93,6 +93,7 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
           DISABLE_HMR: "true",
           // The HTTP integration server uses disposable test files, never real production data.
           GARAGE_ALLOW_EPHEMERAL_STORAGE: "true",
+          DATABASE_URL: "",
           PORT: String(port),
           GARAGE_DB_FILE: path.join(tempDir, "garage_store.json"),
           GARAGE_SESSIONS_FILE: path.join(tempDir, "sessions.json"),
@@ -139,6 +140,96 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
+
+  it("binds exact estimate evidence to the explicitly confirmed vehicle in the session garage", async () => {
+    const owner = await register("market-owner-spec");
+    const other = await register("market-other-spec");
+    const fixture = { make: "Toyota", model: "Corolla Cross", generation: "XG10", market: "US", year: 2023, currentMileage: 20_000,
+      engine: "2.0L Dynamic Force Hybrid (196 hp)", transmission: "E-CVT", driveType: "AWD" };
+    const json = (method: string, value: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+    const create = await request(owner, "/api/vehicles", json("POST", fixture));
+    expect(create.status).toBe(201);
+    const saved = await create.json() as { id: string; market?: string; confirmedMarket?: string };
+    expect(saved).toMatchObject({ market: "US" });
+    expect(saved).not.toHaveProperty("confirmedMarket");
+    const audit = async (viewer: Auth, vehicle: object) => {
+      const response = await request(viewer, "/api/ai/audit-estimate", json("POST", {
+        vehicle, estimate: { title: "Топливный бак" },
+      }));
+      expect(response.status).toBe(200);
+      return await response.json() as { verdict: string; mode: string };
+    };
+    const payload = { ...fixture, id: saved.id, confirmedMarket: "US" };
+    expect(await audit(owner, payload)).toMatchObject({ mode: "catalog_only", verdict: expect.stringContaining("Нет проверенных фрагментов") });
+    const vehiclePath = "/api/vehicles/" + saved.id;
+    expect((await request(owner, vehiclePath, json("PUT", { market: "US", confirmedMarket: "RU" }))).status).toBe(400);
+    const fix = await request(owner, vehiclePath, json("PUT", { market: "US", confirmedMarket: "US" }));
+    expect(fix.status).toBe(200);
+    expect(await fix.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    const directCreate = await request(owner, "/api/vehicles", json("POST", { ...fixture, confirmedMarket: "US" }));
+    expect(directCreate.status).toBe(201);
+    expect(await directCreate.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    const ownAudit = await audit(owner, { ...fixture, id: saved.id });
+    expect(ownAudit).toMatchObject({ mode: "catalog_only", verdict: expect.stringContaining("временно недоступна") });
+    for (const wrong of [
+      { ...payload, id: undefined }, { ...payload, engine: "20L Dynamic Force Hybrid (196 hp)" },
+      { ...payload, year: 2024 }, { ...payload, market: "CA" },
+    ]) expect((await audit(owner, wrong)).verdict).toContain("Нет проверенных фрагментов");
+    expect((await audit(other, payload)).verdict).toContain("Нет проверенных фрагментов");
+    const mileage = await request(owner, vehiclePath, json("PUT", { currentMileage: 20_000 }));
+    expect(await mileage.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    for (const declared of ["CA", "US", ""]) {
+      const changed = await request(owner, vehiclePath, json("PUT", { market: declared }));
+      expect(changed.status).toBe(200);
+      const profile = await changed.json();
+      expect(profile).not.toHaveProperty("confirmedMarket");
+      if (declared) expect(profile).toMatchObject({ market: declared });
+      else expect(profile).not.toHaveProperty("market");
+    }
+    expect((await audit(owner, payload)).verdict).toContain("Нет проверенных фрагментов");
+    const imported = await request(other, "/api/backup/import", json("POST", { vehicles: [payload] }));
+    expect(imported.status).toBe(200);
+    const restoredVehicle = await (await request(other, vehiclePath)).json();
+    expect(restoredVehicle).toMatchObject({ market: "US" });
+    expect(restoredVehicle).not.toHaveProperty("confirmedMarket");
+  });
+
+  it("rejects invalid vehicle dates, years, mileage and VIN without changing the saved vehicle", async () => {
+    const owner = await register("vehicle-field-bounds");
+    const fixture = { make: "Nissan", model: "X-Trail", year: 2011, currentMileage: 0 };
+    const json = (method: string, value: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+    for (const invalid of [
+      { year: 1800 }, { year: new Date().getUTCFullYear() + 1 },
+      { currentMileage: undefined }, { currentMileage: null }, { currentMileage: 20.5 }, { vin: "INVALID" },
+    ]) expect((await request(owner, "/api/vehicles", json("POST", { ...fixture, ...invalid }))).status).toBe(400);
+    const created = await request(owner, "/api/vehicles", json("POST", fixture));
+    expect(created.status).toBe(201);
+    const saved = await created.json();
+    const path = "/api/vehicles/" + saved.id;
+    for (const patch of [{ year: 1800 }, { currentMileage: null }, { currentMileage: 10_000_000 }, { vin: "INVALID" }]) {
+      expect((await request(owner, path, json("PUT", patch))).status).toBe(400);
+    }
+    for (const mileage of [null, false, 1.5, "Infinity"]) {
+      expect((await request(owner, path + "/mileage", json("PATCH", { mileage }))).status).toBe(400);
+    }
+    expect(await (await request(owner, path)).json()).toMatchObject({ year: 2011, currentMileage: 0 });
+
+    const record = { vehicleId: saved.id, title: "Техническое обслуживание", date: "2026-02-28", mileage: 0 };
+    const expensiveParts = [{ name: "Проверка лимита", quantity: 2, unitPrice: 1_000_000_000 }];
+    expect((await request(owner, "/api/services", json("POST", { ...record, date: "2026-02-29" }))).status).toBe(400);
+    expect((await request(owner, "/api/services", json("POST", { ...record, parts: expensiveParts }))).status).toBe(400);
+    const service = await request(owner, "/api/services", json("POST", { ...record, laborCost: 300 }));
+    expect(service.status).toBe(201);
+    const servicePath = "/api/services/" + (await service.json()).id;
+    expect((await request(owner, servicePath, json("PUT", { parts: expensiveParts }))).status).toBe(400);
+    const updated = await request(owner, servicePath, json("PUT", { parts: [{ name: "Материал", quantity: 0.5, unitPrice: 200 }] }));
+    expect(await updated.json()).toMatchObject({ totalCost: 400 });
+
+    const fuel = await request(owner, "/api/fuel", json("POST", { vehicleId: saved.id, date: "2026-02-28", mileage: 0, liters: 0.5, pricePerLiter: 0 }));
+    expect(fuel.status).toBe(201);
+    expect(await fuel.json()).toMatchObject({ liters: 0.5, pricePerLiter: 0, totalCost: 0 });
+  });
+
   it("keeps the public health response free of configuration and tenant details", async () => {
     const response = await fetch(`${baseUrl}/api/health`);
     expect(response.status).toBe(200);
@@ -151,6 +242,31 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(health).not.toHaveProperty("vertexAiEnabled");
     expect(health).not.toHaveProperty("vehiclesCount");
     expect(health).not.toHaveProperty("lastUpdated");
+  });
+
+  it("replays confirmed receipt IDs once per owner, rejecting changed data without recording it", async () => {
+    const alice = await register("scan-replay-alice");
+    const bob = await register("scan-replay-bob");
+    const post = (auth: Auth, route: string, value: unknown) => request(auth, route, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(value),
+    });
+    for (const owner of [alice, bob]) {
+      const vehicle = await post(owner, "/api/vehicles", { id: "synthetic-car", make: "Test", model: "Receipt", year: 2020, currentMileage: 10 });
+      expect(vehicle.status).toBe(201);
+      const { id: vehicleId } = await vehicle.json();
+      for (const [prefix, route] of [["srv", "/api/services"], ["fuel", "/api/fuel"]]) {
+        const payload = { id: prefix + "-scan-00000000-0000-4000-8000-000000000001", vehicleId,
+          date: "2026-01-02", mileage: 10, totalCost: 123, ...(prefix === "srv" ? { title: "Test" } : { liters: 1, pricePerLiter: 123 }) };
+        expect((await post(owner, route, payload)).status).toBe(201);
+        const duplicate = await post(owner, route, payload);
+        expect(duplicate.status).toBe(200);
+        expect((await duplicate.json()).id).toBe(payload.id);
+        expect((await post(owner, route, { ...payload, totalCost: 444 })).status).toBe(409);
+        const rows = await (await request(owner, route)).json();
+        expect(rows.filter((r: any) => r.id === payload.id)).toHaveLength(1);
+        expect(rows).toHaveLength(1);
+      }
+    }
   });
 
   it("rejects anonymous access to private garage routes", async () => {
@@ -278,6 +394,42 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(await aliceServices.json()).toEqual([expect.objectContaining({ id: aliceService.id, title: "Private service record" })]);
   });
 
+  it("exports only the requested owned vehicle and never falls back to the full garage for an invalid selection", async () => {
+    const owner = await register("backup-scope-owner");
+    const other = await register("backup-scope-other");
+
+    for (const [auth, id] of [[owner, "backup-owned-a"], [owner, "backup-owned-b"], [other, "backup-foreign"]] as const) {
+      const result = await request(auth, "/api/vehicles", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, make: "Honda", model: "Civic", year: 2020, currentMileage: 1000 }),
+      });
+      expect(result.status).toBe(201);
+    }
+
+    const noSession = await fetch(`${baseUrl}/api/backup/export`);
+    expect(noSession.status).toBe(401);
+    expect(noSession.headers.get("cache-control")).toBe("no-store");
+
+    const full = await request(owner, "/api/backup/export");
+    expect(full.status).toBe(200);
+    expect(full.headers.get("cache-control")).toBe("no-store");
+    expect((await full.json()).vehicles.map((vehicle: { id: string }) => vehicle.id).sort()).toEqual(["backup-owned-a", "backup-owned-b"]);
+
+    const selected = await request(owner, "/api/backup/export?vehicleId=backup-owned-a");
+    expect(selected.status).toBe(200);
+    expect(selected.headers.get("cache-control")).toBe("no-store");
+    expect((await selected.json()).vehicles.map((vehicle: { id: string }) => vehicle.id)).toEqual(["backup-owned-a"]);
+
+    for (const query of ["vehicleId=does-not-exist", "vehicleId=backup-foreign", "vehicleId=", "vehicleId=backup-owned-a&vehicleId=backup-owned-b", "vehicleId%5B%5D=backup-owned-a"]) {
+      const response = await request(owner, `/api/backup/export?${query}`);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.has("content-disposition")).toBe(false);
+      expect(Object.keys(await response.json())).toEqual(["error"]);
+    }
+  });
+
   it("isolates all garage collections and rejects cross-user restore references", async () => {
     const owner = await register("resource-owner");
     const other = await register("resource-other");
@@ -309,6 +461,14 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       body: JSON.stringify({ id: "owner-part", vehicleId: "resource-owner-car", name: "Private brake pads", partNumber: "OWNER-TEST-001", quantity: 2 }),
     });
     expect(part.status).toBe(201);
+    for (const update of [{ quantity: -1 }, { purchasePrice: -1 }, { purchaseDate: "not-a-date" }, { category: "unknown-category" }]) {
+      const result = await request(owner, "/api/inventory/owner-part", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(update) });
+      expect(result.status).toBe(400);
+    }
+    const fractional = await request(owner, "/api/inventory/owner-part", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ quantity: 0.5 }) });
+    expect(fractional.status).toBe(200);
+    expect(await fractional.json()).toMatchObject({ quantity: 0.5 });
+
 
     const task = await request(owner, "/api/to-fix", {
       method: "POST",
@@ -323,6 +483,9 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       body: JSON.stringify({ vehicleId: "resource-owner-car", items: [{ id: "owner-oem", title: "Private service interval", intervalKm: 10000 }] }),
     });
     expect(schedule.status).toBe(201);
+    const fractionalMonths = await request(owner, "/api/oem-schedule/owner-oem", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ intervalMonths: 1.5 }) });
+    expect(fractionalMonths.status).toBe(400);
+
 
     const tuning = await request(owner, "/api/tuning", {
       method: "POST",
@@ -749,6 +912,25 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(ownerDiag.analysisMode).toBe("knowledge_fallback");
     expect(ownerDiag.detectedObdCodes).toEqual(["P0420"]);
     expect(ownerDiag.knowledgeSources?.some((s) => s.documentName === "Forester 2020 Owner Manual")).toBe(true);
+
+    const mixedRiskRes = await request(owner, "/api/ai/diagnose", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        vehicle: { make: "Subaru", model: "Forester", year: 2020, market: "RU" },
+        problemDescription: "P0420 P0300",
+      }),
+    });
+    expect(mixedRiskRes.status).toBe(200);
+    const mixedRisk = await mixedRiskRes.json() as {
+      analysisMode: string; urgency: string; safetyAssessment: string;
+      diagnosticSteps: string[]; nhtsaSafetyContext?: unknown;
+    };
+    expect(mixedRisk.analysisMode).toBe("knowledge_fallback");
+    expect(mixedRisk.urgency).toBe("high");
+    expect(mixedRisk.safetyAssessment).toContain("остановитесь в безопасном месте");
+    expect(mixedRisk.diagnosticSteps).toEqual([mixedRisk.safetyAssessment]);
+    expect(mixedRisk.nhtsaSafetyContext).toBeUndefined();
 
     // Other tenant CANNOT see owner's manual or delete it
     const otherList = await (await request(other, "/api/manuals")).json() as { manuals: Array<{ id: string }> };

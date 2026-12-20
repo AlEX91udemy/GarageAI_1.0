@@ -1,6 +1,14 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { summarizeReadiness } from "./release-readiness-status.mjs";
+
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length === 1 && args[0] !== "--strict")) {
+  console.error("Usage: node scripts/release-readiness.mjs [--strict]");
+  process.exit(2);
+}
+const mode = args.includes("--strict") ? "strict-public-release" : "local";
 
 const root = process.cwd();
 const checks = [];
@@ -58,9 +66,6 @@ fileEvidence("Scanner gate plan", "tasks/scanner-verification-plan-2026-11-14.md
 fileEvidence("History remediation runbook", "docs/git-history-secret-remediation.md", (content) => content.includes("Gitleaks"));
 const externalPending = ["Independent mailbox delivery and full email/password flow after backend rollout", "OCR regression set with ground truth and device smoke", "Legacy bundle provenance and privacy sign-off", "Post-rollout observation window with thresholds", "GitHub Support decision for affected closed PR history references", "Full OEM evidence for every catalog configuration"];
 const followUps = ["Cloudflare Workers Builds owner log and repair (manual Wrangler workaround is documented and production health is verified)"];
-const passed = checks.filter((check) => check.status === "passed").length;
-const failed = checks.filter((check) => check.status === "failed").length;
-const localPending = checks.filter((check) => check.status === "pending").length;
-const pending = localPending + externalPending.length;
-console.log(JSON.stringify({ generatedAt: new Date().toISOString(), status: failed ? "blocked-by-local-checks" : "external-gates-pending", summary: { passed, failed, pending, localPending, externalPending: externalPending.length, followUps: followUps.length }, checks, externalPending, followUps }, null, 2));
-process.exitCode = failed ? 1 : 0;
+const { exitCode, ...result } = summarizeReadiness({ checks, externalPending, followUps, mode });
+console.log(JSON.stringify({ generatedAt: new Date().toISOString(), ...result, checks, externalPending, followUps }, null, 2));
+process.exitCode = exitCode;

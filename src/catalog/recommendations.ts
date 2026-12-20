@@ -1,8 +1,8 @@
 import type { Vehicle } from "../types";
-import type { VehicleRecommendation } from "./types";
+import type { IngestedKnowledgeChunk, KnowledgeMatchOptions, VehicleRecommendation } from "./types";
 import { publicKnowledgeSources, recommendationRules } from "./publicSources";
 import { ingestedKnowledgeChunks, searchApplicableKnowledge } from "./knowledge";
-import type { IngestedKnowledgeChunk } from "./types";
+import { ownerManualRecommendations } from "./ownerManualPages";
 import { getSeriesGuidance } from "./seriesGuidance";
 
 const normalize = (value: unknown) => typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -14,7 +14,7 @@ const matchesKeyword = (token: string, keyword: string) => {
   return normalizedKeyword.includes(normalizedToken) || normalizedToken.includes(normalizedKeyword);
 };
 
-export function getVehicleRecommendations(vehicle: Partial<Vehicle>, query = "", chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks): VehicleRecommendation[] {
+export function getVehicleRecommendations(vehicle: Partial<Vehicle>, query = "", chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks, options: KnowledgeMatchOptions = {}): VehicleRecommendation[] {
   const make = normalize(vehicle.make);
   const makeAliases = make === "автоваз" || make === "ваз" ? [make, "лада", "lada"] : make === "лада" ? [make, "автоваз", "ваз"] : [make];
   const fuel = normalize(vehicle.fuelType);
@@ -22,8 +22,8 @@ export function getVehicleRecommendations(vehicle: Partial<Vehicle>, query = "",
   const queryTokens = normalize(query).split(/\s+/).filter(Boolean);
   const documentRecommendations = searchApplicableKnowledge({
     make: vehicle.make, model: vehicle.model, generation: vehicle.generation, market: vehicle.market,
-    year: vehicle.year, engine: vehicle.engine, transmission: vehicle.transmission,
-  }, query, chunks);
+    year: vehicle.year, engine: vehicle.engine, transmission: vehicle.transmission, driveType: vehicle.driveType,
+  }, query, chunks, options);
   const genericRecommendations = recommendationRules
     .filter((rule) => {
       const { makes, fuelTypes, minMileageKm, maxMileageKm } = rule.appliesTo;
@@ -56,6 +56,7 @@ export function getVehicleRecommendations(vehicle: Partial<Vehicle>, query = "",
   // the dashboard displays only the first three items.
   return [
     ...documentRecommendations,
+    ...ownerManualRecommendations(vehicle, query),
     ...seriesRecommendations.filter((item) => item.knowledgeLevel === "model"),
     ...actionableGeneric,
     ...seriesRecommendations.filter((item) => item.knowledgeLevel === "make"),

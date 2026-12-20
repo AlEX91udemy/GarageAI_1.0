@@ -68,8 +68,12 @@ export function validateGarageBackup(input: unknown): Omit<GarageData, "lastUpda
     if (year === null || year < 1886 || !Number.isInteger(year) || currentMileage === null) {
       throw new Error("В копии некорректный год или пробег автомобиля");
     }
+    // A client-uploaded backup may retain the declared country, but cannot
+    // attest that the current owner explicitly confirmed it in this garage.
+    const importedVehicle = cleanRecord(vehicle);
+    delete importedVehicle.confirmedMarket;
     vehicles.push({
-      ...cleanRecord(vehicle),
+      ...importedVehicle,
       id,
       make: vehicle.make.trim(),
       model: vehicle.model.trim(),

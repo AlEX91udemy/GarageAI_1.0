@@ -49,23 +49,36 @@ async function ocrScannedPdfPages(
 export async function extractTextPagesFromPdf(
   file: File,
   onProgress?: (status: string) => void,
+  textLayerOnly?: { maxBytes: number; maxPages: number; maxChars: number },
 ): Promise<{ pages: ExtractedManualPage[]; totalPages: number; truncated: boolean; usedOcr: boolean }> {
+  if (textLayerOnly && file.size > textLayerOnly.maxBytes) {
+    throw new Error("PDF-выписка слишком большая (максимум 5 МБ). Введите VIN вручную.");
+  }
   if (file.size > MAX_MANUAL_PDF_BYTES) {
     throw new Error("PDF-файл слишком большой (максимум 30 МБ).");
   }
   let pdf: pdfjsLib.PDFDocumentProxy;
   try {
-    pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    pdf = await pdfjsLib.getDocument({
+      data: await file.arrayBuffer(),
+      ...(textLayerOnly && { isEvalSupported: false, enableXfa: false, useWorkerFetch: false }),
+    }).promise;
   } catch {
-    throw new Error("Не удалось открыть PDF-инструкцию. Убедитесь, что файл не защищён паролем.");
+    throw new Error(textLayerOnly
+      ? "Не удалось открыть PDF-выписку. Если файл защищён паролем или повреждён, введите VIN вручную."
+      : "Не удалось открыть PDF-инструкцию. Убедитесь, что файл не защищён паролем.");
   }
 
   const totalPages = pdf.numPages;
   const pagesToRead = Math.min(totalPages, MAX_MANUAL_PDF_PAGES);
   const pages: ExtractedManualPage[] = [];
   let usedOcr = false;
+  let chars = 0;
 
   try {
+    if (textLayerOnly && totalPages > textLayerOnly.maxPages) {
+      throw new Error("В PDF-выписке больше 4 страниц. Введите VIN вручную.");
+    }
     onProgress?.("Читаем текстовый слой PDF…");
     for (let pageNumber = 1; pageNumber <= pagesToRead; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
@@ -73,6 +86,12 @@ export async function extractTextPagesFromPdf(
       const lines = new Map<number, Array<{ x: number; text: string }>>();
       for (const item of textContent.items) {
         if (!("str" in item) || !item.str.trim()) continue;
+        if (textLayerOnly) {
+          chars += item.str.length + 1;
+          if (chars > textLayerOnly.maxChars) {
+            throw new Error("В PDF-выписке слишком много текста. Введите VIN вручную.");
+          }
+        }
         const y = Math.round(item.transform[5]);
         const row = lines.get(y) ?? [];
         row.push({ x: item.transform[4], text: item.str });
@@ -93,7 +112,7 @@ export async function extractTextPagesFromPdf(
       }
     }
 
-    if (pages.length === 0) {
+    if (pages.length === 0 && !textLayerOnly) {
       usedOcr = true;
       const ocrPages = await ocrScannedPdfPages(pdf, MAX_SCAN_PDF_OCR_PAGES, onProgress);
       pages.push(...ocrPages);
@@ -103,7 +122,9 @@ export async function extractTextPagesFromPdf(
   }
 
   if (pages.length === 0) {
-    throw new Error("Не удалось распознать текст в PDF-инструкции (проверьте качество сканов).");
+    throw new Error(textLayerOnly
+      ? "В PDF нет читаемого текстового слоя. Скан PDF не поддерживается, введите VIN вручную."
+      : "Не удалось распознать текст в PDF-инструкции (проверьте качество сканов).");
   }
 
   return {

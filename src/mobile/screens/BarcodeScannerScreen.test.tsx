@@ -74,7 +74,7 @@ describe("barcode scanner result UX", () => {
     expect(container.textContent).not.toContain("шт. у поставщиков");
   });
 
-  it("offers to transfer a valid VIN without claiming a garage match", async () => {
+  it("shows a demo VIN without claiming a garage match or allowing its transfer", async () => {
     const onApplyVin = vi.fn();
     await renderScanner({ onApplyVin });
     await clickDemo("VIN: Nissan X-Trail T31");
@@ -85,11 +85,13 @@ describe("barcode scanner result UX", () => {
     await act(async () => {
       Array.from(container.querySelectorAll("button")).find((button) => button.textContent?.includes("Заполнить VIN"))?.click();
     });
-    expect(onApplyVin).toHaveBeenCalledWith("JN1TBNT31U0048123", undefined);
+    expect(onApplyVin).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Демонстрация: код не переносится в гараж.");
   });
 
   it("warns when the scanned catalog part has no confirmed fitment for the selected vehicle", async () => {
-    await renderScanner({ vehicle: { ...vehicle, generation: "T32" } });
+    const onApplyResult = vi.fn();
+    await renderScanner({ vehicle: { ...vehicle, generation: "T32" }, onApplyResult });
     await clickDemo("Колодки Brembo P 56 062");
 
     await act(async () => {
@@ -98,5 +100,12 @@ describe("barcode scanner result UX", () => {
     expect(container.textContent).toContain("Демо-оценка запчасти");
     expect(container.textContent).toContain("Совместимость с Nissan X-Trail не подтверждена каталогом");
     expect(container.textContent).toContain("Проверьте артикул по VIN");
+    expect(container.textContent).toContain("демо-оценка, не цена покупки");
+    const buttons = Array.from(container.querySelectorAll("button")).filter((button) => /^В «Добавить (запчасть|услугу)»/.test(button.textContent?.trim() || ""));
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    await act(async () => { buttons.forEach((button) => button.click()); });
+    expect(onApplyResult).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

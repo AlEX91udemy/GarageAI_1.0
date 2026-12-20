@@ -130,7 +130,7 @@ export const ToFixScreen: React.FC<ToFixScreenProps> = ({
                           : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30"
                       }`}
                     >
-                      {task.priority.toUpperCase()}
+                      {task.priority?.toUpperCase() || "НЕ УКАЗАН"}
                     </span>
                     <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
                       {task.category}

@@ -1,0 +1,5 @@
+# Local browser diagnostics, scoped to this trusted Codex project.
+[mcp_servers.chrome_devtools]
+command = "npx"
+args = ["--yes", "chrome-devtools-mcp@1.17.0", "--isolated", "--headless", "--no-usage-statistics", "--no-performance-crux"]
+startup_timeout_sec = 45

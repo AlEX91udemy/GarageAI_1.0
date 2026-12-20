@@ -20,13 +20,20 @@ import {
   Upload,
   Loader2,
 } from "lucide-react";
-import { Vehicle, VehicleRegistrationData } from "../types";
+import { Vehicle, VehicleRegistrationData, type ConfirmedVehicleMarket } from "../types";
+import { nhtsaCountLabel } from "../utils/diagnosticTasks";
 import { decodeVinViaNhtsa, requestVehicleDocumentOcr, VehicleDocumentOcrResult, type NhtsaVinResponse } from "../api";
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import { CarCascadeSelector } from "./CarCascadeSelector";
 import { CarBodyType, findGeneration } from "../carCatalog";
+import { getVerifiedPowertrainOptions } from "../catalog/verifiedPowertrainProfiles";
 import { decodeVin } from "../mobile/barcodeScannerService";
 import { RoundedSelect } from "./RoundedSelect";
+import { prepareVehiclePhotoDraft } from "../utils/vehiclePhotoDraft";
+import { prepareVehiclePhotoInput } from "../utils/vehiclePhotoInput";
+import { parseVehicleManufactureYear, vehicleManufactureYears } from "../utils/vehicleYear";
+import { vehicleCatalogYearSuggestions } from "../utils/vehicleCatalogYears";
+import { MAX_VEHICLE_MILEAGE_KM, parseOptionalVehicleVin, parseVehicleMileage } from "../utils/vehicleInput";
 
 const STANDARD_VEHICLE_COLOR = "#dc2626";
 
@@ -202,74 +209,121 @@ const decodeVinOrigin = (vinStr: string) => {
 };
 
 interface StsScannerProps {
+  existingVin?: string;
+  existingYear?: number;
   onClose: () => void;
   onApply: (result: VehicleDocumentOcrResult) => void;
 }
 
-const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
+const StsScanner: React.FC<StsScannerProps> = ({ existingVin, existingYear, onClose, onApply }) => {
   const [image, setImage] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<File | null>(null);
+  const selection = useRef(0);
+  const preparation = useRef<AbortController | null>(null);
+  const scanRequest = useRef<AbortController | null>(null);
   const [result, setResult] = useState<VehicleDocumentOcrResult | null>(null);
   const [manualVin, setManualVin] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const retryFocusRef = useRef<HTMLButtonElement>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const scannerRef = useModalFocus(onClose, true, '[data-modal-trigger="vehicle-sts"]', true);
 
-  const chooseFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    if (result) resultHeadingRef.current?.focus();
+  }, [result]);
+
+  useEffect(() => () => {
+    preparation.current?.abort();
+    scanRequest.current?.abort();
+  }, []);
+
+  const chooseFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     input.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("Выберите файл изображения (JPG, PNG или WebP).");
+    if (!file || busy) return;
+    const revision = ++selection.current;
+    preparation.current?.abort();
+    setPreparing(false);
+    setImage(null);
+    setPdf(null);
+    setResult(null);
+    if (file.type === "application/pdf" || (!file.type && /\.pdf$/i.test(file.name))) {
+      setError(null);
+      setPdf(file);
       return;
     }
-    if (file.size > 9 * 1024 * 1024) {
-      setError("Фото слишком большое. Максимальный размер — 9 МБ.");
+    if (!file.type.startsWith("image/")) {
+      setError("Выберите фото (JPG, PNG или WebP) либо PDF-выписку ЭПТС.");
       return;
     }
     setError(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const value = typeof reader.result === "string" ? reader.result : "";
-      if (!value) {
-        setError("Не удалось прочитать изображение. Попробуйте выбрать фото ещё раз.");
-        return;
+    setPreparing(true);
+    const controller = new AbortController();
+    preparation.current = controller;
+    try {
+      const next = await prepareVehiclePhotoInput(file, controller.signal);
+      if (selection.current === revision && !controller.signal.aborted) setImage(next);
+    } catch (e) {
+      if (selection.current === revision && !controller.signal.aborted) {
+        setError(e instanceof Error ? e.message : "Не удалось прочитать фото. Попробуйте другой файл.");
       }
-      setImage(value);
-      setResult(null);
-    };
-    reader.onerror = () => setError("Не удалось прочитать файл. Попробуйте другое фото.");
-    reader.onabort = () => setError("Чтение фотографии было прервано. Попробуйте ещё раз.");
-    reader.readAsDataURL(file);
+    } finally {
+      if (selection.current === revision && !controller.signal.aborted) setPreparing(false);
+    }
   };
 
   const scan = async () => {
-    if (!image) return;
+    if ((!image && !pdf) || busy || scanRequest.current) return;
+    const controller = new AbortController();
+    scanRequest.current = controller;
     setBusy(true);
     setError(null);
     try {
-      const mime = image.match(/^data:([^;]+);/)?.[1] || "image/jpeg";
-      const recognized = await requestVehicleDocumentOcr(image, mime);
-      if (
-        recognized.documentType === "unknown" &&
-        !recognized.vin &&
-        !recognized.licensePlate &&
-        !recognized.stsNumber &&
-        !recognized.make
-      ) {
-        setError("Не удалось распознать СТС, ПТС, ТТС, госномер или VIN. Проверьте фото и попробуйте ещё раз.");
+      if (pdf) {
+        const { readVehicleEptsPdf } = await import("../utils/vehicleEptsPdf");
+        if (controller.signal.aborted) return;
+        const draft = await readVehicleEptsPdf(pdf);
+        if (controller.signal.aborted) return;
+        if (existingVin && existingVin.trim().toUpperCase() !== draft.vin) {
+          setError("VIN в выписке отличается от VIN автомобиля. Проверьте выписку или добавьте отдельный автомобиль.");
+          return;
+        }
+        if (existingYear && draft.year !== undefined && draft.year !== existingYear) {
+          setError("Год в выписке отличается от указанного у автомобиля. Сверьте его и исправьте вручную.");
+          return;
+        }
+        setResult(draft);
         return;
       }
-      setResult(recognized);
-    } catch (e: any) {
-      setError(e?.message || "Не удалось распознать СТС");
+      if (!image) return;
+      const mime = image.match(/^data:([^;]+);/)?.[1] || "image/jpeg";
+      const recognized = await requestVehicleDocumentOcr(image, mime, controller.signal);
+      if (controller.signal.aborted) return;
+      const photo = prepareVehiclePhotoDraft(recognized, { vin: existingVin, year: existingYear });
+      if (!photo.ok) {
+        setError({
+          unreadable: "Не удалось надёжно распознать документ. Попробуйте другое фото или введите VIN вручную.",
+          vin: "Не удалось сверить VIN на фото с карточкой. Попробуйте другое фото или отредактируйте карточку вручную.",
+          year: "Год на фото отличается от года в карточке. Сверьте его и исправьте вручную.",
+        }[photo.reason]);
+        return;
+      }
+      setResult(photo.draft);
+    } catch (e) {
+      if (!controller.signal.aborted) setError(e instanceof Error ? e.message : (pdf ? "Не удалось прочитать PDF-выписку. Введите VIN вручную." : "Не удалось распознать СТС"));
     } finally {
-      setBusy(false);
+      scanRequest.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   };
 
   const applyManualVin = () => {
+    if (busy) return;
     const vin = manualVin.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (vin.length !== 17 || /[IOQ]/.test(vin)) {
       setError("VIN должен содержать 17 символов и не содержать I, O или Q.");
@@ -282,22 +336,22 @@ const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
   const fields = result ? [
     ["Марка", result.make], ["Модель", result.model], ["Год", result.year],
     ["Госномер", result.licensePlate], ["VIN", result.vin],
-    ["Серия и № СТС", result.stsNumber], ["Дата выдачи", result.registrationDate || result.stsIssueDate],
+    ["Серия и № СТС", result.stsNumber], ["Дата регистрации", result.registrationDate], ["Дата выдачи СТС", result.stsIssueDate],
     ["Двигатель", result.engine],
     ["Объём", result.engineDisplacementCc ? String(result.engineDisplacementCc) + " см³" : undefined],
     ["Мощность", result.enginePowerHp ? String(result.enginePowerHp) + " л.с." : result.enginePowerKw ? String(result.enginePowerKw) + " кВт" : undefined],
     ["Топливо", result.fuelType], ["Масса", result.massKg ? String(result.massKg) + " кг" : undefined],
   ].filter(([, value]) => value !== undefined && value !== null && String(value).trim()) : [];
 
-  return <div className="fixed inset-0 z-[80] bg-[#F4F5F8] text-neutral-900 flex flex-col">
-    <header className="px-4 py-3 flex items-center justify-between border-b border-neutral-200 bg-white"><button type="button" onClick={onClose} className="text-xs text-neutral-600 hover:text-neutral-900">← Назад</button><span className="text-sm font-black text-neutral-900">Сканирование авто-документа</span><span className="w-12" /></header>
-    <main className="flex-1 overflow-y-auto p-4 space-y-4">
+  return <div ref={scannerRef} role="dialog" aria-modal="true" aria-labelledby="vehicle-document-scanner-title" tabIndex={-1} className="fixed inset-0 z-[80] bg-[#F4F5F8] text-neutral-900 flex flex-col">
+    <header className="px-4 py-3 flex items-center justify-between border-b border-neutral-200 bg-white"><button type="button" onClick={onClose} className="text-xs text-neutral-600 hover:text-neutral-900">← Назад</button><span id="vehicle-document-scanner-title" className="text-sm font-black text-neutral-900">Сканирование авто-документа</span><span className="w-12" /></header>
+    <main aria-busy={busy || preparing} className="flex-1 overflow-y-auto p-4 space-y-4">
       {!result && <>
-        <div className="text-center"><h2 className="text-lg font-black">Сфотографируйте документ автомобиля</h2><p className="text-xs text-neutral-500 mt-1">Подойдут СТС, ПТС, ТТС или документ с VIN. Данные будут проверены перед переносом.</p></div>
-        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-brand/70 bg-neutral-200 max-w-xl mx-auto">{image ? <img src={image} alt="Предпросмотр СТС" className="w-full h-full object-contain" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-500"><Camera className="w-10 h-10" /><span className="text-xs">Фото ещё не выбрано</span></div>}<div className="absolute inset-4 border-2 border-dashed border-white/80 rounded-xl pointer-events-none" /></div>
-        {error && <p className="text-xs text-brand-strong text-center">{error}</p>}
-        <div className="flex justify-center gap-2"><button type="button" onClick={() => cameraRef.current?.click()} className="px-4 py-2 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center gap-2"><Camera className="w-4 h-4" />Камера</button><button type="button" onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4" />Файл</button><input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={chooseFile} className="hidden" /><input ref={fileRef} type="file" accept="image/*" onChange={chooseFile} className="hidden" /></div>
-        <button type="button" disabled={!image || busy} onClick={scan} className="w-full max-w-xl mx-auto py-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2 transition">{busy ? <><Loader2 className="w-4 h-4 animate-spin" />Распознаём документ...</> : <><ScanLine className="w-4 h-4" />Распознать и заполнить данные</>}</button>
+        <div className="text-center"><h2 className="text-lg font-black">Сфотографируйте документ автомобиля</h2><p className="text-xs text-neutral-500 mt-1">Подойдут фото СТС, ПТС, ТТС или PDF-выписка ЭПТС с текстовым слоем. PDF читается на устройстве.</p></div>
+        <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border-2 border-brand/70 bg-neutral-200 max-w-xl mx-auto">{image ? <img src={image} alt="Предпросмотр СТС" className="w-full h-full object-contain" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-neutral-500"><Camera className="w-10 h-10" /><span className="text-xs">{pdf ? "PDF-выписка выбрана" : preparing ? "Подготавливаем фото…" : "Фото ещё не выбрано"}</span></div>}<div className="absolute inset-4 border-2 border-dashed border-white/80 rounded-xl pointer-events-none" /></div>
+        {error && <p role="alert" className="text-xs text-brand-strong text-center">{error}</p>}
+        <div className="flex justify-center gap-2"><button type="button" onClick={() => cameraRef.current?.click()} className="px-4 py-2 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center gap-2"><Camera className="w-4 h-4" />Камера</button><button ref={retryFocusRef} type="button" onClick={() => fileRef.current?.click()} className="px-4 py-2 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold flex items-center gap-2 border border-neutral-300"><Upload className="w-4 h-4" />Файл</button><input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={chooseFile} className="hidden" /><input ref={fileRef} type="file" accept="image/*,application/pdf,.pdf" onChange={chooseFile} className="hidden" /></div>
+        <button type="button" disabled={(!image && !pdf) || busy} onClick={scan} className="w-full max-w-xl mx-auto py-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-2 transition">{busy ? <><Loader2 className="w-4 h-4 animate-spin" />Распознаём документ...</> : <><ScanLine className="w-4 h-4" />Распознать и заполнить данные</>}</button>
         <div className="max-w-xl mx-auto border-t border-neutral-200 pt-3">
           <label className="block text-xs font-semibold text-neutral-700">Или введите VIN вручную
             <div className="mt-1 flex gap-2"><input aria-label="VIN вручную" value={manualVin} maxLength={24} onChange={(event) => setManualVin(event.target.value.toUpperCase())} placeholder="17 символов" className="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 font-mono"/><button type="button" onClick={applyManualVin} className="rounded-xl bg-neutral-200 px-3 py-2">Проверить</button></div>
@@ -305,9 +359,9 @@ const StsScanner: React.FC<StsScannerProps> = ({ onClose, onApply }) => {
         </div>
       </>}
       {result && <>
-        <div className="text-center"><h2 className="text-lg font-black">Данные распознаны</h2><p className="text-xs text-neutral-500 mt-1">{result.documentType === "vin" ? "VIN проверен по формату. Модель и год не определяются только по первым символам." : `Тип документа: ${{ sts: "СТС", pts: "ПТС / ЭПТС", tts: "ТТС", unknown: "автодокумент", vin: "VIN" }[result.documentType || "unknown"]}. Проверьте значения перед переносом.`}</p></div>
+        <div className="text-center"><h2 ref={resultHeadingRef} tabIndex={-1} className="text-lg font-black">Данные распознаны</h2><p className="text-xs text-neutral-500 mt-1">{result.documentType === "vin" ? "VIN проверен по формату. Модель и год не определяются только по первым символам." : `Тип документа: ${{ sts: "СТС", pts: "ПТС / ЭПТС", epts: "выписка ЭПТС (PDF)", tts: "ТТС", unknown: "автодокумент", vin: "VIN" }[result.documentType || "unknown"]}. Проверьте значения перед переносом.${image ? " VIN с фото не переносится: введите его вручную." : ""}`}</p></div>
         <div className="rounded-2xl bg-white border border-neutral-200 p-4 grid grid-cols-2 gap-2">{fields.map(([label, value]) => <div key={label} className="rounded-xl bg-neutral-50 border border-neutral-100 p-2"><div className="text-[10px] text-neutral-500">{label}</div><div className="text-xs font-bold text-neutral-900 break-words">{String(value)}</div></div>)}</div>
-        <div className="flex gap-2"><button type="button" onClick={() => setResult(null)} className="flex-1 py-3 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold">Переснять</button><button type="button" onClick={() => onApply(result)} className="flex-1 py-3 rounded-xl bg-brand-strong text-white text-xs font-bold">Заполнить автомобиль</button></div>
+        <div className="flex gap-2"><button type="button" onClick={() => { setResult(null); requestAnimationFrame(() => retryFocusRef.current?.focus()); }} className="flex-1 py-3 rounded-xl bg-neutral-200 text-neutral-800 text-xs font-bold">Переснять</button><button type="button" onClick={() => onApply(result)} className="flex-1 py-3 rounded-xl bg-brand-strong text-white text-xs font-bold">Заполнить автомобиль</button></div>
       </>}
     </main>
   </div>;
@@ -332,19 +386,28 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
   const [model, setModel] = useState(mode === "add" ? "" : (currentVehicle?.model || ""));
   const [generation, setGeneration] = useState(mode === "add" ? "" : (currentVehicle?.generation || ""));
   const [market, setMarket] = useState(mode === "add" ? "" : (currentVehicle?.market || ""));
-  const [bodyType, setBodyType] = useState<CarBodyType>(
-    mode === "add" ? "suv" : (currentVehicle?.bodyType || "suv")
+  const [confirmedMarket, setConfirmedMarket] = useState<ConfirmedVehicleMarket | undefined>(mode === "add" ? undefined : currentVehicle?.confirmedMarket);
+  const confirmedMarketForProfile = market === confirmedMarket ? confirmedMarket : undefined;
+  const [bodyType, setBodyType] = useState<CarBodyType | undefined>(
+    mode === "add" ? undefined : currentVehicle?.bodyType
   );
-  const [year, setYear] = useState(mode === "add" ? 2023 : (currentVehicle?.year || 2023));
+  const [year, setYear] = useState<number | "">(mode === "add" ? "" : (currentVehicle?.year ?? ""));
+  const [chooseOutsideCatalog, setChooseOutsideCatalog] = useState(false);
+  const validYear = parseVehicleManufactureYear(year);
+  const allYears = vehicleManufactureYears();
+  const catalogYears = vehicleCatalogYearSuggestions(make, model, generation);
+  const usesCatalog = catalogYears.length > 0;
+  const documentYearMode = usesCatalog && (chooseOutsideCatalog || (validYear !== undefined && !catalogYears.includes(validYear)));
   const [engine, setEngine] = useState(mode === "add" ? "" : (currentVehicle?.engine || ""));
-  const [fuelType, setFuelType] = useState(mode === "add" ? "Бензин (АИ-95)" : (currentVehicle?.fuelType || "Бензин (АИ-95)"));
-  const [transmission, setTransmission] = useState(mode === "add" ? "Автомат / Вариатор" : (currentVehicle?.transmission || "Автомат / Вариатор"));
-  const [driveType, setDriveType] = useState(mode === "add" ? "Полный привод" : (currentVehicle?.driveType || "Передний привод"));
+  const [fuelType, setFuelType] = useState(mode === "add" ? "" : (currentVehicle?.fuelType || ""));
+  const [transmission, setTransmission] = useState(mode === "add" ? "" : (currentVehicle?.transmission || ""));
+  const [driveType, setDriveType] = useState(mode === "add" ? "" : (currentVehicle?.driveType || ""));
   const [drivingConditions, setDrivingConditions] = useState<"normal" | "severe">(
     mode === "add" ? "normal" : (currentVehicle?.drivingConditions === "severe" ? "severe" : "normal")
   );
   const matchedGeneration = findGeneration(make, model, generation);
-  const transmissionOptions = uniqueOptions(transmission, matchedGeneration?.transmissionSuggestions, [
+  const verifiedPowertrain = getVerifiedPowertrainOptions({ make, model, generation, market: confirmedMarketForProfile, year: year === "" ? undefined : year });
+  const transmissionOptions = uniqueOptions(transmission, [...verifiedPowertrain.transmissions, ...(matchedGeneration?.transmissionSuggestions ?? [])], [
     "АКПП",
     "МКПП",
     "Вариатор (CVT)",
@@ -355,7 +418,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     "Задний привод",
     "Полный привод (AWD/4WD)",
   ]);
-  const engineOptions = uniqueOptions(engine, matchedGeneration?.engineSuggestions, [
+  const engineOptions = uniqueOptions(engine, [...verifiedPowertrain.engines, ...(matchedGeneration?.engineSuggestions ?? [])], [
     "1.6L бензин",
     "2.0L бензин",
     "2.5L бензин",
@@ -371,28 +434,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     "Электричество",
   ]);
 
-  const fuelForEngine = (engineName: string) => {
-    const value = engineName.toLowerCase();
-    if (value.includes("электро")) return "Электричество";
-    if (value.includes("гибрид")) return "Бензин / Гибрид";
-    if (value.includes("дизел")) return "Дизель";
-    if (value.includes("бензин")) {
-      return value.includes("аи-92") ? "Бензин (АИ-92)" : "Бензин (АИ-95)";
-    }
-    return undefined;
-  };
-
-  const handleEngineChange = (value: string) => {
-    setEngine(value);
-    const inferred = fuelForEngine(value);
-    if (inferred) setFuelType(inferred);
-  };
-
-  const [mileage, setMileage] = useState(mode === "add" ? 25000 : (currentVehicle?.currentMileage || 0));
+  const [mileage, setMileage] = useState<number | "">(mode === "add" ? "" : (currentVehicle?.currentMileage ?? ""));
   const colorHex = STANDARD_VEHICLE_COLOR;
   const [licensePlate, setLicensePlate] = useState(mode === "add" ? "" : (currentVehicle?.licensePlate || ""));
   const [vin, setVin] = useState(mode === "add" ? "" : (currentVehicle?.vin || ""));
-  const [registrationData, setRegistrationData] = useState<VehicleRegistrationData>(currentVehicle?.registrationData || {});
+  const [registrationData, setRegistrationData] = useState<VehicleRegistrationData>(mode === "add" ? {} : (currentVehicle?.registrationData || {}));
   const [nhtsaBusy, setNhtsaBusy] = useState(false);
   const [nhtsaError, setNhtsaError] = useState<string | null>(null);
   const [nhtsaResult, setNhtsaResult] = useState<NhtsaVinResponse | null>(null);
@@ -412,7 +458,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
       const { decoded } = response;
       if (decoded.make) setMake(decoded.make);
       if (decoded.model) setModel(decoded.model);
-      if (decoded.year) setYear(decoded.year);
+      // NHTSA returns a model year, not the manufacture year printed on the vehicle document.
       if (decoded.bodyType) setBodyType(decoded.bodyType);
       if (decoded.engine) setEngine(decoded.engine);
       if (decoded.fuelType) setFuelType(decoded.fuelType);
@@ -444,7 +490,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     if (data.make) setMake(data.make.trim());
     if (data.model) setModel(data.model.trim());
     if (data.generation) setGeneration(data.generation.trim());
-    if (data.year && data.year >= 1970 && data.year <= 2030) setYear(data.year);
+    const documentYear = parseVehicleManufactureYear(data.year);
+    if (documentYear !== undefined) setYear(documentYear);
     if (data.licensePlate) setLicensePlate(data.licensePlate.trim().toUpperCase());
     if (data.vin) {
       const normalizedVin = data.vin.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -455,7 +502,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     if (data.fuelType) setFuelType(data.fuelType.trim());
     if (data.bodyType) {
       const type = data.bodyType.toLowerCase();
-      const mapped: CarBodyType = type.includes("внедорож") || type.includes("крос") ? "suv" : type.includes("седан") ? "sedan" : type.includes("хэтч") ? "hatchback" : type.includes("универс") ? "wagon" : type.includes("купе") ? "coupe" : bodyType;
+      const mapped: CarBodyType | undefined = type.includes("внедорож") || type.includes("крос") ? "suv" : type.includes("седан") ? "sedan" : type.includes("хэтч") ? "hatchback" : type.includes("универс") ? "wagon" : type.includes("купе") ? "coupe" : bodyType;
       setBodyType(mapped);
     }
     setShowStsScanner(false);
@@ -474,31 +521,9 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     if (!isGenericModel) {
       setModel(decoded.model.replace(/ \(F30\)$/, ""));
     }
-    if (decoded.year) {
-      setYear(decoded.year);
-    }
+    const savedYear = parseVehicleManufactureYear(decoded.year);
+    if (savedYear !== undefined) setYear(savedYear);
   }, [vin, currentVehicle, allVehicles]);
-
-  // Active preview vehicle for live 3D rotation
-  const previewVehicle: Vehicle = {
-    id: "preview",
-    make: make || "Автомобиль",
-    model: model || "3D Модель",
-    generation,
-    market,
-    bodyType,
-    year: Number(year) || 2024,
-    engine: engine || "2.0L",
-    fuelType,
-    transmission,
-    driveType,
-    drivingConditions,
-    currentMileage: Number(mileage) || 0,
-    lastMileageUpdate: "сегодня",
-    colorHex,
-    licensePlate,
-    vin,
-  };
 
   const applyPreset = (p: typeof PRESETS[0]) => {
     setMake(p.make);
@@ -518,14 +543,17 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     setMake("");
     setModel("");
     setGeneration("");
-    setBodyType("suv");
-    setYear(2024);
+    setMarket("");
+    setConfirmedMarket(undefined);
+    setBodyType(undefined);
+    setYear("");
+    setChooseOutsideCatalog(false);
     setEngine("");
-    setFuelType("Бензин (АИ-95)");
-    setTransmission("Автомат / Вариатор");
-    setDriveType("Полный привод");
+    setFuelType("");
+    setTransmission("");
+    setDriveType("");
     setDrivingConditions("normal");
-    setMileage(20000);
+    setMileage("");
     setLicensePlate("");
     setVin("");
     setRegistrationData({});
@@ -533,7 +561,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!make.trim() || !model.trim()) return;
+    const validMileage = parseVehicleMileage(mileage);
+    const parsedVin = parseOptionalVehicleVin(vin);
+    const unchangedLegacyVin = mode === "edit" && vin === currentVehicle?.vin;
+    if (!make.trim() || !model.trim() || validYear === undefined || validMileage === undefined ||
+        (parsedVin === null && !unchangedLegacyVin)) return;
 
     if (mode === "edit" && currentVehicle) {
       const updated: Vehicle = {
@@ -541,18 +573,19 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         make: make.trim(),
         model: model.trim(),
         generation: generation.trim() || undefined,
-        market: market || undefined,
+        market,
+        confirmedMarket: confirmedMarketForProfile,
         bodyType,
-        year: Number(year),
+        year: validYear,
         engine: engine.trim(),
         fuelType: fuelType.trim(),
         transmission: transmission.trim(),
         driveType: driveType.trim(),
         drivingConditions,
-        currentMileage: Number(mileage),
+        currentMileage: validMileage,
         colorHex: currentVehicle.colorHex || STANDARD_VEHICLE_COLOR,
         licensePlate: currentVehicle?.licensePlate, // Locked upon creation
-        vin: vin.trim().toUpperCase() || undefined,
+        vin: unchangedLegacyVin ? currentVehicle.vin : parsedVin ?? "",
         registrationData,
         photoUrl: undefined,
         lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
@@ -565,17 +598,18 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         model: model.trim(),
         generation: generation.trim() || undefined,
         market: market || undefined,
+        confirmedMarket: confirmedMarketForProfile,
         bodyType,
-        year: Number(year),
-        engine: engine.trim() || "2.0L",
+        year: validYear,
+        engine: engine.trim(),
         fuelType: fuelType.trim(),
-        transmission: transmission.trim() || "АКПП",
+        transmission: transmission.trim(),
         driveType: driveType.trim(),
         drivingConditions,
-        currentMileage: Number(mileage) || 0,
+        currentMileage: validMileage,
         colorHex,
         licensePlate: licensePlate.trim() || undefined,
-        vin: vin.trim().toUpperCase() || undefined,
+        vin: parsedVin ?? undefined,
         registrationData,
         photoUrl: undefined,
         lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
@@ -631,14 +665,16 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   setMake(currentVehicle.make || "");
                   setModel(currentVehicle.model || "");
                   setGeneration(currentVehicle.generation || "");
-                  setBodyType(currentVehicle.bodyType || "suv");
-                  setYear(currentVehicle.year || 2023);
+                  setMarket(currentVehicle.market || "");
+                  setConfirmedMarket(currentVehicle.confirmedMarket);
+                  setBodyType(currentVehicle.bodyType);
+                  setYear(currentVehicle.year ?? "");
                   setEngine(currentVehicle.engine || "");
-                  setFuelType(currentVehicle.fuelType || "Бензин (АИ-95)");
-                  setTransmission(currentVehicle.transmission || "Автомат / Вариатор");
-                  setDriveType(currentVehicle.driveType || "Передний привод");
+                  setFuelType(currentVehicle.fuelType || "");
+                  setTransmission(currentVehicle.transmission || "");
+                  setDriveType(currentVehicle.driveType || "");
                   setDrivingConditions(currentVehicle.drivingConditions === "severe" ? "severe" : "normal");
-                  setMileage(currentVehicle.currentMileage || 0);
+                  setMileage(currentVehicle.currentMileage ?? "");
                   setLicensePlate(currentVehicle.licensePlate || "");
                   setVin(currentVehicle.vin || "");
                   setRegistrationData(currentVehicle.registrationData || {});
@@ -659,7 +695,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <Plus className="w-3.5 h-3.5" />
               <span>+ Добавить авто</span>
             </button>
-            <button
+            <button data-modal-trigger="vehicle-sts"
               type="button"
               onClick={() => setShowStsScanner(true)}
               className="px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer bg-neutral-100 text-neutral-800 hover:bg-neutral-200 border border-neutral-200"
@@ -752,13 +788,19 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             model={model}
             generation={generation}
             bodyType={bodyType}
-            year={Number(year) || 2024}
+            year={year === "" ? undefined : year}
             engine={engine}
             fuelType={fuelType}
             transmission={transmission}
             driveType={driveType}
-            onChangeMake={(m) => setMake(m)}
-            onChangeModel={(mod) => setModel(mod)}
+            onChangeMake={(value) => {
+              if (value !== make) { setYear(""); setChooseOutsideCatalog(false); }
+              setMake(value);
+            }}
+            onChangeModel={(value) => {
+              if (value !== model) { setYear(""); setChooseOutsideCatalog(false); }
+              setModel(value);
+            }}
             onChangeGeneration={(gen) => setGeneration(gen)}
             onChangeBodyType={(bt) => setBodyType(bt)}
             onChangeYear={(y) => setYear(y)}
@@ -809,7 +851,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             {/* VIN Number */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="font-semibold text-neutral-700 flex items-center gap-1">
+                <label htmlFor="vehiclemodal-vin" className="font-semibold text-neutral-700 flex items-center gap-1">
                   <Shield className="w-3.5 h-3.5 text-neutral-500" />
                   <span>VIN-номер (17 символов)</span>
                 </label>
@@ -820,13 +862,16 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <div className="flex gap-1.5">
                 <input
                   type="text"
+                  id="vehiclemodal-vin"
                   maxLength={17}
+                  pattern={mode === "edit" && vin === currentVehicle?.vin ? undefined : "[A-HJ-NPR-Z0-9]{17}"}
+                  title="17 латинских букв и цифр, без I, O и Q. Если VIN нет, оставьте поле пустым."
                   value={vin}
                   onChange={(e) => {
                     setVin(e.target.value.toUpperCase());
                     setNhtsaError(null);
                   }}
-                  placeholder="JN1TBNT31U0048123"
+                  placeholder="17 символов, если есть"
                   className="min-w-0 flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:outline-none focus:border-brand"
                 />
                 <button
@@ -835,13 +880,13 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   disabled={nhtsaBusy || vin.trim().length !== 17}
                   onClick={() => void handleNhtsaVinLookup()}
                   className="shrink-0 px-3 py-2 rounded-xl bg-neutral-900 dark:bg-brand-strong hover:bg-neutral-800 dark:hover:bg-brand text-white text-[11px] font-bold disabled:opacity-40 flex items-center gap-1 transition cursor-pointer"
-                  title="Расшифровать VIN и проверить отзывные кампании через бесплатную базу NHTSA"
+                  title="Расшифровать VIN и искать кампании NHTSA по марке, модели и году"
                 >
                   {nhtsaBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   <span>NHTSA</span>
                 </button>
               </div>
-              <p className="text-[10px] text-neutral-500 mt-1">VIN и характеристики можно подставить из СТС или расшифровать через NHTSA</p>
+              <p className="text-[10px] text-neutral-500 mt-1">VIN с фото введите вручную. Текстовая выписка ЭПТС и расшифровка NHTSA доступны отдельно.</p>
               {vin && (
                 <div className="text-[10px] text-neutral-500 mt-1 flex items-center gap-1">
                   <span>{decodeVinOrigin(vin)}</span>
@@ -859,13 +904,14 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                       NHTSA: {nhtsaResult.decoded.make || "—"} {nhtsaResult.decoded.model || ""} {nhtsaResult.decoded.year || ""}
                       {nhtsaResult.decoded.plantCountry ? ` (${nhtsaResult.decoded.plantCountry})` : ""}
                     </span>
-                    <span className={nhtsaResult.recallsCount > 0 ? "text-amber-700 dark:text-amber-300 font-extrabold" : "text-emerald-700 dark:text-emerald-300"}>
-                      Отзывных: {nhtsaResult.recallsCount}
+                    <span className={nhtsaResult.recallsStatus !== "available" || nhtsaResult.recallsCount > 0 ? "text-amber-700 dark:text-amber-300 font-extrabold" : "text-emerald-700 dark:text-emerald-300"}>
+                      Кампании: {nhtsaCountLabel(nhtsaResult.recallsStatus, nhtsaResult.recallsCount)}
                     </span>
                   </div>
-                  {nhtsaResult.recalls.slice(0, 2).map((recall) => (
+                  <div>По марке, модели и году, не подтверждение применимости по VIN.</div>
+                  {nhtsaResult.recallsStatus === "available" && nhtsaResult.recalls.slice(0, 2).map((recall) => (
                     <div key={recall.campaignNumber} className="text-[10px] text-amber-900 dark:text-amber-200 bg-amber-100/70 dark:bg-amber-500/15 rounded-lg px-2 py-1">
-                      <strong>{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
+                      <strong>{recall.parkIt ? "[STOP / Park It] " : ""}{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
                     </div>
                   ))}
                 </div>
@@ -882,36 +928,55 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
           {/* Row 4: Year, Transmission, Drive Type */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5" style={{ order: 3 }}>
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label htmlFor="vehiclemodal-year" className="block font-semibold text-neutral-700 mb-1">
                 Год выпуска <span className="text-brand-strong">*</span>
               </label>
-              <input
-                type="number"
-                min="1970"
-                max="2030"
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
+              <select
+                id="vehiclemodal-year"
+                value={validYear ?? ""}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "other" || value === "catalog") {
+                    setChooseOutsideCatalog(value === "other");
+                    setYear("");
+                    return;
+                  }
+                  setYear(parseVehicleManufactureYear(value) ?? "");
+                }}
                 className="vehicle-year-field w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold focus:outline-none focus:ring-0 focus:border-brand"
                 required
-              />
+              >
+                <option value="" disabled>{documentYearMode ? "Выберите год из СТС / ПТС" : "Выберите год"}</option>
+                {(usesCatalog && !documentYearMode ? catalogYears : allYears).map((value) => (
+                  <option value={value} key={value}>{value}</option>
+                ))}
+                {usesCatalog && <option value={documentYearMode ? "catalog" : "other"}>
+                  {documentYearMode ? "Вернуться к годам модели" : "Другой год по документу"}
+                </option>}
+              </select>
             </div>
             <div>
               <label htmlFor="vehiclemodal-market" className="block font-semibold text-neutral-700 mb-1">Страна / рынок поставки</label>
               <RoundedSelect
                 id="vehiclemodal-market"
                 value={market}
-                onChange={setMarket}
+                onChange={(value) => {
+                  setMarket(value);
+                  setConfirmedMarket(value && value !== "OTHER" ? value as ConfirmedVehicleMarket : undefined);
+                }}
                 placeholder="Не указан"
                 options={[
-                  { value: "RU", label: "Россия / ЕАЭС" },
+                  { value: "", label: "Не указан" },
+                  { value: "RU", label: "Россия" },
                   { value: "EU", label: "Европа" },
-                  { value: "US", label: "США / Канада" },
+                  { value: "US", label: "США" },
+                  { value: "CA", label: "Канада" },
                   { value: "JP", label: "Япония" },
                   { value: "TH", label: "Таиланд" },
-                  { value: "OTHER", label: "Другой рынок" },
+                  { value: "OTHER", label: "Другой рынок (в том числе ЕАЭС вне России)" },
                 ]}
               />
-              <p className="mt-1 text-[10px] text-neutral-500">Страна, для которой выпущен автомобиль</p>
+              <p className="mt-1 text-[10px] text-neutral-500">{confirmedMarketForProfile ? "Страна первоначальной поставки" : "Для точных данных сверьте рынок с документами и выберите его заново"}</p>
             </div>
             <div>
               <label htmlFor="vehiclemodal-field-1" className="block font-semibold text-neutral-700 mb-1">
@@ -943,14 +1008,13 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" style={{ order: 4 }}>
             <div>
               <label className="block font-semibold text-neutral-700 mb-1">
-                Двигатель <span className="text-brand-strong">*</span>
+                Двигатель
               </label>
               <ModernSelect
                 value={engine}
-                onChange={handleEngineChange}
+                onChange={setEngine}
                 options={engineOptions}
                 placeholder="Выберите двигатель"
-                required
                 id="vehiclemodal-field-engine"
               />
             </div>
@@ -974,8 +1038,10 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 <input
                   type="number"
                   min="0"
+                  max={MAX_VEHICLE_MILEAGE_KM}
+                  step={1}
                   value={mileage}
-                  onChange={(e) => setMileage(Number(e.target.value))}
+                  onChange={(e) => setMileage(e.target.value === "" ? "" : Number(e.target.value))}
                   className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 pr-10 py-2 text-xs font-mono font-bold"
                   required
                 />
@@ -1035,7 +1101,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
           </div>
         </form>
       </div>
-      {showStsScanner && <StsScanner onClose={() => setShowStsScanner(false)} onApply={applyStsData} />}
+      {showStsScanner && <StsScanner existingVin={mode === "edit" ? currentVehicle?.vin : undefined} existingYear={mode === "edit" ? currentVehicle?.year : undefined} onClose={() => setShowStsScanner(false)} onApply={applyStsData} />}
     </div>
   </div>
 );

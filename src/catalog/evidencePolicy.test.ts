@@ -23,7 +23,7 @@ describe("evidence source policy", () => {
     expect(result.conflicts).toHaveLength(1);
     expect(result.conflicts[0].resolutionStatus).toBe("unresolved");
   });
-  it("verifies exactly the 20 OEM-documented catalog modifications with zero conflicts", () => {
+  it("keeps the other 19 OEM-documented catalog modifications with zero conflicts", () => {
     const batch = validateEvidenceBatch(modificationEvidence, modifications, catalogSources);
     expect(batch.rejected).toHaveLength(0);
     expect(batch.conflicts).toHaveLength(0);
@@ -31,6 +31,8 @@ describe("evidence source policy", () => {
       .filter((mod) => verifyModification(mod, batch.accepted, catalogSources).status === "verified")
       .map((mod) => mod.id)
       .sort();
+    const murano = modifications.find((mod) => mod.id === "mod-generation-nissan-murano-1-1")!;
+    expect(verifyModification(murano, batch.accepted, catalogSources).status).toBe("provisional");
     expect(verifiedIds).toEqual([
       "mod-generation-changan-cs55-plus-1-1",
       "mod-generation-changan-uni-k-1-1",
@@ -44,7 +46,6 @@ describe("evidence source policy", () => {
       "mod-generation-mazda-cx-5-2-1",
       "mod-generation-mitsubishi-outlander-1-1",
       "mod-generation-mitsubishi-pajero-sport-1-1",
-      "mod-generation-nissan-murano-1-1",
       "mod-generation-nissan-murano-2-1",
       "mod-generation-nissan-teana-1-1",
       "mod-generation-nissan-x-trail-3-1",

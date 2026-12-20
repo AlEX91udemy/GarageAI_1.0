@@ -1,3 +1,4 @@
+import { RECEIPT_SAVE_CONFLICT } from "./receiptFields";
 import {
   Vehicle,
   ServiceRecord,
@@ -11,8 +12,10 @@ import {
 } from "./types";import type { Brand, Model, Generation, Modification, KnowledgeChunk } from "./catalog/types";
 
 let csrfToken: string | null = null;
-let authSessionActive = false;
-const ACTIVE_USER_KEY = "garagehub_active_user";
+let verifiedOwner: string | null = null;
+let sessionRevision = 0;
+export const SESSION_RECHECK_EVENT = "garagehub:session-rechecked";
+export const ACTIVE_USER_KEY = "garagehub_active_user";
 
 export function getActiveUsername(): string | null {
   try {
@@ -35,6 +38,39 @@ export interface AuthSession {
   username: string;
   csrfToken: string;
   email?: string;
+}
+
+// A storage marker is a hint, never proof that the cookie belongs to this user.
+export function getVerifiedUsername(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_USER_KEY) === verifiedOwner ? verifiedOwner : null;
+  } catch {
+    return verifiedOwner;
+  }
+}
+
+function acceptSession(session: AuthSession): AuthSession {
+  if (!session || typeof session.username !== "string" || !session.username.trim() ||
+      typeof session.csrfToken !== "string" || !session.csrfToken.trim()) {
+    throw new Error("Сервер не подтвердил владельца сессии.");
+  }
+  verifiedOwner = session.username.trim().toLowerCase();
+  csrfToken = session.csrfToken;
+  sessionRevision++;
+  setActiveUsername(verifiedOwner);
+  return session;
+}
+
+export function invalidateSessionView(): void {
+  // A different tab changed its session. Forget only information owned by this tab.
+  sessionRevision++;
+  csrfToken = null;
+  verifiedOwner = null;
+}
+
+function clearSession(): void {
+  invalidateSessionView();
+  setActiveUsername(undefined);
 }
 
 export interface PendingRegistration {
@@ -65,10 +101,7 @@ export async function register(email: string, password: string): Promise<AuthSes
   if (!res.ok) throw new Error(data.error || "Не удалось создать аккаунт");
   if (data.pendingEmailVerification === true && typeof data.email === "string") return data as PendingRegistration;
   if (!data.session?.csrfToken) throw new Error("Сервер не вернул состояние регистрации");
-  csrfToken = data.session.csrfToken;
-  authSessionActive = true;
-  setActiveUsername(data.session.username);
-  return data.session;
+  return acceptSession(data.session);
 }
 
 export async function login(email: string, password: string): Promise<AuthSession> {
@@ -80,10 +113,7 @@ export async function login(email: string, password: string): Promise<AuthSessio
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Не удалось войти");
-  csrfToken = data.session.csrfToken;
-  authSessionActive = true;
-  setActiveUsername(data.session.username);
-  return data.session;
+  return acceptSession(data.session);
 }
 
 export async function requestEmailCode(email: string): Promise<void> {
@@ -104,10 +134,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<Auth
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Не удалось войти по коду");
-  csrfToken = data.session.csrfToken;
-  authSessionActive = true;
-  setActiveUsername(data.session.username);
-  return data.session;
+  return acceptSession(data.session);
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
@@ -128,33 +155,46 @@ export async function confirmPasswordReset(email: string, code: string, password
   if (!res.ok) throw new Error(data.error || "Не удалось изменить пароль");
 }
 
-export async function restoreSession(): Promise<AuthSession | null> {
-  try {
+let pendingRestore: { revision: number; promise: Promise<AuthSession | null> } | undefined;
+
+export function restoreSession(): Promise<AuthSession | null> {
+  const revision = sessionRevision;
+  if (pendingRestore?.revision === revision) return pendingRestore.promise;
+  const marker = getActiveUsername();
+  const promise = (async () => {
     const res = await authenticatedFetch("/api/auth/session", { credentials: "same-origin" });
-    if (!res.ok) { csrfToken = null; authSessionActive = false; setActiveUsername(undefined); return null; }
-    const data = await res.json();
-    csrfToken = data.csrfToken;
-    authSessionActive = true;
-    setActiveUsername(data.username);
-    return data as AuthSession;
-  } catch {
-    // The API may be unavailable in guest/offline mode; that is not an auth error.
-    csrfToken = null;
-    authSessionActive = false;
-    setActiveUsername(undefined);
-    return null;
-  }
+    const data = res.ok ? await res.json() : null;
+    if (revision !== sessionRevision || marker !== getActiveUsername()) {
+      throw new Error("Аккаунт изменился во время проверки.");
+    }
+    if (res.status === 401) {
+      clearSession();
+      if (marker) window.dispatchEvent(new Event(SESSION_RECHECK_EVENT));
+      return null;
+    }
+    if (!res.ok) throw new Error("Сессия не проверена: " + res.status);
+    const session = acceptSession(data);
+    if (marker !== getVerifiedUsername()) window.dispatchEvent(new Event(SESSION_RECHECK_EVENT));
+    return session;
+  })();
+  pendingRestore = { revision, promise };
+  const release = () => { if (pendingRestore?.promise === promise) pendingRestore = undefined; };
+  void promise.then(release, release);
+  return promise;
 }
 
 export async function logout(): Promise<void> {
-  await authenticatedFetch("/api/auth/logout", { method: "POST" });
-  csrfToken = null;
-  authSessionActive = false;
-  setActiveUsername(undefined);
+  const owner = getActiveUsername();
+  const res = await authenticatedFetch("/api/auth/logout", { method: "POST" });
+  const acknowledged = res.status === 401 || res.status === 204 ||
+    (res.ok && (await res.json().catch(() => null))?.success === true);
+  if (!acknowledged) throw new Error("Выход не подтверждён: " + res.status);
+  if (owner !== getActiveUsername()) throw new Error("Аккаунт изменился во время выхода.");
+  clearSession();
 }
 
 export async function deleteAccount(password: string): Promise<void> {
-  const username = getActiveUsername();
+  const username = getVerifiedUsername();
   const res = await authenticatedFetch("/api/auth/account", {
     method: "DELETE",
     body: JSON.stringify({ password }),
@@ -166,15 +206,14 @@ export async function deleteAccount(password: string): Promise<void> {
       const prefix = `garagehub:${username}:`;
       for (let index = localStorage.length - 1; index >= 0; index -= 1) {
         const key = localStorage.key(index);
-        if (key?.startsWith(prefix)) localStorage.removeItem(key);
+        if (key?.startsWith(`garagehub:account:${encodeURIComponent(username)}:`) ||
+            (username !== "guest" && /^[a-z0-9.-]+$/.test(username) && key?.startsWith(prefix))) localStorage.removeItem(key);
       }
     }
   } catch {
     // Storage cleanup is best effort; the deleted server account cannot be restored.
   }
-  csrfToken = null;
-  authSessionActive = false;
-  setActiveUsername(undefined);
+  clearSession();
 }
 
 export interface FullGarageData {
@@ -349,8 +388,14 @@ export async function refreshPublicKnowledgeSources(): Promise<KnowledgeSourceRe
 
 // Fetch all garage data
 export async function fetchGarageData(): Promise<FullGarageData> {
+  const revision = sessionRevision;
+  const marker = getActiveUsername();
   const res = await authenticatedFetch("/api/data");
   if (!res.ok) {
+    if (res.status === 401 && revision === sessionRevision && marker === getActiveUsername()) {
+      clearSession();
+      if (marker) window.dispatchEvent(new Event(SESSION_RECHECK_EVENT));
+    }
     throw new Error(`Ошибка загрузки данных с сервера: ${res.status}`);
   }
   return res.json();
@@ -413,6 +458,7 @@ export async function createServiceRecord(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(record),
   });
+  if (res.status === 409 && record.id?.includes("-scan-") && (await res.json().catch(() => null))?.error === RECEIPT_SAVE_CONFLICT) throw new Error(RECEIPT_SAVE_CONFLICT);
   if (!res.ok) throw new Error("Не удалось сохранить запись ТО");
   return res.json();
 }
@@ -439,6 +485,7 @@ export async function createFuelRecord(fuel: Partial<FuelRecord>): Promise<FuelR
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(fuel),
   });
+  if (res.status === 409 && fuel.id?.includes("-scan-") && (await res.json().catch(() => null))?.error === RECEIPT_SAVE_CONFLICT) throw new Error(RECEIPT_SAVE_CONFLICT);
   if (!res.ok) throw new Error("Не удалось сохранить заправку");
   return res.json();
 }
@@ -655,7 +702,7 @@ export async function requestReceiptOcr(imageBase64: string, mimeType = "image/j
 }
 
 export interface VehicleDocumentOcrResult {
-  documentType?: "sts" | "pts" | "tts" | "vin" | "unknown";
+  documentType?: "sts" | "pts" | "epts" | "tts" | "vin" | "unknown";
   make?: string;
   model?: string;
   generation?: string;
@@ -674,13 +721,13 @@ export interface VehicleDocumentOcrResult {
   registrationDate?: string;
   stsNumber?: string;
   stsIssueDate?: string;
-  rawText?: string;
   confidence?: Record<string, number>;
 }
 
-export async function requestVehicleDocumentOcr(imageBase64: string, mimeType = "image/jpeg"): Promise<VehicleDocumentOcrResult> {
+export async function requestVehicleDocumentOcr(imageBase64: string, mimeType = "image/jpeg", signal?: AbortSignal): Promise<VehicleDocumentOcrResult> {
   const res = await authenticatedFetch("/api/ai/scan-vehicle-document", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ imageBase64, mimeType }),
   });
@@ -1095,6 +1142,8 @@ export interface NhtsaRecallItem {
 
 export interface NhtsaVinResponse {
   decoded: NhtsaVinDecodeResult;
+  recallsStatus?: import("./types").SafetyDataStatus;
+  recallScope?: "make_model_year";
   recallsCount: number;
   recalls: NhtsaRecallItem[];
   source: "NHTSA";

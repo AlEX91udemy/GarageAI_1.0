@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { apiRequest } from "./cloudflare-entry";
+import worker, { apiRequest } from "./cloudflare-entry";
 
 describe("Cloudflare API proxy boundary", () => {
+  it("explains that Preview registration is unavailable without an API origin", async () => {
+    const response = await worker.fetch(new Request("https://preview.example/api/auth/register", { method: "POST" }), {
+      API_ORIGIN: "", ASSETS: { fetch: async () => new Response("static") },
+    });
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({ code: "API_ORIGIN_UNAVAILABLE", error: expect.stringContaining("регистрация") });
+  });
   it("does not forward caller-controlled proxy identity headers", () => {
     const request = new Request("https://garageai.site/api/health?check=1", {
       headers: {

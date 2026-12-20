@@ -1,18 +1,21 @@
-export type MaintenanceCategory =
-  | "ТО и замена жидкостей"
-  | "Двигатель"
-  | "Система охлаждения"
-  | "Ходовая часть"
-  | "Климатическая система"
-  | "Трансмиссия"
-  | "Трансмиссия и сцепление"
-  | "Подвеска и рулевое"
-  | "Тормозная система"
-  | "Электрика и датчики"
-  | "Выхлопная система"
-  | "Кузов и стекла"
-  | "Шины и диски"
-  | "Другое";
+export const MAINTENANCE_CATEGORIES = [
+  "ТО и замена жидкостей",
+  "Двигатель",
+  "Система охлаждения",
+  "Ходовая часть",
+  "Климатическая система",
+  "Трансмиссия",
+  "Трансмиссия и сцепление",
+  "Подвеска и рулевое",
+  "Тормозная система",
+  "Электрика и датчики",
+  "Выхлопная система",
+  "Кузов и стекла",
+  "Шины и диски",
+  "Другое",
+] as const;
+
+export type MaintenanceCategory = typeof MAINTENANCE_CATEGORIES[number];
 
 export type ExpenseCategory =
   | "repair"
@@ -132,6 +135,8 @@ export interface VehicleRegistrationData {
   stsIssueDate?: string;
 }
 
+export type ConfirmedVehicleMarket = "RU" | "EU" | "US" | "CA" | "JP" | "TH" | "ZA";
+
 export interface Vehicle {
   id: string;
   make: string;
@@ -139,6 +144,8 @@ export interface Vehicle {
   generation?: string;
   /** Country/market the vehicle was originally specified for, e.g. RU, EU, US. */
   market?: string;
+  /** Owner explicitly selected this exact market; absent on legacy/unknown profiles. */
+  confirmedMarket?: ConfirmedVehicleMarket;
   year: number;
   licensePlate?: string;
   vin?: string;
@@ -173,6 +180,8 @@ export interface TuningStage {
   actualCost: number;
   parts: PartItem[];
 }
+
+export type SafetyDataStatus = "available" | "unavailable";
 
 /**
  * Схема ответа POST /api/ai/diagnose (см. промпт в server.ts).
@@ -213,6 +222,9 @@ export interface DiagnosticResult {
   detectedObdCodes?: string[];
   analysisMode?: "ai_llm" | "knowledge_fallback";
   nhtsaSafetyContext?: {
+    recallsStatus?: SafetyDataStatus;
+    complaintsStatus?: SafetyDataStatus;
+    recallScope?: "make_model_year";
     recallsCount: number;
     recalls: Array<{
       campaignNumber: string;

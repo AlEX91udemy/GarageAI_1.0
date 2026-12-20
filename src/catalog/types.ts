@@ -13,6 +13,8 @@ export interface PublicKnowledgeSource {
   notes: string;
   verificationStatus?: "verified" | "network_unverified" | "reference_only";
   marketCode?: string;
+  /** SHA-256 of the reviewed document bytes; not an HTTP resource fingerprint. */
+  documentHash?: string;
   documentStatus?: "entry_page_only" | "downloaded_not_eligible" | "document_verified";
   checkedAt?: string;
 }
@@ -77,6 +79,19 @@ export interface CatalogSource {
   confidence: "high" | "medium" | "low";
 }
 
+export const DOCUMENT_DRIVE_TYPES = ["AWD", "FWD", "RWD", "4WD"] as const;
+export type DocumentDriveType = (typeof DOCUMENT_DRIVE_TYPES)[number];
+
+export interface ExactKnowledgeApplicability {
+  engineAliases?: string[];
+  transmissionAliases?: string[];
+  driveTypes: DocumentDriveType[];
+}
+
+export interface KnowledgeMatchOptions {
+  matchPolicy?: "document" | "exact_configuration";
+}
+
 export interface ApplicableKnowledgeContext {
   make?: string;
   model?: string;
@@ -85,6 +100,7 @@ export interface ApplicableKnowledgeContext {
   year?: number;
   engine?: string;
   transmission?: string;
+  driveType?: string;
 }
 
 export type EvidenceTier = 1 | 2 | 3 | 4 | 5;
@@ -241,6 +257,7 @@ export interface KnowledgeChunk {
     engine: string | null;
     engineCode: string | null;
     transmission: string | null;
+    exactApplicability?: ExactKnowledgeApplicability;
     category: CatalogCategory;
     source: string;
     sourceType: CatalogSource["sourceType"];

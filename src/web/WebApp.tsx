@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { syncLabels, type SyncStatus } from "../mobile/types";
 import { WebSidebar } from "./layouts/WebSidebar";
 import { WebTopBar } from "./layouts/WebTopBar";
 import { runGarageAiAgents, type GarageAiAgentName, type GarageAiModelName } from "../api";
@@ -28,6 +29,7 @@ import { ExpensesFuelView } from "../components/ExpensesFuelView";
 type ActiveView = "dashboard" | "history" | "expenses" | "profile" | "settings";
 
 export interface WebAppProps {
+  syncStatus?: SyncStatus;
   vehicles: Vehicle[];
   activeVehicleId: string;
   setActiveVehicleId: (id: string) => void;
@@ -42,6 +44,7 @@ export interface WebAppProps {
   onToggleTheme: () => void;
   onOpenAddService: () => void;
   onOpenScanReceipt: () => void;
+  onOpenScanVehicleDocument?: () => void;
   onOpenAiMechanic: (record?: ServiceRecord) => void;
   onOpenServiceBook: () => void;
   onOpenReminders: () => void;
@@ -106,6 +109,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onToggleTheme,
     onOpenAddService,
     onOpenScanReceipt,
+    onOpenScanVehicleDocument,
     onOpenAiMechanic,
     onOpenServiceBook,
     onOpenReminders,
@@ -258,7 +262,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-500">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Синхронизировано с сервером
+              {syncLabels[props.syncStatus ?? "loading"]}
             </p>
           </div>
           {onOpenEditVehicle && (
@@ -661,7 +665,20 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
               <h1 className={`text-xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
                 {VIEW_TITLES[activeView]}
               </h1>
+
             </div>
+            {activeView === "dashboard" && (vehicles.length > 0 || onOpenScanVehicleDocument) && (
+              <div className="mb-5 grid grid-cols-2 gap-3">
+                {vehicles.length > 0 && <button id="web-describe-symptom" type="button" className={`${ghostButton} min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong`} onClick={() => onOpenAiMechanic()}>
+                  Описать симптом
+                </button>}
+                {onOpenScanVehicleDocument && (
+                  <button id="web-scan-vehicle-document" type="button" className={`${ghostButton} min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong`} onClick={onOpenScanVehicleDocument}>
+                    Сканировать СТС / ПТС
+                  </button>
+                )}
+              </div>
+            )}
             {renderView()}
           </div>
         </main>

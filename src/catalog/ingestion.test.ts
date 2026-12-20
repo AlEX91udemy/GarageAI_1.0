@@ -46,4 +46,21 @@ describe("knowledge ingestion validation", () => {
     expect(result.valid).toBe(false);
     expect(result.errors).toContain("Для рекомендаций разрешены только проверенные документы, не ссылки на страницу каталога");
   });
+
+  it("accepts exact applicability only with reviewed OEM provenance and known drive codes", () => {
+    const source = publicKnowledgeSources.find((item) => item.id === "source-toyota-corolla-cross-hybrid-2023-us-spec")!;
+    const chunk = { ...validChunk, metadata: { ...validChunk.metadata, sourceId: source.id,
+      sourceType: source.sourceType, market: "US", exactApplicability: { driveTypes: ["AWD"] } },
+    citation: { ...validChunk.citation, documentHash: source.documentHash, documentName: source.title, sourceUrl: source.url } };
+    expect(validateKnowledgeChunkImport(chunk, publicKnowledgeSources)).toEqual({ valid: true, errors: [] });
+    for (const badMetadata of [
+      { market: "RU" }, { reviewedAt: "" }, { exactApplicability: { driveTypes: [] } },
+      { exactApplicability: { driveTypes: ["UNKNOWN"] } }, { exactApplicability: { driveTypes: ["AWD", "AWD"] } },
+      { exactApplicability: { driveTypes: ["AWD"], engineAliases: [""] } },
+    ]) expect(validateKnowledgeChunkImport({ ...chunk, metadata: { ...chunk.metadata, ...badMetadata } }, publicKnowledgeSources).valid).toBe(false);
+    for (const badCitation of [
+      { documentHash: "a".repeat(64) }, { documentName: "" }, { sourceUrl: source.url + "?other-version" },
+    ]) expect(validateKnowledgeChunkImport({ ...chunk, citation: { ...chunk.citation, ...badCitation } }, publicKnowledgeSources).valid).toBe(false);
+    expect(validateKnowledgeChunkImport(chunk, [{ ...source, documentStatus: "entry_page_only" }]).valid).toBe(false);
+  });
 });

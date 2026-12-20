@@ -26,9 +26,9 @@ const EXPECTED_DETAILED_CODES = [
   // Ignition / Cam / Crank / EVAP
   "P0341", "P0345", "P0351", "P0352", "P0353", "P0354", "P0440", "P0441", "P0443", "P0446", "P0456",
   // Transmission / CVT
-  "P0715", "P0720", "P0730", "P0740", "P0741", "P0750", "P0755", "P0868", "P1778",
+  "P0715", "P0720", "P0730", "P0740", "P0741", "P0750", "P0755", "P0868",
   // Chassis / ABS / Body / CAN
-  "C0037", "C0040", "C0045", "C0051", "C1201", "B0001", "B1000", "U0001", "U0101", "U0121", "U0140", "U0155",
+  "C0037", "C0040", "C0045", "C0051", "B0001", "U0001", "U0101", "U0121", "U0140", "U0155",
 ] as const;
 
 describe("obdInput", () => {
@@ -52,7 +52,7 @@ describe("obdInput", () => {
   it("contains >= 80 detailed dictionary codes without generic fallback phrasing", () => {
     const entries = lookupObdCodes([...EXPECTED_DETAILED_CODES]);
     expect(entries.length).toBeGreaterThanOrEqual(80);
-    expect(entries).toHaveLength(115);
+    expect(entries).toHaveLength(112);
 
     for (const entry of entries) {
       expect(entry.system.trim().length).toBeGreaterThan(0);
@@ -119,14 +119,12 @@ describe("obdInput", () => {
     expect(canTcm.searchKeywords).toContain("tcm");
   });
 
-  it("resolves representative VVT, injector, battery/ECM, airbag, and CVT step-motor codes", () => {
-    const [vvt, inj, volt, srs, stepMotor, toyotaAbs] = lookupObdCodes([
+  it("resolves representative VVT, injector, battery/ECM, and airbag codes", () => {
+    const [vvt, inj, volt, srs] = lookupObdCodes([
       "P0017",
       "P0203",
       "P0562",
       "B0001",
-      "P1778",
-      "C1201",
     ]);
 
     expect(vvt.system).toContain("ГРМ");
@@ -141,15 +139,33 @@ describe("obdInput", () => {
     expect(srs.system).toContain("Airbag");
     expect(srs.urgency).toBe("high");
 
-    expect(stepMotor.system).toContain("Трансмиссия (CVT)");
-    expect(stepMotor.urgency).toBe("high");
-
-    expect(toyotaAbs.system).toContain("ESP");
-    expect(toyotaAbs.meaning).toContain("ABS/VSC/TRC");
-    expect(toyotaAbs.urgency).toBe("medium");
   });
 
-  it("preserves dynamic fallback handlers for P0301-P030C, P07xx/P08xx/P27xx, and P/C/B/U prefixes", () => {
+  it("leaves manufacturer-controlled codes unresolved instead of guessing a make or controller", () => {
+    const [chassis, cvt, body, generic] = lookupObdCodes(["c1201", "P1778", "B1000", "P0300"]);
+    for (const entry of [chassis, cvt, body]) {
+      expect(entry.scope).toBe("manufacturer_unverified");
+      expect(entry.meaning).toContain("зависит от производителя, блока управления");
+      expect(entry.causes).toEqual([]);
+      expect(entry.searchKeywords).toBe("");
+      expect(entry.checks[0]).toContain("включая суффикс");
+      expect(JSON.stringify(entry)).not.toMatch(/Toyota|Lexus|Nissan|VSC\/TRC|Jatco/);
+    }
+    expect(generic.scope).toBeUndefined();
+    expect(generic.meaning.toLowerCase()).toContain("пропуски");
+  });
+
+  it("maps only the OEM-documented decimal cylinder-specific DTCs", () => {
+    for (let cylinder = 1; cylinder <= 12; cylinder += 1) {
+      const code = "P03" + String(cylinder).padStart(2, "0");
+      expect(lookupObdCodes([code])[0].meaning).toBe("Пропуски воспламенения в цилиндре " + cylinder);
+    }
+    for (const entry of lookupObdCodes(["P030A", "P030B", "P030C", "P0313", "P0300"])) {
+      expect(entry.meaning).not.toMatch(/в цилиндре (?:[A-C]|\d+)/i);
+    }
+  });
+
+  it("preserves dynamic fallback handlers for supported decimal DTCs, P07xx/P08xx/P27xx, and P/C/B/U prefixes", () => {
     const [misfire4, misfireA, transGeneric, canGeneric, bodyGeneric, chassisGeneric, powertrainGeneric] = lookupObdCodes([
       "P0304",
       "P030A",
@@ -164,8 +180,8 @@ describe("obdInput", () => {
     expect(misfire4.meaning).toBe("Пропуски воспламенения в цилиндре 4");
     expect(misfire4.urgency).toBe("high");
 
-    expect(misfireA.system).toBe("Зажигание / Цилиндр A");
-    expect(misfireA.urgency).toBe("high");
+    expect(misfireA.meaning).not.toContain("цилиндр");
+    expect(misfireA.meaning).toContain("P030A");
 
     expect(transGeneric.system).toBe("Трансмиссия (P07xx/P27xx)");
     expect(transGeneric.meaning).toBe("Код неисправности трансмиссии / гидроблока P0799");
@@ -175,7 +191,7 @@ describe("obdInput", () => {
     expect(canGeneric.meaning).toContain("Код неисправности U0999");
     expect(canGeneric.urgency).toBe("high");
 
-    expect(bodyGeneric.system).toBe("Кузовная электроника / Подушки / Климат");
+    expect(bodyGeneric.scope).toBe("manufacturer_unverified");
     expect(bodyGeneric.urgency).toBe("medium");
 
     expect(chassisGeneric.system).toBe("Шасси (ABS / ESP / Рулевое)");

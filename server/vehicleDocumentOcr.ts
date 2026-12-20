@@ -1,3 +1,4 @@
+import { parseDocumentManufactureYear } from "../src/utils/vehicleYear";
 import { normalizeReceiptDate } from "../src/receiptFields";
 import { normalizeExtractedVin, normalizeOcrHomoglyphs, normalizeRussianPlate } from "./documentOcr";
 
@@ -166,27 +167,35 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   else if (vin) documentType = "vin";
 
   // Extract make / model from Russian STS/PTS field markers (stay on single line and stop before 2+ column spaces)
+  // On Russian technical faces one horizontal label may cover both values.
+  // Read only a recognized make on the same row as the label, or on its
+  // immediately following row. Never split arbitrary names/owner details.
+  const combined = isSts ? rawText.match(/(?:^|\n)[ \t]*Марка[ \t]*[,.;][ \t]*модель[ \t]*[:.-]?[ \t]*(?:\r?\n[ \t]*)?(LAND ROVER|MERCEDES-BENZ|VOLKSWAGEN|ФОЛЬКСВАГЕН|TOYOTA|ТОЙОТА|NISSAN|HYUNDAI|HONDA|SKODA|RENAULT|FORD|GEELY|CHERY|HAVAL|KIA|LADA|ЛАДА|УАЗ|ГАЗ|ВАЗ|BMW|AUDI|MAZDA|VOLVO|UAZ|GAZ)[ -]+([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9/-]*(?: [A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9/-]*){0,2})[ \t]*(?=\r?$)/imu) : null;
   const makeMatch =
     rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*1(?:[ \t]+Марка)?|Марка(?:[ \t]*,[ \t]*модель)?)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9](?:[A-ZА-ЯЁ0-9-]| (?![ \t]|[A-ZА-ЯЁ0-9]\.\d)){1,40})/i) ??
     rawText.match(/\b(NISSAN|TOYOTA|HYUNDAI|KIA|LADA|ВАЗ|BMW|MERCEDES(?:-BENZ)?|VOLKSWAGEN|VW|AUDI|SKODA|RENAULT|FORD|CHEVROLET|MAZDA|HONDA|MITSUBISHI|SUBARU|SUZUKI|LEXUS|VOLVO|GEELY|CHERY|HAVAL|OMODA|EXCEED|EXEED|JAECOO|TANK|JETOUR|CHANGAN|OPEL|PEUGEOT|CITROEN|LAND ROVER|PORSCHE|INFINITI|UAZ|УАЗ|GAZ|ГАЗ)\b/i);
-  const make = normalizeMakeModelName(sanitizeLineText(makeMatch?.[1], 60));
+  const ambiguousCombined = /^\s*марка[ \t]*[,.;][ \t]*модель/imu.test(makeMatch?.[0] ?? "");
+  const make = normalizeMakeModelName(sanitizeLineText(combined?.[1] ?? (ambiguousCombined ? null : makeMatch?.[1]), 60));
 
   const modelMatch =
     rawText.match(/(?:^|\n)[ \t]*(?:[D0O]\.?[ \t]*[23](?:[ \t]+Модель)?|Модель)[ \t]*[:.-]?[ \t]*([A-ZА-ЯЁ0-9](?:[A-ZА-ЯЁ0-9./-]| (?![ \t]|[A-ZА-ЯЁ0-9]\.\d)){1,50})/i) ??
     (make
       ? rawText.match(new RegExp(`\\b${make.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]+([A-ZА-ЯЁ0-9][A-ZА-ЯЁ0-9-]{1,30}(?: [A-ZА-ЯЁ0-9-]{1,20})?)`, "i"))
       : null);
-  let model = normalizeMakeModelName(sanitizeLineText(modelMatch?.[1], 80));
-  if (model && make && model.toUpperCase() === make.toUpperCase()) {
+  let model = normalizeMakeModelName(sanitizeLineText(combined?.[2] ?? modelMatch?.[1], 80));
+  // «Модель двигателя» labels the engine, never the vehicle model.
+  if (model && (/^(?:двигател[ья]|мотора)(?:$|[ :.])/iu.test(model) || (make && model.toUpperCase() === make.toUpperCase()))) {
     model = null;
   }
 
   // Extract year: look for explicit year label or standalone 4-digit year outside dd.mm.yyyy dates
-  const yearLabelMatch = rawText.match(/(?:год\s*(?:изготовления|выпуска)?|выпуск(?:а)?)\s*[:.-]?\s*((?:19|20)\d{2})\b/i);
-  const strippedDates = rawText.replace(/\b\d{1,2}[.\-/]\d{1,2}[.\-/](?:19|20)\d{2}\b/g, " ");
-  const standaloneYearMatch = strippedDates.match(/(?:^|\s)((?:19[7-9]\d|20[0-3]\d))(?:\s|$)/m);
+  const yearLabelMatch = rawText.match(/(?:год[ \t]*(?:изготовления|выпуска)?(?:[ \t]+[ТT][СC])?|выпуск(?:а)?(?:[ \t]+[ТT][СC])?)\s*[:.-]?\s*((?:19|20)\d{2})\b/i);
+  // An unlabeled four-digit token may be a displacement, mass, series or
+  // model ("Peugeot 2008"). Keep only the known year + B registration-date
+  // layout as a fallback; a lone year without a label is not evidence.
+  const standaloneYearMatch = rawText.match(/^[ \t]*((?:19|20)\d{2})[ \t]+[BВ][ \t]+\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d{2}(?=[ \t\r]|$)/imu);
   const yearRaw = Number(yearLabelMatch?.[1] || standaloneYearMatch?.[1]);
-  const year = Number.isInteger(yearRaw) && yearRaw >= 1970 && yearRaw <= 2030 ? yearRaw : null;
+  const year = Number.isInteger(yearRaw) ? parseDocumentManufactureYear(yearRaw) ?? null : null;
 
   // Engine displacement (P.1 / см3, accounting for Cyrillic Р homoglyph and label words)
   const ccMatch =
@@ -214,11 +223,10 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   }
 
   // Dates (B = date of first registration, I = issue date)
-  const dateBMatch = rawText.match(/(?:^|\s)[BВ]\s+(?:первая\s+регистрация\s*[:.-]?\s*)?(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/i);
+  const dateBMatch = rawText.match(/(?:^|[\s])(?:[BВ][ \t]+(?:первая[ \t]+регистрация[ \t]*[:.-]?[ \t]*)?|(?:дата[ \t]+(?:первой[ \t]+)?регистрации|первая[ \t]+регистрация)[ \t]*[:.-]?[ \t]*)(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/i);
   const dateIMatch = rawText.match(/(?:^|\s)(?:I|дата\s+выдачи)\s*[:.-]?\s*(\d)[ \t\r\n]*(\d)\.[ \t]*(\d{2})\.[ \t]*((?:19|20)\d{2})\b/i);
   const rawIssueDate = dateIMatch ? `${dateIMatch[1]}${dateIMatch[2]}.${dateIMatch[3]}.${dateIMatch[4]}` : undefined;
-  const anyDateMatch = rawText.match(/\b(\d{2}\.\d{2}\.(?:19|20)\d{2})\b/);
-  const registrationDate = normalizeReceiptDate(dateBMatch?.[1] || anyDateMatch?.[1]) ?? null;
+  const registrationDate = normalizeReceiptDate(dateBMatch?.[1]) ?? null;
   const stsIssueDate = normalizeReceiptDate(rawIssueDate) ?? null;
 
   // Mass (G / F.1) & seats (S.1), allowing Latin/Cyrillic homoglyphs like "Macca"
@@ -274,7 +282,7 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
 export function normalizeVehicleDocumentResult(
   raw: Record<string, unknown> | null | undefined,
   fallbackText?: string
-): ParsedVehicleDocument {
+): Omit<ParsedVehicleDocument, "rawText"> {
   const input = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const inputRawText = typeof input.rawText === "string" ? input.rawText.trim() : "";
   const safeFallbackText = typeof fallbackText === "string" ? fallbackText.trim() : "";
@@ -318,14 +326,14 @@ export function normalizeVehicleDocumentResult(
     enginePowerHp = Math.round(enginePowerKw * 1.35962);
   }
 
-  const year = toPositiveNumber(input.year, 1970, 2030) ?? fromFallback?.year ?? null;
+  const year = parseDocumentManufactureYear(input.year) ?? fromFallback?.year ?? null;
 
   return {
     documentType,
     make: sanitizeLineText(input.make, 60) ?? fromFallback?.make ?? null,
     model: sanitizeLineText(input.model, 80) ?? fromFallback?.model ?? null,
     generation: sanitizeLineText(input.generation, 80) ?? fromFallback?.generation ?? null,
-    year: year ? Math.round(year) : null,
+    year,
     licensePlate,
     vin,
     engine: sanitizeLineText(input.engine, 100) ?? fromFallback?.engine ?? null,
@@ -344,7 +352,6 @@ export function normalizeVehicleDocumentResult(
       input.confidence && typeof input.confidence === "object" && !Array.isArray(input.confidence)
         ? (input.confidence as Record<string, number>)
         : fromFallback?.confidence,
-    rawText: sanitizeLineText(input.rawText, 4000) ?? (fromFallback?.rawText ? fromFallback.rawText.slice(0, 4000) : null),
     ...(typeof input._source === "string" ? { _source: input._source } : {}),
   };
 }

@@ -1,3 +1,4 @@
+import type { RepairTaskSaveOutcome } from "../../utils/diagnosticTasks";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   ArrowLeft,
@@ -81,7 +82,7 @@ interface AddEventScreenProps {
   onBack: () => void;
   onSaveService: (record: Partial<ServiceRecord>) => void;
   onSaveFuel: (fuel: Partial<FuelRecord>) => void;
-  onSaveProblem: (task: Partial<ToFixTask>) => void;
+  onSaveProblem: (task: Partial<ToFixTask>) => Promise<RepairTaskSaveOutcome>;
   onSavePart: (part: Partial<GaragePart>) => void;
 }
 
@@ -113,10 +114,10 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [mileage, setMileage] = useState(() => String(Math.round(toDisplayDistance(vehicle.currentMileage))));
   const [cost, setCost] = useState(
-    initialPrefilledData?.totalCost ? String(initialPrefilledData.totalCost) : ""
+    initialPrefilledData?.source !== "barcode" && initialPrefilledData?.totalCost != null ? String(initialPrefilledData.totalCost) : ""
   );
   const [laborCost, setLaborCost] = useState(
-    initialPrefilledData?.laborCost ? String(initialPrefilledData.laborCost) : ""
+    initialPrefilledData?.source !== "barcode" && initialPrefilledData?.laborCost != null ? String(initialPrefilledData.laborCost) : ""
   );
   const [location, setLocation] = useState(
     initialPrefilledData?.serviceCenter || (initialType === "fuel" ? "Газпромнефть" : "Автосервис")
@@ -142,13 +143,15 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
   const [partBrand, setPartBrand] = useState(initialPrefilledData?.brand || "");
   const [partNumber, setPartNumber] = useState(initialPrefilledData?.partNumber || "");
   const [partPrice, setPartPrice] = useState(
-    initialPrefilledData?.price ? String(initialPrefilledData.price) : ""
+    initialPrefilledData?.source !== "barcode" && initialPrefilledData?.price != null ? String(initialPrefilledData.price) : ""
   );
   const [partQuantity, setPartQuantity] = useState(
     initialPrefilledData?.quantity ? String(initialPrefilledData.quantity) : "1"
   );
   const [partSuggestionField, setPartSuggestionField] = useState<"name" | "brand" | "partNumber" | null>(null);
   const [activePartSuggestion, setActivePartSuggestion] = useState(0);
+
+  const [requiresActualScanAmount, setRequiresActualScanAmount] = useState(initialPrefilledData?.source === "barcode");
 
   // Scanned badge info
   const [scannedBadge, setScannedBadge] = useState<string | null>(
@@ -263,17 +266,24 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
   // Update when initialPrefilledData changes
   useEffect(() => {
     if (initialPrefilledData) {
+      setRequiresActualScanAmount(initialPrefilledData.source === "barcode");
+      if (initialPrefilledData.source === "barcode") {
+        setCost("");
+        setLaborCost("");
+        setPartPrice("");
+        setPartQuantity("1");
+      }
       if (initialPrefilledData.targetType) {
         setEventType(initialPrefilledData.targetType);
       }
       if (initialPrefilledData.title) setTitle(initialPrefilledData.title);
       if (initialPrefilledData.category) setCategory(initialPrefilledData.category);
-      if (initialPrefilledData.totalCost) setCost(String(initialPrefilledData.totalCost));
-      if (initialPrefilledData.laborCost) setLaborCost(String(initialPrefilledData.laborCost));
+      if (initialPrefilledData.source !== "barcode" && initialPrefilledData.totalCost != null) setCost(String(initialPrefilledData.totalCost));
+      if (initialPrefilledData.source !== "barcode" && initialPrefilledData.laborCost != null) setLaborCost(String(initialPrefilledData.laborCost));
       if (initialPrefilledData.name) setPartName(initialPrefilledData.name);
       if (initialPrefilledData.brand) setPartBrand(initialPrefilledData.brand);
       if (initialPrefilledData.partNumber) setPartNumber(initialPrefilledData.partNumber);
-      if (initialPrefilledData.price) setPartPrice(String(initialPrefilledData.price));
+      if (initialPrefilledData.source !== "barcode" && initialPrefilledData.price != null) setPartPrice(String(initialPrefilledData.price));
       if (initialPrefilledData.description) setNotes(initialPrefilledData.description);
       if (initialPrefilledData.barcode) setScannedBadge(`Штрихкод: ${initialPrefilledData.barcode}`);
       else if (initialPrefilledData.vin) setScannedBadge(`VIN: ${initialPrefilledData.vin}`);
@@ -283,6 +293,13 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
   // Handle applied scan result from embedded camera scanner
   const handleApplyScanResult = (scanned: PrefilledScanData) => {
     setIsScannerModalOpen(false);
+    setRequiresActualScanAmount(scanned.source === "barcode");
+    if (scanned.source === "barcode") {
+      setCost("");
+      setLaborCost("");
+      setPartPrice("");
+      setPartQuantity("1");
+    }
 
     if (scanned.barcode) {
       setScannedBadge(`Штрихкод: ${scanned.barcode}`);
@@ -296,15 +313,15 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
       if (scanned.brand) setPartBrand(scanned.brand);
       if (scanned.partNumber) setPartNumber(scanned.partNumber);
       if (scanned.category) setCategory(scanned.category);
-      if (scanned.price) setPartPrice(String(scanned.price));
+      if (scanned.source !== "barcode" && scanned.price != null) setPartPrice(String(scanned.price));
       if (scanned.description) setNotes(scanned.description);
     } else {
       // Service or Repair
       setEventType("service");
       if (scanned.title) setTitle(scanned.title);
       if (scanned.category) setCategory(scanned.category);
-      if (scanned.laborCost) setLaborCost(String(scanned.laborCost));
-      if (scanned.totalCost) setCost(String(scanned.totalCost));
+      if (scanned.source !== "barcode" && scanned.laborCost != null) setLaborCost(String(scanned.laborCost));
+      if (scanned.source !== "barcode" && scanned.totalCost != null) setCost(String(scanned.totalCost));
       if (scanned.description) setNotes(scanned.description);
 
     }
@@ -315,15 +332,20 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
     setIsScannerModalOpen(true);
   };
 
-  const handleSave = () => {
+  const [problemSaving, setProblemSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (problemSaving) return;
     setSaveError(null);
     const enteredMileage = parseFloat(mileage);
     const numMileage = Number.isFinite(enteredMileage) && enteredMileage >= 0
       ? Math.round(toKilometers(enteredMileage))
       : vehicle.currentMileage;
-    const numCost = parseFloat(cost) || 0;
+    const enteredCost = cost.trim() ? Number(cost.trim().replace(",", ".")) : NaN;
+    const numCost = Number.isFinite(enteredCost) ? enteredCost : 0;
     const enteredPricePerLiter = parseFloat(pricePerLiterInput);
-    const numLabor = parseFloat(laborCost) || Math.round(numCost * 0.4);
+    const enteredLabor = laborCost.trim() ? Number(laborCost.trim().replace(",", ".")) : NaN;
+    const numLabor = Number.isFinite(enteredLabor) ? enteredLabor : requiresActualScanAmount ? 0 : Math.round(numCost * 0.4);
 
     if (eventType === "fuel") {
       const parsedLiters = parseFloat(liters);
@@ -353,15 +375,27 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         station: location || "Газпромнефть",
       });
     } else if (eventType === "problem") {
-      onSaveProblem?.({
-        vehicleId: vehicle.id,
-        title: title || "Новая неисправность",
-        category,
-        priority,
-        estimatedCost: numCost,
-        description: notes,
-        status: "pending",
-      });
+      setProblemSaving(true);
+      try {
+        const outcome = await onSaveProblem({
+          vehicleId: vehicle.id,
+          title: title || "Новая неисправность",
+          category,
+          priority,
+          estimatedCost: numCost,
+          description: notes,
+          status: "pending",
+        });
+        if (outcome !== "saved") {
+          if (outcome === "failed") setSaveError("Задача не сохранена. Повторите попытку.");
+          return;
+        }
+      } catch {
+        setSaveError("Задача не сохранена. Повторите попытку.");
+        return;
+      } finally {
+        setProblemSaving(false);
+      }
     } else if (eventType === "part") {
       const enteredPartPrice = parseFloat(partPrice);
       if (!Number.isFinite(enteredPartPrice) || enteredPartPrice < 0) {
@@ -369,7 +403,11 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         return;
       }
       const pPrice = enteredPartPrice;
-      const pQty = parseInt(partQuantity, 10) || 1;
+      const pQty = partQuantity.trim() ? Number(partQuantity.trim().replace(",", ".")) : NaN;
+      if (!Number.isFinite(pQty) || pQty <= 0 || pQty > 1_000_000) {
+        setSaveError("Укажите количество детали больше нуля (до 1 000 000).");
+        return;
+      }
       onSavePart?.({
         vehicleId: vehicle.id,
         name: partName || "Запасная деталь",
@@ -382,6 +420,10 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         status: "in_stock",
       });
     } else {
+      if (requiresActualScanAmount && (eventType === "service" || eventType === "repair") && (!Number.isFinite(enteredCost) || enteredCost < 0)) {
+        setSaveError("Укажите фактическую стоимость работы. Если расходов не было, введите 0.");
+        return;
+      }
       // Default: Service or Repair
       const finalTitle = title || (eventType === "expense" ? "Прочий расход" : "Плановое ТО");
 
@@ -444,10 +486,11 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         </span>
 
         <button
-          onClick={handleSave}
+          onClick={() => void handleSave()}
+          disabled={problemSaving}
           className="min-h-11 px-3.5 py-2.5 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold transition cursor-pointer active:scale-95"
         >
-          Сохранить
+          {problemSaving ? "Сохраняется…" : "Сохранить"}
         </button>
       </div>
 
@@ -641,11 +684,12 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
 
               <div>
                 <label className="text-[11px] font-bold text-neutral-500 uppercase tracking-wide mb-1 block">
-                  Количество (шт)
+                  Количество (ед.)
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  aria-label="Количество детали"
+                  min="0" max="1000000" step="any"
                   value={partQuantity}
                   onChange={(e) => setPartQuantity(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-2xl bg-neutral-50 border border-neutral-200 text-neutral-900 text-xs focus:outline-none focus:border-brand font-mono font-bold text-center"

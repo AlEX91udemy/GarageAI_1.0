@@ -41,6 +41,8 @@ import { MobileScreenId } from "../types";
 import { ThemeMode } from "../theme";
 import { VehicleModelRenderer } from "../../components/VehicleModelRenderer";
 import { formatGarageCurrency } from "../currency";
+import { nhtsaCountLabel } from "../../utils/diagnosticTasks";
+import type { SafetyDataStatus } from "../../types";
 import { decodeVinViaNhtsa, fetchNhtsaRecalls, type NhtsaRecallItem } from "../../api";
 
 interface VehicleProfileScreenProps {
@@ -99,7 +101,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   const [showActionMenuRecordId, setShowActionMenuRecordId] = useState<string | null>(null);
   const [recallsLoading, setRecallsLoading] = useState(false);
   const [recallsError, setRecallsError] = useState<string | null>(null);
-  const [recallsState, setRecallsState] = useState<{ count: number; items: NhtsaRecallItem[]; checked: boolean }>({
+  const [recallsState, setRecallsState] = useState<{ count: number; items: NhtsaRecallItem[]; checked: boolean; status?: SafetyDataStatus }>({
     count: 0,
     items: [],
     checked: false,
@@ -108,18 +110,19 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
   const handleCheckNhtsaRecalls = async () => {
     setRecallsLoading(true);
     setRecallsError(null);
+    setRecallsState({ count: 0, items: [], checked: false });
     try {
       const cleanVin = (vehicle.vin || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (cleanVin.length === 17 && !/[IOQ]/.test(cleanVin)) {
         const res = await decodeVinViaNhtsa(cleanVin);
-        setRecallsState({ count: res.recallsCount, items: res.recalls, checked: true });
+        setRecallsState({ count: res.recallsCount, items: res.recalls, checked: true, status: res.recallsStatus });
       } else if (vehicle.make && vehicle.model && vehicle.year) {
         const res = await fetchNhtsaRecalls({
           make: vehicle.make,
           model: vehicle.model,
           year: vehicle.year,
         });
-        setRecallsState({ count: res.count, items: res.recalls, checked: true });
+        setRecallsState({ count: res.count, items: res.recalls, checked: true, status: "available" });
       } else {
         setRecallsError("Укажите марку, модель, год или VIN для проверки отзывных кампаний.");
       }
@@ -575,7 +578,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                   <span>Отзывные кампании (NHTSA)</span>
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5">
-                  Проверка заводских отзывов и бюллетеней безопасности
+                  База США. Поиск по марке, модели и году, не подтверждение применимости по VIN.
                 </div>
               </div>
               <button
@@ -596,14 +599,20 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
               </div>
             )}
 
-            {recallsState.checked && recallsState.items.length === 0 && !recallsError && (
-              <div className={`p-2.5 rounded-xl text-[11px] flex items-center gap-2 ${isDark ? "bg-emerald-500/10 text-emerald-300" : "bg-emerald-50 text-emerald-800"}`}>
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Открытых отзывных кампаний NHTSA для {vehicle.make} {vehicle.model} ({vehicle.year}) не найдено.</span>
+            {recallsState.checked && recallsState.status !== "available" && !recallsError && (
+              <div role="status" className="text-[11px] text-brand-strong dark:text-brand-on-dark font-medium">
+                Кампании NHTSA: {nhtsaCountLabel(recallsState.status, recallsState.count)}.
               </div>
             )}
 
-            {recallsState.items.length > 0 && (
+            {recallsState.checked && recallsState.status === "available" && recallsState.count === 0 && !recallsError && (
+              <div className={`p-2.5 rounded-xl text-[11px] flex items-center gap-2 ${isDark ? "bg-emerald-500/10 text-emerald-300" : "bg-emerald-50 text-emerald-800"}`}>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>NHTSA не вернула кампаний по указанной марке, модели и году. Статус по VIN не проверен.</span>
+              </div>
+            )}
+
+            {recallsState.status === "available" && recallsState.count > 0 && (
               <div className="space-y-2">
                 <div className="text-[11px] font-bold text-amber-500 flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -617,7 +626,7 @@ export const VehicleProfileScreen: React.FC<VehicleProfileScreenProps> = ({
                     }`}
                   >
                     <div className="font-bold flex items-center justify-between gap-2">
-                      <span>{recall.component}</span>
+                      <span>{recall.parkIt ? "[STOP / Park It] " : ""}{recall.component}</span>
                       <span className="font-mono text-[10px] text-brand-strong shrink-0">{recall.campaignNumber}</span>
                     </div>
                     {recall.summary && <p className={isDark ? "text-slate-300" : "text-neutral-700"}>{recall.summary}</p>}

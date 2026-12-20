@@ -23,27 +23,103 @@ export interface DiagnosticFallbackInput {
     applicability: string;
   }>;
   nhtsaSafetyContext?: {
+    recallScope?: "make_model_year";
+    recallsStatus?: "available" | "unavailable";
+    complaintsStatus?: "available" | "unavailable";
     recallsCount: number;
     recalls: Array<{ campaignNumber: string; component: string; summary: string; parkIt: boolean }>;
     complaintsCount: number;
     topComplaintComponents: Array<{ component: string; count: number; sampleSummary: string }>;
   } | null;
-  fallbackReason: "missing_config" | "provider_error";
+  fallbackReason: "missing_config" | "provider_error" | "unverified_oem";
+}
+
+type Urgency = "high" | "medium" | "low";
+type DiagnosticSafetyInput = Pick<DiagnosticFallbackInput, "problemDescription" | "obdCodes" | "conditionTags" | "nhtsaSafetyContext">;
+const urgencyRank: Record<Urgency, number> = { low: 0, medium: 1, high: 2 };
+
+function assessDiagnosticSafety(input: DiagnosticSafetyInput) {
+  const obdEntries = lookupObdCodes(input.obdCodes);
+  const lowerProblem = `${input.problemDescription} ${input.conditionTags.join(" ")}`.toLowerCase();
+  // Only an isolated routine-service label is exempt, never a symptom or a second clause.
+  const text = lowerProblem.trim().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const routinePadsOnly = /^(?:плановая|регламентная) замена тормозных колодок[.!?]?$/.test(text);
+  const knownSafetyTerm = /(тормоз|abs|esp|перегрев|дым|давлени[ея].*масл|airbag|подушк|рулев|утечк[аи] топлива|пожар)/i.test(text);
+  const clearFailure = [
+    // Active warning reports only; colour/level or scheduled oil service alone is not a diagnosis.
+    /(?<!не )(?:загорелась|горит|мигает|замигала|не гаснет) (?:красная масленка|масленка красным)/,
+    /(?:стрелка|указатель) температуры (?:двигателя |охлаждающей жидкости )?(?:(?:ушла|ушел|поднялась|поднялся|зашла|зашел) )?в красн(?:ую зону|ой зоне)/,
+    /руль перестал (?:поворачиваться|крутиться)/,
+    /(?:педал[ьи].{0,30}(?:провал|ушла в пол)|провал.{0,20}педал)/,
+    /(?:рул[ья].{0,35}(?:заклин|заблок|не (?:поворач|крут))|(?:заклин|заблок).{0,30}рул[ья])/,
+    /(?:(?:пахнет|воняет|запах|течет|подтекает|утечка).{0,25}(?:бензин|топлив|солярк|дизел)|(?:бензин|топлив|солярк).{0,18}(?:течет|капает))/,
+    /\b(?:brake pedal.{0,24}(?:floor|sinks)|(?:lost|no) brakes|steering.{0,20}(?:locked|jammed)|(?:smell|leak).{0,24}(?:fuel|gasoline|petrol)|(?:fuel|gasoline|petrol).{0,16}(?:smell|leak))\b/i,
+  ].some((rule) => rule.test(text));
+  const isCriticalSymptom = clearFailure || (knownSafetyTerm && !routinePadsOnly);
+  const hasHighObd = obdEntries.some((item) => item.urgency === "high");
+  const recalls = input.nhtsaSafetyContext?.recallsStatus === "unavailable"
+    ? []
+    : input.nhtsaSafetyContext?.recalls ?? [];
+  const stopRecall = recalls.find((recall) => recall.parkIt);
+  const urgency: Urgency = isCriticalSymptom || hasHighObd || stopRecall
+    ? "high"
+    : obdEntries.length > 0 || /(шум|стук|теч|провал|рывк|вибра|чек|check)/i.test(lowerProblem)
+      ? "medium"
+      : "low";
+  const recallDetail = stopRecall ?? recalls[0];
+  const recallNote = recallDetail
+    ? `${stopRecall ? "[STOP / Park It] " : ""}NHTSA: кампания ${recallDetail.campaignNumber} (${recallDetail.component}) найдена по марке, модели и году. Это не подтверждает применимость к вашему автомобилю; уточните её по VIN у производителя или дилера.`
+    : "";
+  const stopGuidance = [
+    isCriticalSymptom || hasHighObd
+      ? "Если опасный симптом проявляется сейчас, остановитесь в безопасном месте. Продолжение движения не подтверждено безопасным; до поездки нужна очная проверка."
+      : "",
+    recallNote,
+    stopRecall
+      ? "До проверки применимости кампании по VIN не продолжайте поездку; при подтверждении следуйте указаниям производителя."
+      : "",
+  ].filter(Boolean).join(" ");
+  return { urgency, recallNote, stopGuidance };
+}
+
+/** Known safety signals take precedence over a provider's or a low-risk DTC's assessment. */
+export function applyDiagnosticSafetyFloor<T extends Record<string, unknown>>(input: DiagnosticSafetyInput, result: T) {
+  const safety = assessDiagnosticSafety(input);
+  const modelUrgency = result.urgency as Urgency;
+  if (safety.urgency === "high") {
+    const reportedCodes = extractObdCodes("", input.obdCodes);
+    return {
+      ...result,
+      // Never retain an unchecked provider headline, summary or cause beside the stop warning.
+      primaryDiagnosis: "Причина не подтверждена" + (reportedCodes.length ? " (сообщены коды: " + reportedCodes.join(", ") + ")" : ""),
+      summary: "Есть сигнал высокого риска. По этим данным нельзя подтвердить неисправность конкретной детали или безопасность движения.",
+      likelyCauses: reportedCodes.length
+        ? reportedCodes.map((code) => ({ cause: "[" + code + "] Причина не подтверждена, нужна очная диагностика." }))
+        : [{ cause: "Причина не подтверждена, нужна очная диагностика." }],
+      urgency: "high",
+      safetyAssessment: safety.stopGuidance,
+      // Do not surface potentially contradictory model/DIY actions when safety is unresolved.
+      diagnosticSteps: [safety.stopGuidance],
+      possibleCauses: [],
+      mechanicTip: "Передайте специалисту симптомы и считанные коды OBD-II.",
+      proTip: "",
+    };
+  }
+  if (urgencyRank[safety.urgency] > urgencyRank[modelUrgency]) {
+    return {
+      ...result,
+      urgency: safety.urgency,
+      safetyAssessment: "Без очной проверки безопасность движения не подтверждена.",
+    };
+  }
+  return result;
 }
 
 export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) {
   const obdEntries = lookupObdCodes(input.obdCodes);
-  const lowerProblem = `${input.problemDescription} ${input.conditionTags.join(" ")}`.toLowerCase();
-  const isCriticalSymptom = /(тормоз|abs|esp|перегрев|кипит|давлени.*масл|airbag|подушк|рулев|течет топлив|бензин)/i.test(lowerProblem);
-  const hasHighObd = obdEntries.some((item) => item.urgency === "high");
+  const { urgency, recallNote } = assessDiagnosticSafety(input);
   const safetyContext = input.nhtsaSafetyContext ?? null;
-  const hasRecalls = Boolean(safetyContext && safetyContext.recallsCount > 0);
-  const hasParkItRecall = Boolean(hasRecalls && safetyContext?.recalls.some((recall) => recall.parkIt));
-  const urgency: "high" | "medium" | "low" = isCriticalSymptom || hasHighObd || hasParkItRecall
-    ? "high"
-    : obdEntries.length > 0 || /(стук|гул|вибрац|троит|рывки|пинки|чек|check)/i.test(lowerProblem)
-      ? "medium"
-      : "low";
+
 
   const likelyCauses: Array<{ cause: string }> = obdEntries.flatMap((entry) =>
     entry.causes.map((cause) => ({ cause: `[${entry.code}] ${cause}` })),
@@ -54,20 +130,10 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     });
   }
 
-  let recallNote = "";
-  if (hasRecalls && safetyContext) {
-    const firstRecall = safetyContext.recalls[0];
-    const parkItPrefix = hasParkItRecall ? "[STOP / Park It] " : "";
-    const campaignDetail = firstRecall
-      ? ` (${firstRecall.campaignNumber}: ${firstRecall.component})`
-      : "";
-    recallNote = `${parkItPrefix}NHTSA: зафиксировано отзывных кампаний (${safetyContext.recallsCount})${campaignDetail}. Проверьте VIN на открытые отзывы у дилера.`;
-  }
-
   const diagnosticSteps: string[] = [
     ...obdEntries.flatMap((entry) => entry.checks.map((step) => `[${entry.code}] ${step}`)),
     ...input.uploadedManualChunks.slice(0, 2).map(
-      (chunk) => `Сверить требования из инструкции «${chunk.manualTitle}» (Стр. ${chunk.pageNumber}): ${chunk.content.slice(0, 140)}…`,
+      (chunk) => `Сверьте с подходящим руководством. Загруженный источник «${chunk.manualTitle}», стр. ${chunk.pageNumber}; применимость не подтверждена.`,
     ),
   ];
   if (diagnosticSteps.length === 0) {
@@ -86,21 +152,21 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     ? `${obdEntries.map((e) => e.code).join(", ")}: ${obdEntries[0].meaning}`
     : `Предварительный разбор по симптомам (${carLabel})`;
 
-  const summaryPrefix = input.fallbackReason === "missing_config"
-    ? "Внешний LLM-провайдер на сервере не настроен — выполнен разбор по встроенному справочнику OBD-II и найденным материалам."
-    : "Внешний LLM-провайдер временно недоступен — выполнен разбор по встроенному справочнику OBD-II и найденным материалам.";
+  const summaryPrefix = input.fallbackReason === "unverified_oem"
+    ? "Код производителя нельзя определить без точной комплектации, названия блока и полного кода со сканера. Остальные сигналы разобраны отдельно."
+    : input.fallbackReason === "missing_config"
+      ? "Внешний анализ не настроен. Выполнен предварительный разбор по словарю OBD-II и доступным данным."
+      : "Внешний анализ временно недоступен. Выполнен предварительный разбор по словарю OBD-II и доступным данным.";
 
   const manualHint = input.uploadedManualChunks.length > 0
     ? ` Найдено фрагментов в загруженной инструкции: ${input.uploadedManualChunks.length}.`
     : " Загрузите PDF-инструкцию авто в карточке рекомендаций для точных заводских допусков.";
 
-  const baseSafetyAssessment = obdEntries[0]?.safetyNote || (
-    urgency === "high"
-      ? "Признаки указывают на критичный узел (тормоза, охлаждение, рулевое управление или пропуски). Перед поездкой проведите осмотр."
-      : "Критических аварийных кодов в явном виде не обнаружено, но при ухудшении симптомов обратитесь на СТО."
-  );
+  const baseSafetyAssessment = obdEntries[0]?.safetyNote ||
+    "По введённым данным безопасность движения не подтверждена.";
 
-  return {
+
+  return applyDiagnosticSafetyFloor(input, {
     primaryDiagnosis,
     summary: `${summaryPrefix}${manualHint}`,
     urgency,
@@ -112,11 +178,13 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
       checkMethod: entry.checks.join("; "),
     })),
     diagnosticSteps: diagnosticSteps.slice(0, 6),
-    mechanicTip: "Для полноценного диалогового анализа LLM настройте GEMINI_API_KEY, Vertex AI или OPENROUTER_API_KEY на сервере.",
+    mechanicTip: input.fallbackReason === "unverified_oem"
+      ? "Передайте специалисту полный код, название блока и симптомы, не сбрасывая ошибки до их записи."
+      : "Для более подробного разбора нужны проверенные данные автомобиля и результаты очной диагностики.",
     proTip: "Сохраните стоп-кадр ошибок и историю замен перед визитом в сервис.",
     knowledgeSources: input.knowledgeSources,
     ...(safetyContext ? { nhtsaSafetyContext: safetyContext } : {}),
     detectedObdCodes: input.obdCodes,
     analysisMode: "knowledge_fallback" as const,
-  };
+  });
 }

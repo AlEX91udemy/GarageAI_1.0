@@ -27,3 +27,5 @@ export const RECEIPT_INCOME_MESSAGE = "Распознан чек расхода 
 export const MAX_RECEIPT_IMAGE_BYTES = 6_700_000;
 export const MAX_RECEIPT_DOCUMENT_BYTES = 6_700_000;
 export const MAX_RECEIPT_DOCUMENT_PAGES = 5;
+
+export const RECEIPT_SAVE_CONFLICT = "Этот чек уже сохранён с другими данными. Проверьте запись в гараже.";

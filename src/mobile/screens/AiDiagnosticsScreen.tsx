@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { buildDiagnosticRepairTask, hasExactDiagnosticEvidence, nhtsaCountLabel, type RepairTaskSaveOutcome } from "../../utils/diagnosticTasks";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Sparkles,
@@ -23,7 +24,7 @@ interface AiDiagnosticsScreenProps {
   oemSchedules: OemScheduleItem[];
   toFixTasks: ToFixTask[];
   onBack: () => void;
-  onAddTask: (task: any) => void;
+  onAddTask: (task: ToFixTask) => Promise<RepairTaskSaveOutcome>;
   onUpdateDrivingConditions?: (conditions: "normal" | "severe") => void;
   allowServerManuals?: boolean;
 }
@@ -50,16 +51,39 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
     error: null,
   });
 
+  const [submittedCodes, setSubmittedCodes] = useState<string[]>([]);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const revealRequestRef = useRef<{ origin: Element | null; edited: boolean } | null>(null);
+
+  const markEditing = () => {
+    if (revealRequestRef.current) revealRequestRef.current.edited = true;
+  };
+
+  useEffect(() => {
+    if (!diagState.data) return;
+    const pending = revealRequestRef.current;
+    revealRequestRef.current = null;
+    const heading = resultHeadingRef.current;
+    const active = document.activeElement;
+    if (!pending || pending.edited || !heading || (active !== pending.origin && active !== document.body)) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+  }, [diagState.data]);
+  const [taskSave, setTaskSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+
   const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomsInput);
   const instantObdPreview = lookupObdCodes(detectedCodesPreview);
   const toggleConditionTag = (tag: string) => {
+    markEditing();
     setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
   };
 
   const executeDiagnosis = async (userNotes?: string) => {
     const obdCodes = parseObdCodesFromInput(obdInput, symptomsInput);
     const problemDescription = symptomsInput.trim() || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "");
-    if (!problemDescription || diagState.loading || vehicle.id === "empty-garage") return;
+    if (!problemDescription || diagState.loading || taskSave === "saving" || vehicle.id === "empty-garage") return;
+    revealRequestRef.current = { origin: document.activeElement, edited: false };
+    setTaskSave("idle");
     setDiagState({ loading: true, data: null, error: null });
     try {
       const history = buildRecentServiceHistory(serviceRecords, vehicle.id, 6)
@@ -73,8 +97,10 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         ...(obdCodes.length > 0 ? { obdCodes } : {}),
         ...(conditionTags.length > 0 ? { conditionTags } : {}),
       });
+      setSubmittedCodes(obdCodes);
       setDiagState({ loading: false, data, error: null });
     } catch (err) {
+      revealRequestRef.current = null;
       setDiagState({
         loading: false,
         data: null,
@@ -88,6 +114,17 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
     await executeDiagnosis();
   };
 
+  const saveDiagnosticTask = async () => {
+    if (!diagState.data || taskSave === "saving" || taskSave === "saved") return;
+    setTaskSave("saving");
+    try {
+      const outcome = await onAddTask(buildDiagnosticRepairTask(vehicle.id, diagState.data, submittedCodes));
+      setTaskSave(outcome === "cancelled" ? "idle" : outcome);
+    } catch {
+      setTaskSave("failed");
+    }
+  };
+
   const carServices = serviceRecords.filter((r) => r.vehicleId === vehicle.id);
   const intelligence = computeGarageIntelligence({
     vehicle,
@@ -96,6 +133,13 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
     oemSchedules,
     toFixTasks,
   });
+  const hasMaintenanceData = vehicle.id !== "empty-garage" && (
+    carServices.length > 0 ||
+    oemSchedules.some((item) => item.vehicleId === vehicle.id) ||
+    intelligence.openTasks > 0
+  );
+  const maintenanceLabel = !hasMaintenanceData ? "Недостаточно данных"
+    : intelligence.riskLevel === "low" ? "Нет срочных отметок" : "Проверьте журнал";
 
   return (
     <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
@@ -126,7 +170,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  intelligence.riskLevel === "high"
+                  !hasMaintenanceData ? "bg-neutral-400"
+                    : intelligence.riskLevel === "high"
                     ? "bg-brand-strong"
                     : intelligence.riskLevel === "medium"
                     ? "bg-amber-500 dark:bg-amber-400"
@@ -134,28 +179,30 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 }`}
               />
               <span className="text-xs font-bold text-neutral-600 dark:text-slate-300 uppercase tracking-wider truncate">
-                Анализ состояния бортового журнала
+                По журналу обслуживания
               </span>
             </div>
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
-                intelligence.riskLevel === "high"
+                !hasMaintenanceData ? "bg-neutral-100 dark:bg-[#0d131d] text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-[#243044]"
+                  : intelligence.riskLevel === "high"
                   ? "bg-brand-soft dark:bg-brand/15 text-brand-strong dark:text-brand-on-dark border-brand-border dark:border-brand/30"
                   : intelligence.riskLevel === "medium"
                   ? "bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30"
                   : "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
               }`}
             >
-              Риск: {intelligence.riskLevel === "high" ? "ВЫСОКИЙ" : intelligence.riskLevel === "medium" ? "СРЕДНИЙ" : "НИЗКИЙ"}
+              {maintenanceLabel}
             </span>
           </div>
 
           <h2 className="text-base font-bold text-neutral-900 dark:text-white mb-2 leading-snug">
-            Диагностический вердикт для {vehicle.make} {vehicle.model} ({vehicle.year})
+            Сводка обслуживания: {vehicle.make} {vehicle.model} ({vehicle.year})
           </h2>
 
           <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-            {intelligence.explanation}
+            {hasMaintenanceData ? intelligence.explanation : "Нет записей об обслуживании, регламента или открытых задач по этому автомобилю."}{" "}
+            Эта сводка не показывает, безопасно ли продолжать поездку.
           </p>
         </div>
 
@@ -210,7 +257,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         {/* TAB CONTENT */}
         {activeTab === "ai_manual" && (
           <div className="space-y-4">
-            <form onSubmit={handleRunSymptomDiagnosis} className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2.5">
+            <form onSubmit={handleRunSymptomDiagnosis} onInputCapture={markEditing} className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-white">
                 <Sparkles className="w-4 h-4 shrink-0 text-brand-strong dark:text-brand-on-dark" />
                 <span>AI-разбор симптомов и кодов OBD-II</span>
@@ -260,7 +307,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
               </div>
               <button
                 type="submit"
-                disabled={diagState.loading || (!symptomsInput.trim() && detectedCodesPreview.length === 0) || vehicle.id === "empty-garage"}
+                disabled={diagState.loading || taskSave === "saving" || (!symptomsInput.trim() && detectedCodesPreview.length === 0) || vehicle.id === "empty-garage"}
                 className="w-full py-2.5 rounded-xl bg-brand-strong hover:bg-brand text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-md shadow-brand-strong/20 disabled:opacity-50"
               >
                 {diagState.loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -273,43 +320,53 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 <div className="pt-2.5 border-t border-neutral-200/80 dark:border-[#243044] space-y-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044]">
-                      {diagState.data.analysisMode === "knowledge_fallback" ? "Справочник OBD-II + Мануал" : "AI-анализ"}
+                      {diagState.data.analysisMode === "knowledge_fallback" ? "Справочный разбор" : diagState.data.analysisMode === "ai_llm" ? "Гипотезы ИИ" : "Режим анализа не указан"}
                     </span>
-                    {(diagState.data.detectedObdCodes?.length ?? 0) > 0 && diagState.data.detectedObdCodes!.map((code) => (
+                    {submittedCodes.map((code) => (
                       <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
-                        {code}
+                        {code} (указан вами)
                       </span>
                     ))}
                   </div>
-                  <div className="text-xs font-bold text-neutral-900 dark:text-white">{diagState.data.primaryDiagnosis}</div>
+                  {(diagState.data.urgency === "high" || diagState.data.safetyAssessment) && (
+                    <div className={diagState.data.urgency === "high" ? "text-xs text-brand-strong dark:text-brand-on-dark" : "text-xs text-amber-900 dark:text-amber-200"} role={diagState.data.urgency === "high" ? "alert" : undefined}>
+                      <strong>{diagState.data.urgency === "high" ? "Срочная проверка. " : "Безопасность движения. "}</strong>
+                      {diagState.data.safetyAssessment || "Безопасность движения по этому ответу не подтверждена."}
+                    </div>
+                  )}
+                  <h3 ref={resultHeadingRef} tabIndex={-1} className="text-xs font-bold text-neutral-900 dark:text-white">Предварительный разбор: {diagState.data.primaryDiagnosis || "недостаточно данных"}</h3>
                   <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">{diagState.data.summary}</p>
                   {(diagState.data.diagnosticSteps?.length ?? 0) > 0 && (
+                    <div>
+                    <h4 className="mb-1 text-xs font-bold">Что делать сейчас</h4>
                     <ul className="list-disc pl-4 space-y-1 text-[11px] text-neutral-700 dark:text-neutral-300">
                       {(diagState.data.diagnosticSteps ?? []).slice(0, 4).map((step, idx) => (
                         <li key={idx}>{step}</li>
                       ))}
                     </ul>
-                  )}
-                  {(diagState.data.knowledgeSources?.length ?? 0) > 0 && (
-                    <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] p-2 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-0.5">
-                      <div className="font-semibold text-neutral-800 dark:text-neutral-300">Источники и мануал:</div>
-                      {(diagState.data.knowledgeSources ?? []).slice(0, 3).map((src, idx) => (
-                        <div key={idx}>
-                          • {src.documentName || src.title}{src.locator ? ` (${src.locator})` : ""}
-                        </div>
-                      ))}
                     </div>
                   )}
-                  {diagState.data.nhtsaSafetyContext &&
-                    (diagState.data.nhtsaSafetyContext.recallsCount > 0 ||
-                      diagState.data.nhtsaSafetyContext.complaintsCount > 0) && (
+                  <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] p-2 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-0.5">
+                    <div className="font-semibold text-neutral-800 dark:text-neutral-300">
+                      <h4>Источники</h4>
+                      {hasExactDiagnosticEvidence(diagState.data) ? "Есть выдержка для указанной конфигурации" : "Точная выдержка для этой конфигурации не подтверждена"}
+                    </div>
+                    {(diagState.data.knowledgeSources ?? []).map((src, idx) => (
+                      <div key={idx}>
+                        • {src.documentName || src.title}{src.locator ? " (" + src.locator + ")" : ""}
+                        {src.sourceUrl?.startsWith("https://") && <a className="ml-1 underline" href={src.sourceUrl} target="_blank" rel="noreferrer">Источник</a>}
+                      </div>
+                    ))}
+                  </div>
+                  {diagState.data.nhtsaSafetyContext && (
                       <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] p-2 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-0.5">
                         <div className="font-semibold text-neutral-800 dark:text-neutral-300">
-                          Отзывы и жалобы (NHTSA):
+                          NHTSA: данные по марке, модели и году, не подтверждение применимости по VIN
                         </div>
-                        {diagState.data.nhtsaSafetyContext.recallsCount > 0 && (
+                        <div>Кампании: {nhtsaCountLabel(diagState.data.nhtsaSafetyContext.recallsStatus, diagState.data.nhtsaSafetyContext.recallsCount)}</div>
+                        <div>Жалобы: {nhtsaCountLabel(diagState.data.nhtsaSafetyContext.complaintsStatus, diagState.data.nhtsaSafetyContext.complaintsCount)}</div>
+                        {diagState.data.nhtsaSafetyContext.recallsStatus === "available" && diagState.data.nhtsaSafetyContext.recallsCount > 0 && (
                           <div className="space-y-0.5">
-                            <div>Отзывы: {diagState.data.nhtsaSafetyContext.recallsCount}</div>
                             {diagState.data.nhtsaSafetyContext.recalls.slice(0, 2).map((recall, idx) => (
                               <div key={`${recall.campaignNumber}-${idx}`}>
                                 •{" "}
@@ -323,9 +380,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                             ))}
                           </div>
                         )}
-                        {diagState.data.nhtsaSafetyContext.complaintsCount > 0 && (
+                        {diagState.data.nhtsaSafetyContext.complaintsStatus === "available" && diagState.data.nhtsaSafetyContext.complaintsCount > 0 && (
                           <div className="space-y-0.5">
-                            <div>Жалобы: {diagState.data.nhtsaSafetyContext.complaintsCount}</div>
                             {diagState.data.nhtsaSafetyContext.topComplaintComponents.slice(0, 3).map((c, idx) => (
                               <div key={`${c.component}-${idx}`}>
                                 • {c.component} ({c.count})
@@ -347,7 +403,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                     <button
                       id="mobile-ai-followup-submit"
                       type="button"
-                      disabled={diagState.loading || !followUpInput.trim()}
+                      disabled={diagState.loading || taskSave === "saving" || !followUpInput.trim()}
                       onClick={() => {
                         const note = `Предыдущий вывод: ${diagState.data?.primaryDiagnosis || "не указан"}. Уточнение водителя: ${followUpInput.trim()}`;
                         setFollowUpInput("");
@@ -360,21 +416,14 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
-                      onAddTask({
-                        vehicleId: vehicle.id,
-                        title: diagState.data!.primaryDiagnosis,
-                        description: diagState.data!.summary,
-                        severity: diagState.data!.urgency === "high" ? "urgent" : "soon",
-                        status: "open",
-                        createdDate: new Date().toISOString().slice(0, 10),
-                      })
-                    }
+                    onClick={() => void saveDiagnosticTask()}
+                    disabled={taskSave === "saving" || taskSave === "saved"}
                     className="w-full py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] dark:hover:bg-slate-700 border border-neutral-200 dark:border-[#243044] text-neutral-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Добавить в список ремонта</span>
+                    <span>{taskSave === "saving" ? "Сохраняется…" : taskSave === "saved" ? "Добавлено в список ремонта" : "Добавить в список ремонта"}</span>
                   </button>
+                  {taskSave === "failed" && <p role="alert" className="text-xs text-brand-strong dark:text-brand-on-dark">Задача не сохранена. Повторите попытку.</p>}
                 </div>
               )}
             </form>

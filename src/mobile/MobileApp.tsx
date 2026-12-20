@@ -1,3 +1,4 @@
+import type { RepairTaskSaveOutcome } from "../utils/diagnosticTasks";
 import React, { lazy, Suspense, useLayoutEffect, useState } from "react";
 import {
   Vehicle,
@@ -68,6 +69,8 @@ interface MobileAppProps {
   toFixTasks: ToFixTask[];
   garageParts: GaragePart[];
   tuningStages: TuningStage[];
+  receiptOwner?: string;
+  onSaveScannedReceipt?: (record: ServiceRecord | FuelRecord) => Promise<boolean>;
   onAddServiceRecord: (record: ServiceRecord) => void;
   onDeleteServiceRecord: (id: string) => void;
   onAddFuelRecord: (record: FuelRecord) => void;
@@ -77,7 +80,7 @@ interface MobileAppProps {
   onCreateTuningStage: (stage: TuningStage) => void;
   onUpdateTuningStage: (stage: TuningStage) => void;
   onDeleteTuningStage: (stageId: string) => void;
-  onAddToFixTask: (task: ToFixTask) => void;
+  onAddToFixTask: (task: ToFixTask) => Promise<RepairTaskSaveOutcome>;
   onToggleToFixStatus: (id: string, currentStatus: string) => void;
   onUpdateMileage: (mileage: number) => void;
   onOpenAddVehicleModal: () => void;
@@ -88,6 +91,7 @@ interface MobileAppProps {
   onOpenAiMechanicModal?: (record?: ServiceRecord) => void;
   onOpenScanReceiptModal?: () => void;
   onOpenScanStsModal?: () => void;
+  onOpenScanVehicleDocumentShortcut?: () => void;
   onOpenAddServiceModal?: (data?: Partial<ServiceRecord>) => void;
   onOpenEditVehicleModal?: () => void;
   onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
@@ -96,7 +100,7 @@ interface MobileAppProps {
   allowServerManuals?: boolean;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
-  onLogout?: () => void;
+  onLogout?: () => void | boolean | Promise<void | boolean>;
   onDeleteFuelRecord?: (id: string) => void;
   onLoadDemoGarage?: () => void;
 }
@@ -113,6 +117,8 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   toFixTasks,
   garageParts,
   tuningStages,
+  receiptOwner,
+  onSaveScannedReceipt,
   onAddServiceRecord,
   onDeleteServiceRecord,
   onAddFuelRecord,
@@ -133,6 +139,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onOpenAiMechanicModal,
   onOpenScanReceiptModal,
   onOpenScanStsModal,
+  onOpenScanVehicleDocumentShortcut,
   onOpenAddServiceModal,
   onOpenEditVehicleModal,
   onApplyVinToVehicle,
@@ -333,6 +340,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               onAddVehicle={onOpenAddVehicleModal}
               onLoadDemoGarage={onLoadDemoGarage}
               onOpenScanReceipt={() => setCurrentScreen("scan_receipt")}
+              onOpenScanVehicleDocument={onOpenScanVehicleDocumentShortcut}
               onOpenAiDiagnostics={() => setCurrentScreen("ai_diagnostics")}
             />
           );
@@ -363,6 +371,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onOpenReminders={onOpenRemindersModal}
             onOpenAiMechanic={() => navigateTo("ai_diagnostics")}
             onOpenScanReceipt={() => navigateTo("scan_receipt")}
+            onOpenScanVehicleDocument={onOpenScanVehicleDocumentShortcut}
             onOpenAddService={() => {
               setPrefilledScanData(null);
               setInitialQuickActionType("service");
@@ -615,13 +624,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       case "ai_diagnostics":
         return (
           <AiDiagnosticsScreen
+            key={currentVehicle.id}
             vehicle={currentVehicle}
             serviceRecords={serviceRecords}
             fuelRecords={fuelRecords}
             oemSchedules={oemSchedules}
             toFixTasks={toFixTasks}
             onBack={() => setCurrentScreen("home")}
-            onAddTask={(t) => onAddToFixTask(t)}
+            onAddTask={onAddToFixTask}
             onUpdateDrivingConditions={(conditions) => {
               onUpdateDrivingConditions?.(currentVehicle.id, conditions);
             }}
@@ -784,18 +794,19 @@ export const MobileApp: React.FC<MobileAppProps> = ({
                 isFullTank: true,
               });
             }}
-            onSaveProblem={(p) => {
-              setPrefilledScanData(null);
-              onAddToFixTask?.({
+            onSaveProblem={async (p) => {
+              const outcome = await onAddToFixTask({
                 id: `tf-${Date.now()}`,
                 vehicleId: currentVehicle.id,
                 title: p.title || "Неисправность",
-                category: (p.category as any) || "Подвеска и рулевое",
+                category: p.category || "Подвеска и рулевое",
                 priority: p.priority || "medium",
                 estimatedCost: p.estimatedCost,
                 description: p.description,
                 status: "pending",
               });
+              if (outcome === "saved") setPrefilledScanData(null);
+              return outcome;
             }}
             onSavePart={(part) => {
               setPrefilledScanData(null);
@@ -810,7 +821,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
                 purchasePrice: typeof part.purchasePrice === "number" ? part.purchasePrice : 0,
                 purchaseDate: new Date().toISOString().slice(0, 10),
                 status: "in_stock",
-                location: part.location || "Полка A1",
+                location: part.location?.trim() || undefined,
               });
             }}
           />
@@ -837,18 +848,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             vehicle={currentVehicle}
             serviceRecords={serviceRecords}
             onBack={() => setCurrentScreen("service")}
-            onConfirmFuel={(fuel) => {
-              onAddFuelRecord?.({
-                ...fuel,
-                id: `fuel-scan-${crypto.randomUUID()}`,
-              });
-            }}
-            onConfirmRecord={(rec) => {
-              onAddServiceRecord?.({
-                ...rec,
-                id: `srv-scan-${crypto.randomUUID()}`,
-              });
-            }}
+            key={JSON.stringify([receiptOwner, currentVehicle.id])}
+            onConfirmFuel={(rec) => onSaveScannedReceipt ? onSaveScannedReceipt(rec) : Promise.reject(new Error("Сохранение недоступно."))}
+            onConfirmRecord={(rec) => onSaveScannedReceipt ? onSaveScannedReceipt(rec) : Promise.reject(new Error("Сохранение недоступно."))}
           />
         );
 
@@ -877,9 +879,10 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onOpenReminders={onOpenRemindersModal}
             onOpenAddVehicle={onOpenAddVehicleModal}
             onSwitchToWebView={isWeb ? undefined : onSwitchToWebView}
-            onLogout={() => {
-              onLogout?.();
-              setCurrentScreen("profile");
+            onLogout={async () => {
+              const result = await onLogout?.();
+              if (result !== false) setCurrentScreen("profile");
+              return result;
             }}
             onAuthSuccess={onAuthSuccess}
             syncStatus={syncStatus}

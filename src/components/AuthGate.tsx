@@ -208,7 +208,9 @@ export const AuthGate: React.FC<
       <button
         type="button"
         onClick={() => {
-          void logout().finally(() => setSession(null));
+          void logout().then(() => setSession(null)).catch(() => {
+            window.alert("Выход не подтверждён. Проверьте соединение и повторите попытку.");
+          });
         }}
         title="Выйти из аккаунта"
         className="fixed bottom-4 right-4 z-[70] rounded-lg bg-[#17202E]/95 border border-[#243044] px-3 py-2 text-xs text-slate-300 shadow-lg hover:border-brand/40 hover:text-white transition"
