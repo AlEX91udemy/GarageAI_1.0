@@ -58,6 +58,7 @@ interface HomeScreenProps {
   onOpenReminders?: () => void;
   onOpenAiMechanic?: () => void;
   onOpenScanReceipt?: () => void;
+  onOpenScanVehicleDocument?: () => void;
   onOpenAddService?: () => void;
   themeMode?: ThemeMode;
 }
@@ -82,6 +83,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenReminders,
   onOpenAiMechanic,
   onOpenScanReceipt,
+  onOpenScanVehicleDocument,
   onOpenAddService,
   themeMode = "light",
 }) => {
@@ -284,6 +286,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
+        <div className="grid gap-2">
+        {onOpenAiMechanic && (
+          <button
+            id="home-btn-describe-symptom"
+            type="button"
+            onClick={onOpenAiMechanic}
+            className={`w-full min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <span className="text-xs font-bold leading-tight">Описать симптом</span>
+          </button>
+        )}
+        {onOpenScanVehicleDocument && (
+          <button
+            id="home-btn-scan-vehicle-document"
+            type="button"
+            onClick={onOpenScanVehicleDocument}
+            className={`w-full min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all cursor-pointer active:scale-[0.98] ${
+              isDark
+                ? "bg-[#17202e] border-[#243044] hover:border-brand-strong/50"
+                : "bg-white border-[#E2E8F0] shadow-xs hover:border-neutral-300"
+            }`}
+          >
+            <div className="w-9 h-9 rounded-xl bg-brand/15 text-brand-strong flex items-center justify-center shrink-0">
+              <ScanLine className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <span className="text-xs font-bold leading-tight">Сканировать СТС / ПТС</span>
+          </button>
+        )}
+        </div>
         {/* 4. CAR VISUAL */}
         <div
           className={`relative w-full h-52 rounded-2xl overflow-hidden cursor-pointer group transition-all duration-200 border ${

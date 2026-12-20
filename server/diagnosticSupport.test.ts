@@ -194,6 +194,38 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(ai.safetyAssessment).toContain("VIN");
   });
 
+  it.each([
+    "педаль провалилась в пол", "руль заклинил", "заклинило руль", "пахнет бензином",
+    "после заправки запах топлива", "плановая замена тормозных колодок, но руль заклинил",
+    "загорелась красная маслёнка", "стрелка температуры ушла в красную зону", "руль перестал поворачиваться",
+    "brake pedal sinks to the floor", "steering locked",
+  ])("blocks unsafe free-text results when a driver reports %s", (problemDescription) => {
+    const input = { problemDescription, obdCodes: [], conditionTags: [] };
+    const generated = {
+      urgency: "low", safetyAssessment: "UNCHECKED", diagnosticSteps: ["UNCHECKED"],
+      primaryDiagnosis: "UNCHECKED", summary: "UNCHECKED", likelyCauses: [{ cause: "UNCHECKED" }],
+      possibleCauses: [{ cause: "UNCHECKED" }], mechanicTip: "UNCHECKED", proTip: "UNCHECKED",
+    };
+    const ai = applyDiagnosticSafetyFloor(input, generated);
+    expect(ai.urgency).toBe("high");
+    expect(JSON.stringify(ai)).not.toContain("UNCHECKED");
+    const fallback = buildDiagnosticFallbackResponse({ ...input, vehicleMake: "", vehicleModel: "",
+      vehicleYear: "", uploadedManualChunks: [], knowledgeSources: [], fallbackReason: "missing_config" });
+    expect(fallback.safetyAssessment).toBe(ai.safetyAssessment);
+    expect(fallback.primaryDiagnosis).toContain("не подтверждена");
+  });
+
+  it.each(["Плановая замена масла", "Где проверить уровень масла?", "Как выглядит красная маслёнка на схеме?", "Стрелка температуры в норме", "Не горит красная маслёнка", "Не загорелась красная маслёнка"])("does not turn routine or reference questions into active warning reports: %s", (problemDescription) => {
+    expect(applyDiagnosticSafetyFloor({ problemDescription, obdCodes: [], conditionTags: [] }, { urgency: "low" }).urgency).toBe("low");
+  });
+
+  it("does not mistake an isolated planned pad service for active braking failure", () => {
+    const input = { problemDescription: "Плановая замена тормозных колодок.", obdCodes: [], conditionTags: [] };
+    expect(applyDiagnosticSafetyFloor(input, { urgency: "low" }).urgency).toBe("low");
+    expect(applyDiagnosticSafetyFloor({ ...input, obdCodes: ["P0300"] }, { urgency: "low" }).urgency).toBe("high");
+    expect(applyDiagnosticSafetyFloor({ ...input, conditionTags: ["пахнет бензином"] }, { urgency: "low" }).urgency).toBe("high");
+  });
+
   it("attaches nhtsaSafetyContext without escalating urgency when no parkIt recall is present", () => {
     const nonParkItContext = {
       recallsCount: 1,

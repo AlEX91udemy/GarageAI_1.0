@@ -2,6 +2,7 @@ import type { Vehicle } from "../types";
 import type { IngestedKnowledgeChunk, KnowledgeMatchOptions, VehicleRecommendation } from "./types";
 import { publicKnowledgeSources, recommendationRules } from "./publicSources";
 import { ingestedKnowledgeChunks, searchApplicableKnowledge } from "./knowledge";
+import { ownerManualRecommendations } from "./ownerManualPages";
 import { getSeriesGuidance } from "./seriesGuidance";
 
 const normalize = (value: unknown) => typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -55,6 +56,7 @@ export function getVehicleRecommendations(vehicle: Partial<Vehicle>, query = "",
   // the dashboard displays only the first three items.
   return [
     ...documentRecommendations,
+    ...ownerManualRecommendations(vehicle, query),
     ...seriesRecommendations.filter((item) => item.knowledgeLevel === "model"),
     ...actionableGeneric,
     ...seriesRecommendations.filter((item) => item.knowledgeLevel === "make"),

@@ -42,6 +42,7 @@ afterEach(() => {
 describe("HomeScreen", () => {
   it("shows severe driving conditions indicator and triggers onOpenAiMechanic via manual shortcut", () => {
     const onOpenAiMechanic = vi.fn();
+    const onOpenScanVehicleDocument = vi.fn();
 
     act(() => {
       root.render(
@@ -60,6 +61,7 @@ describe("HomeScreen", () => {
           onOpenProfile={vi.fn()}
           onUpdateMileage={vi.fn()}
           onOpenScanReceipt={vi.fn()}
+          onOpenScanVehicleDocument={onOpenScanVehicleDocument}
           onOpenAiMechanic={onOpenAiMechanic}
         />,
       );
@@ -75,5 +77,10 @@ describe("HomeScreen", () => {
     });
 
     expect(onOpenAiMechanic).toHaveBeenCalledOnce();
+
+    const documentShortcut = container.querySelector<HTMLButtonElement>("#home-btn-scan-vehicle-document");
+    expect(documentShortcut?.textContent?.trim()).toBe("Сканировать СТС / ПТС");
+    act(() => documentShortcut!.click());
+    expect(onOpenScanVehicleDocument).toHaveBeenCalledOnce();
   });
 });

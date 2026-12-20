@@ -35,8 +35,8 @@ export interface CarCascadeSelectorProps {
   make: string;
   model: string;
   generation: string;
-  bodyType: CarBodyType;
-  year: number;
+  bodyType?: CarBodyType;
+  year?: number;
   engine?: string;
   fuelType?: string;
   transmission?: string;
@@ -44,7 +44,7 @@ export interface CarCascadeSelectorProps {
   onChangeMake?: (make: string) => void;
   onChangeModel?: (model: string) => void;
   onChangeGeneration?: (gen: string) => void;
-  onChangeBodyType?: (bodyType: CarBodyType) => void;
+  onChangeBodyType?: (bodyType: CarBodyType | undefined) => void;
   onChangeYear?: (year: number) => void;
   onChangeEngine?: (engine: string) => void;
   onChangeFuelType?: (fuelType: string) => void;
@@ -116,44 +116,10 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
     setCustomGenMode(false);
     onChangeMake?.(makeName);
 
-    const m = findMake(makeName);
-    if (m && m.models.length > 0) {
-      // Auto-cascade to first model of this make
-      const firstModel = m.models[0];
-      onChangeModel?.(firstModel.name);
-
-      if (firstModel.generations.length > 0) {
-        const firstGen = firstModel.generations[0];
-        onChangeGeneration?.(firstGen.name);
-        const generationBodyTypes = firstGen.bodyTypes.map((body) => body.type);
-        if (generationBodyTypes.length > 0) {
-          onChangeBodyType?.(generationBodyTypes.includes(firstModel.defaultBodyType)
-            ? firstModel.defaultBodyType
-            : generationBodyTypes[0]);
-        }
-        onChangeYear?.(firstGen.defaultYear);
-        if (firstGen.engineSuggestions?.[0]) {
-          onChangeEngine?.(firstGen.engineSuggestions[0]);
-        }
-        if (firstGen.transmissionSuggestions?.[0]) {
-          onChangeTransmission?.(firstGen.transmissionSuggestions[0]);
-        }
-        if (firstGen.driveTypeSuggestions?.[0]) {
-          onChangeDriveType?.(firstGen.driveTypeSuggestions[0]);
-        }
-        if (firstGen.fuelTypeSuggestions?.[0]) {
-          onChangeFuelType?.(firstGen.fuelTypeSuggestions[0]);
-        }
-      } else {
-        onChangeGeneration?.("");
-        const types = getModelBodyTypes(firstModel);
-        if (types.length > 0) {
-          onChangeBodyType?.(types.includes(firstModel.defaultBodyType) ? firstModel.defaultBodyType : types[0]);
-        }
-      }
-    } else {
+    if (make !== makeName) {
       onChangeModel?.("");
       onChangeGeneration?.("");
+      onChangeBodyType?.(undefined);
     }
   };
 
@@ -168,39 +134,9 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
     setCustomGenMode(false);
     onChangeModel?.(modelName);
 
-    const mod = findModel(make, modelName);
-    if (mod) {
-      if (mod.generations.length > 0) {
-        // Auto-select first generation of this model
-        const firstGen = mod.generations[0];
-        onChangeGeneration?.(firstGen.name);
-        const generationBodyTypes = firstGen.bodyTypes.map((body) => body.type);
-        if (generationBodyTypes.length > 0) {
-          const nextBodyType = generationBodyTypes.includes(mod.defaultBodyType)
-            ? mod.defaultBodyType
-            : generationBodyTypes[0];
-          onChangeBodyType?.(nextBodyType);
-        }
-        onChangeYear?.(firstGen.defaultYear);
-        if (firstGen.engineSuggestions?.[0]) {
-          onChangeEngine?.(firstGen.engineSuggestions[0]);
-        }
-        if (firstGen.transmissionSuggestions?.[0]) {
-          onChangeTransmission?.(firstGen.transmissionSuggestions[0]);
-        }
-        if (firstGen.driveTypeSuggestions?.[0]) {
-          onChangeDriveType?.(firstGen.driveTypeSuggestions[0]);
-        }
-        if (firstGen.fuelTypeSuggestions?.[0]) {
-          onChangeFuelType?.(firstGen.fuelTypeSuggestions[0]);
-        }
-      } else {
-        onChangeGeneration?.("");
-        const types = getModelBodyTypes(mod);
-        if (types.length > 0) {
-          onChangeBodyType?.(types.includes(mod.defaultBodyType) ? mod.defaultBodyType : types[0]);
-        }
-      }
+    if (model !== modelName) {
+      onChangeGeneration?.("");
+      onChangeBodyType?.(undefined);
     }
   };
 
@@ -215,35 +151,12 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
     onChangeGeneration?.(genName);
 
     const gen = findGeneration(make, model, genName);
-    if (gen) {
-      const generationBodyTypes = gen.bodyTypes.map((body) => body.type);
-      if (generationBodyTypes.length > 0 && (!generationBodyTypes.includes(bodyType) || preferredBodyType)) {
-        const defaultBodyType = matchedModel?.defaultBodyType;
-        const nextBodyType = preferredBodyType && generationBodyTypes.includes(preferredBodyType)
-          ? preferredBodyType
-          : defaultBodyType && generationBodyTypes.includes(defaultBodyType)
-            ? defaultBodyType
-            : generationBodyTypes[0];
-        onChangeBodyType?.(nextBodyType);
-      }
-
-      // Link: Year default
-      onChangeYear?.(gen.defaultYear);
-
-      // Auto-suggest specifications if empty or user wants defaults
-      if ((!engine || engine === "2.0L") && gen.engineSuggestions?.[0]) {
-        onChangeEngine?.(gen.engineSuggestions[0]);
-      }
-      if (gen.transmissionSuggestions?.[0]) {
-        onChangeTransmission?.(gen.transmissionSuggestions[0]);
-      }
-      if (gen.driveTypeSuggestions?.[0]) {
-        onChangeDriveType?.(gen.driveTypeSuggestions[0]);
-      }
-      if (gen.fuelTypeSuggestions?.[0]) {
-        onChangeFuelType?.(gen.fuelTypeSuggestions[0]);
-      }
+    if (preferredBodyType && gen?.bodyTypes.some((body) => body.type === preferredBodyType)) {
+      onChangeBodyType?.(preferredBodyType);
+    } else if (bodyType && gen && !gen.bodyTypes.some((body) => body.type === bodyType)) {
+      onChangeBodyType?.(undefined);
     }
+    // Catalog year and powertrain options are suggestions, never vehicle facts.
   };
 
   // Body type is intentionally independent from generation.
@@ -299,7 +212,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                 type="button"
                 onClick={() => {
                   setCustomMakeMode(false);
-                  if (CAR_CATALOG[0]) handleSelectMake(CAR_CATALOG[0].name);
+                  handleSelectMake("");
                 }}
                 className="text-[10px] text-brand-strong hover:text-brand-hover font-semibold cursor-pointer underline"
               >
@@ -354,7 +267,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                 type="button"
                 onClick={() => {
                   setCustomModelMode(false);
-                  if (availableModels.length > 0) handleSelectModel(availableModels[0].name);
+                  handleSelectModel("");
                 }}
                 className="text-[10px] text-brand-strong hover:text-brand-hover font-semibold cursor-pointer underline"
               >
@@ -408,9 +321,7 @@ export const CarCascadeSelector: React.FC<CarCascadeSelectorProps> = ({
                 type="button"
                 onClick={() => {
                   setCustomGenMode(false);
-                  if (availableGenerations.length > 0) {
-                    handleSelectGeneration(availableGenerations[0].name);
-                  }
+                  handleSelectGeneration("");
                 }}
                 className="text-[10px] text-brand-strong hover:text-brand-hover font-semibold cursor-pointer underline"
               >

@@ -50,6 +50,7 @@ import { acceptKnowledgeChunkImport, loadReviewedKnowledgeChunks } from "./src/c
 import type { IngestedKnowledgeChunk } from "./src/catalog/types";
 import { publicKnowledgeSources } from "./src/catalog/publicSources";
 import { getVehicleRecommendations } from "./src/catalog/recommendations";
+import { isOwnerManualRecommendation, ownerManualRecommendations } from "./src/catalog/ownerManualPages";
 import { verifyModification } from "./src/catalog/verification";
 import {
   prepareDocumentImage,
@@ -65,8 +66,10 @@ import { validateGarageBackup } from "./server/backup";
 import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/emailCodeAuth";
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
+import { recoverLegacyStsPhotoFields } from "./server/legacyStsPhotoOcr";
 import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
-import { resolveConfirmedGroundingVehicle, resolveVehicleMarketUpdate } from "./server/vehicleMarketConfirmation";
+import { sanitizeVehicleRegistrationData } from "./server/vehicleRegistrationData";
+import { resolveConfirmedGroundingVehicle, resolveConfirmedSeriesVehicle, resolveVehicleMarketUpdate } from "./server/vehicleMarketConfirmation";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaComplaints, fetchNhtsaRecalls, fetchNhtsaSafetySnapshot, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
@@ -85,11 +88,11 @@ import {
 } from "./server/manualLibrary";
 import { auditEstimateWithEvidence } from "./server/estimateAuditAi";
 import {
-  applyDiagnosticSafetyFloor,
   buildDiagnosticFallbackResponse,
   extractObdCodes,
   lookupObdCodes,
 } from "./server/diagnosticSupport";
+import { buildDiagnosticSelectionPrompt, buildLocalDiagnosticResponse, buildSelectedDiagnosticResponse, combineDiagnosticComplaint } from "./server/diagnosticHypothesisSelection";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
 import {
   SESSION_RENEW_THRESHOLD_MS,
@@ -109,8 +112,6 @@ import {
   isValidDate,
   isValidYear,
   validateCredentials,
-  validateDiagnosticResult,
-  sanitizeDiagnosticResult,
 } from "./server/validation";
 
 // Production logs must stay focused on request and startup failures.
@@ -118,6 +119,7 @@ dotenv.config({ quiet: true });
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const isLoopbackDemo = process.env.NODE_ENV === "development" && process.env.GARAGE_DEMO_LOOPBACK === "1";
 
 // Express 4 does not forward rejected promises from async route handlers.
 // Wrap route registration once so unexpected failures reach the JSON error
@@ -1277,8 +1279,8 @@ app.post("/api/vehicles", async (req, res) => {
   if (body.bodyType !== undefined && !VALID_BODY_TYPES.has(body.bodyType)) {
     return res.status(400).json({ error: "Некорректный тип кузова" });
   }
-  if (body.year !== undefined && (!Number.isInteger(Number(body.year)) || Number(body.year) < 1886 || Number(body.year) > new Date().getFullYear() + 1)) {
-    return res.status(400).json({ error: "Некорректный год выпуска" });
+  if (!isValidYear(body.year)) {
+    return res.status(400).json({ error: "Укажите корректный год выпуска" });
   }
   if (body.currentMileage !== undefined && (!Number.isFinite(Number(body.currentMileage)) || Number(body.currentMileage) < 0)) {
     return res.status(400).json({ error: "Некорректный пробег" });
@@ -1306,18 +1308,19 @@ app.post("/api/vehicles", async (req, res) => {
     make: asTrimmedString(body.make, 100),
     model: asTrimmedString(body.model, 100),
     generation: asTrimmedString(body.generation, 100),
-    year: Number(body.year) || new Date().getFullYear(),
+    year: Number(body.year),
     licensePlate: asTrimmedString(body.licensePlate, 32),
     vin: asTrimmedString(body.vin, 32),
-    engine: asTrimmedString(body.engine, 100) || "Стандарт",
-    fuelType: asTrimmedString(body.fuelType, 60) || "Бензин (АИ-95)",
-    transmission: asTrimmedString(body.transmission, 60) || "Автомат",
-    driveType: asTrimmedString(body.driveType, 60) || "Передний",
+    engine: asTrimmedString(body.engine, 100),
+    fuelType: asTrimmedString(body.fuelType, 60) || undefined,
+    transmission: asTrimmedString(body.transmission, 60),
+    driveType: asTrimmedString(body.driveType, 60) || undefined,
+    registrationData: sanitizeVehicleRegistrationData(body.registrationData),
     ...(body.drivingConditions ? { drivingConditions: body.drivingConditions } : {}),
     currentMileage: Number(body.currentMileage) || 0,
     lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
     colorHex,
-    bodyType: body.bodyType || "sedan",
+    bodyType: body.bodyType,
     photoUrl: isSafeAssetUrl(body.photoUrl) ? body.photoUrl.trim() : undefined,
     model3dUrl: isSafeAssetUrl(body.model3dUrl) ? body.model3dUrl.trim() : undefined,
   };
@@ -1378,6 +1381,12 @@ app.put("/api/vehicles/:id", async (req, res) => {
     licensePlate: updates.licensePlate !== undefined ? asTrimmedString(updates.licensePlate, 32) : current.licensePlate,
     vin: updates.vin !== undefined ? asTrimmedString(updates.vin, 32) : current.vin,
     engine: updates.engine !== undefined ? asTrimmedString(updates.engine, 100) : current.engine,
+    registrationData: updates.registrationData !== undefined
+      ? sanitizeVehicleRegistrationData({
+          ...sanitizeVehicleRegistrationData(current.registrationData),
+          ...sanitizeVehicleRegistrationData(updates.registrationData),
+        })
+      : current.registrationData,
     fuelType: updates.fuelType !== undefined ? asTrimmedString(updates.fuelType, 60) : current.fuelType,
     transmission: updates.transmission !== undefined ? asTrimmedString(updates.transmission, 60) : current.transmission,
     driveType: updates.driveType !== undefined ? asTrimmedString(updates.driveType, 60) : current.driveType,
@@ -3356,9 +3365,9 @@ app.post("/api/agents/run", requireAgentServiceAccess, async (req, res) => {
 // 1. Diagnostic Assistant
 app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
   try {
-    const rawProblem = asTrimmedString(
-      req.body.problemDescription || req.body.symptoms,
-      4_000,
+    const rawProblem = combineDiagnosticComplaint(
+      asTrimmedString(req.body.problemDescription || req.body.symptoms, 4_000),
+      asTrimmedString(req.body.userNotes, 2_000),
     );
     const detectedObdCodes = extractObdCodes(rawProblem, req.body.obdCodes);
     const conditionTags: string[] = Array.isArray(req.body.conditionTags)
@@ -3385,15 +3394,11 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
             driveType: req.body.driveType,
           };
     const vehicle = rawVehicle;
-    const userNotes = asTrimmedString(req.body.userNotes, 2_000);
-    const rawRecentHistory = req.body.recentHistory ||
-      (Array.isArray(req.body.serviceHistory) ? JSON.stringify(req.body.serviceHistory) : req.body.serviceHistory);
-    const recentHistory = asTrimmedString(rawRecentHistory, 8_000);
     const currentMileage = asNonNegativeNumber(vehicle.currentMileage, 1_000_000_000);
     const vehicleMake = asTrimmedString(vehicle.make, 80);
     const vehicleModel = asTrimmedString(vehicle.model, 120);
     const vehicleGeneration = asTrimmedString(vehicle.generation, 120);
-    const vehicleMarket = asTrimmedString(vehicle.market, 24);
+
     const vehicleEngine = asTrimmedString(vehicle.engine, 120);
     const vehicleTransmission = asTrimmedString(vehicle.transmission, 80);
     const vehicleDriveType = asTrimmedString(vehicle.driveType, 80);
@@ -3415,23 +3420,27 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       .join(" ");
 
     const confirmedVehicle = resolveConfirmedGroundingVehicle(dbMemory.vehicles, vehicle);
+    const confirmedSeries = resolveConfirmedSeriesVehicle(dbMemory.vehicles, vehicle);
+    const officialSeriesReferences = confirmedSeries ? ownerManualRecommendations(confirmedSeries, [problemDescription, ...conditionTags].join(" ")) : [];
+    if (isLoopbackDemo) {
+      return res.json(buildLocalDiagnosticResponse({
+        vehicleMake, vehicleModel, problemDescription, obdCodes: detectedObdCodes, conditionTags,
+        officialSeriesReferences,
+      }));
+    }
     const confirmedMarket = confirmedVehicle?.market;
-    const knowledgeContext = searchKnowledge(enrichedQuery, {
-      brand: vehicleMake || undefined,
-      model: vehicleModel || undefined,
-      generation: vehicleGeneration || undefined,
-      market: confirmedMarket,
-      yearStart: vehicleYear ? Number(vehicleYear) : undefined,
-      yearEnd: vehicleYear ? Number(vehicleYear) : undefined,
-      engine: vehicleEngine || undefined,
-      transmission: vehicleTransmission || undefined,
-      driveType: vehicleDriveType || undefined,
-    }, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
-    const recommendationContext = getVehicleRecommendations({
+    const catalogContext = getVehicleRecommendations({
       make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: confirmedMarket,
       year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission,
       fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0,
-    }, enrichedQuery, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
+    }, enrichedQuery, undefined, { matchPolicy: "exact_configuration" });
+    const exactContext = catalogContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    // Match official series pages to the complaint, not to injected OBD search keywords.
+    const recommendationContext = [
+      ...exactContext,
+      ...officialSeriesReferences,
+      ...catalogContext.filter((item) => item.evidenceType !== "vehicle_document_excerpt" && !isOwnerManualRecommendation(item.id)),
+    ].slice(0, 5);
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const numericDiagnosticYear = vehicleYear ? Number(vehicleYear) : null;
     const [uploadedManualChunks, nhtsaSafetyContext] = await Promise.all([
@@ -3450,7 +3459,7 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
             return [];
           })
         : Promise.resolve([]),
-      vehicleMake && vehicleModel && numericDiagnosticYear && (!vehicleMarket || vehicleMarket.toUpperCase() === "US")
+      vehicleMake && vehicleModel && numericDiagnosticYear && confirmedMarket === "US"
         ? fetchNhtsaSafetySnapshot({
             make: vehicleMake,
             model: vehicleModel,
@@ -3458,24 +3467,6 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
           })
         : Promise.resolve(null),
     ]);
-    const nhtsaSafetyBlock = nhtsaSafetyContext
-      ? [
-          nhtsaSafetyContext.recallsStatus === "unavailable"
-            ? "Отзывные кампании: проверить не удалось; отсутствие кампаний не подтверждено."
-            : nhtsaSafetyContext.recallsCount > 0
-              ? `Отзывные кампании (${nhtsaSafetyContext.recallsCount}): ${nhtsaSafetyContext.recalls.map((r) => `${r.campaignNumber} [${r.component}]${r.parkIt ? " [STOP/Park It]" : ""}`).join("; ")}`
-              : "Отзывных кампаний NHTSA по этой марке, модели и году не найдено.",
-          nhtsaSafetyContext.complaintsStatus === "unavailable"
-            ? "Жалобы владельцев: проверить не удалось."
-            : nhtsaSafetyContext.complaintsCount > 0
-              ? `Жалобы владельцев (${nhtsaSafetyContext.complaintsCount}): ${nhtsaSafetyContext.topComplaintComponents.map((c) => `${c.component} (${c.count})`).join("; ")}`
-              : "Жалоб владельцев NHTSA по этой марке, модели и году не найдено.",
-          "NHTSA: поиск по марке, модели и году; не утверждай применимость к конкретному VIN.",
-        ].join("\n")
-      : "Данные NHTSA не проверялись: нет пригодных параметров автомобиля.";
-    const exactManualRecommendations = recommendationContext.filter((item) =>
-      item.evidenceType === "vehicle_document_excerpt" && item.knowledgeLevel === "configuration"
-    );
     const knowledgeSources = [
       ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
       ...recommendationContext.map((item) => ({
@@ -3487,84 +3478,6 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
         applicability: item.applicability,
       })),
     ];
-    const retrievedRecommendations = recommendationContext.length
-      ? recommendationContext.map((item) => "[" + item.risk + "; " + item.evidenceType + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + (item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : "") + ")").join("\n")
-      : "Подходящих правил для запроса нет.";
-    const uploadedManualContext = uploadedManualChunks.map((chunk) =>
-      `Загруженное руководство (${chunk.manualTitle}, стр. ${chunk.pageNumber}; полная применимость не подтверждена): ${chunk.content}`
-    ).join("\n");
-    const exactLines = [
-      ...exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)"),
-    ];
-    const exactManualContext = exactLines.length
-      ? exactLines.join("\n")
-      : "Точной выдержки руководства для всей конфигурации автомобиля в базе нет. Не выдавай общие правила за заводские данные.";
-    const retrievedContext = knowledgeContext.length
-      ? knowledgeContext.map((item) => `[${item.metadata.category}] ${item.text} (Источник: ${item.metadata.source}${item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : ""})`).join("\n")
-      : "Подходящих подтверждённых фрагментов локальной базы нет. Не выдавай предположения за факт.";
-
-    const prompt = `Ты — ведущий профессиональный автомеханик и диагност в сервисной системе "Garage AI Rev".
-Твоя задача: по профилю автомобиля, пробегу, истории обслуживания и симптомам предложить гипотезы и безопасную последовательность проверок. Это предварительная оценка, не подтверждённый диагноз и не замена осмотру специалиста. Не выдумывай статистическую точность, цены, артикулы или доказательства.
-
-ДАННЫЕ АВТОМОБИЛЯ:
-- Марка и модель: ${vehicleMake || "Не указана"} ${vehicleModel} (${vehicleGeneration})
-- Рынок спецификации: ${vehicleMarket || "Не указан"}${vehicleMarket && !confirmedMarket ? " (не подтверждён для заводских данных)" : ""}
-- Год выпуска: ${vehicleYear || "Не указан"}
-- Текущий пробег: ${currentMileage !== null ? currentMileage.toLocaleString("ru-RU") + " км" : "Не указан"}
-- Двигатель / КПП: ${vehicleEngine || "Стандарт"} / ${vehicleTransmission || "Стандарт"}
-- Тип топлива: ${asTrimmedString(vehicle.fuelType, 80) || "Не указан"}
-- Тип привода: ${vehicleDriveType || "Стандарт"}
-
-ИСТОРИЯ ПРЕДЫДУЩИХ ОБСЛУЖИВАНИЙ:
-${recentHistory || "Ранее зафиксированных записей нет или стандартное ТО."}
-
-ОПИСАНИЕ СИМПТОМОВ / ЖАЛОБА ВЛАДЕЛЬЦА:
-"${problemDescription}"
-${detectedObdCodes.length > 0 ? `КОДЫ ОШИБОК OBD-II (DTC): ${obdEntries.map((e) => `${e.code} (${e.meaning})`).join("; ")}` : ""}
-${conditionTags.length > 0 ? `УСЛОВИЯ ПРОЯВЛЕНИЯ: ${conditionTags.join(", ")}` : ""}
-${userNotes ? `Дополнительные примечания: ${userNotes}` : ""}
-
-РЕЛЕВАНТНЫЙ КОНТЕКСТ KNOWLEDGE BASE (RAG):
-${retrievedContext}
-
-ПРАКТИЧЕСКИЕ РЕКОМЕНДАЦИИ ИЗ РЕЕСТРА ПУБЛИЧНЫХ ИСТОЧНИКОВ И ВЫДЕРЖЕК РУКОВОДСТВА:
-${retrievedRecommendations}
-Если источник имеет тип make_guidance или model_series_guidance, используй его только как низкоуверенную справочную подсказку, не как подтверждённую частоту поломок.
-
-ТОЧНЫЕ ВЫДЕРЖКИ РУКОВОДСТВА ДЛЯ ЭТОЙ КОНФИГУРАЦИИ:
-${exactManualContext}
-
-Загруженные материалы для справки, не точное руководство для комплектации:
-${uploadedManualContext || "Нет доступных фрагментов."}
-Не используй загруженный материал как подтверждение норм, интервалов и совместимости.
-
-ОФИЦИАЛЬНЫЕ ОТЗЫВНЫЕ КАМПАНИИ И ЖАЛОБЫ (NHTSA):
-${nhtsaSafetyBlock}
-
-Правила: сведения с evidenceType=vehicle_document_excerpt считаются применимыми только к указанной конфигурации и должны пересказываться с сохранением ссылки на раздел/страницу. Сведения с evidenceType=general_guidance являются общими и не могут выдавать точные объёмы, интервалы, моменты затяжки или совместимость деталей. Отделяй подтверждённые сведения от диагностических гипотез; для тормозов, рулевого управления, перегрева, топлива, двигателя и подушек безопасности явно указывай уровень риска. Если точной выдержки руководства нет, скажи это прямо и направь к официальному руководству или на СТО.
-
-Сформируй ответ в формате JSON строго по следующей схеме:
-{
-  "primaryDiagnosis": "Краткое название наиболее вероятной неисправности",
-  "summary": "краткий профессиональный вывод (1-2 предложения)",
-  "urgency": "high" | "medium" | "low",
-  "safetyAssessment": "оценка риска для безопасности движения",
-  "likelyCauses": [
-    { "cause": "проверяемая диагностическая гипотеза" }
-  ],
-  "possibleCauses": [
-    {
-      "cause": "название причины",
-      "explanation": "подробное объяснение механизма неисправности",
-      "checkMethod": "как проверить в гараже или на СТО"
-    }
-  ],
-  "diagnosticSteps": ["шаг 1 проверки", "шаг 2", "шаг 3"],
-  "mechanicTip": "совет мастера для владельца именно этого кузова/модели/мотора",
-  "proTip": "совет мастера",
-  "knowledgeSources": []
-}`;
-
     const fallbackInput = {
       vehicleMake,
       vehicleModel,
@@ -3594,21 +3507,16 @@ ${nhtsaSafetyBlock}
     }
 
     try {
+      const prompt = buildDiagnosticSelectionPrompt(problemDescription, detectedObdCodes, conditionTags);
       const responseText = await generateAiJsonText(prompt, "GarageAI Diagnostics");
-      const parsed = parseJsonSafely(responseText, {});
-      if (!validateDiagnosticResult(parsed)) {
+      const result = buildSelectedDiagnosticResponse(fallbackInput, parseJsonSafely(responseText, {}));
+      if (!result) {
         return res.json(buildDiagnosticFallbackResponse({
           ...fallbackInput,
           fallbackReason: "provider_error",
         }));
       }
-      return res.json({
-        ...applyDiagnosticSafetyFloor(fallbackInput, sanitizeDiagnosticResult(parsed)),
-        knowledgeSources,
-        ...(nhtsaSafetyContext ? { nhtsaSafetyContext } : {}),
-        detectedObdCodes,
-        analysisMode: "ai_llm",
-      });
+      return res.json(result);
     } catch {
       return res.json(buildDiagnosticFallbackResponse({
         ...fallbackInput,
@@ -3830,6 +3738,7 @@ app.post("/api/ai/scan-receipt", requireOcrAccess, async (req, res) => {
 
 // 2a. Structured OCR for Russian vehicle registration and title documents
 app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const { imageBase64, mimeType } = req.body;
     if (typeof imageBase64 !== "string" || !imageBase64) return res.status(400).json({ error: "Изображение СТС не предоставлено." });
@@ -3912,6 +3821,13 @@ app.post("/api/ai/scan-vehicle-document", requireOcrAccess, async (req, res) => 
       const localBinary = await recognizeDocumentImage(prepared[1].image, "sparse");
       mergedLocalText = mergeOcrText(mergedLocalText, localBinary.text);
       localParsed = parseVehicleDocumentText(mergedLocalText);
+    }
+    if (localParsed.documentType !== "sts" || !localParsed.make || !localParsed.model || !localParsed.year) {
+      const verifiedFields = await recoverLegacyStsPhotoFields(decodedImage);
+      if (verifiedFields) {
+        // Never backfill an unreliable VIN or other guessed fields from the full-page pass.
+        return res.json(normalizeVehicleDocumentResult({ ...verifiedFields, _source: "local-tesseract-legacy-sts" }));
+      }
     }
     return res.json(normalizeVehicleDocumentResult({ ...localParsed, _source: "local-tesseract" }, mergedLocalText));
   } catch {
@@ -4492,7 +4408,7 @@ async function startServer() {
     await store.initialize();
     await store.healthCheck();
   }
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production" && !isLoopbackDemo) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -4517,8 +4433,9 @@ async function startServer() {
     return res.status(safe.status).json({ error: safe.message });
   });
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Garage AI Server running on http://0.0.0.0:${PORT}`);
+  const listenHost = isLoopbackDemo ? "127.0.0.1" : "0.0.0.0";
+  app.listen(PORT, listenHost, () => {
+    console.log(`Garage AI Server running on http://${listenHost}:${PORT}`);
   });
 }
 

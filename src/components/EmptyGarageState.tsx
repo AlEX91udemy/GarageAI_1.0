@@ -6,6 +6,7 @@ interface EmptyGarageStateProps {
   onAddVehicle?: () => void;
   onLoadDemoGarage?: () => void;
   onOpenScanReceipt?: () => void;
+  onOpenScanVehicleDocument?: () => void;
   onOpenAiDiagnostics?: () => void;
   className?: string;
 }
@@ -15,6 +16,7 @@ export const EmptyGarageState: React.FC<EmptyGarageStateProps> = ({
   onAddVehicle,
   onLoadDemoGarage,
   onOpenScanReceipt,
+  onOpenScanVehicleDocument,
   onOpenAiDiagnostics,
   className = "",
 }) => {
@@ -53,6 +55,21 @@ export const EmptyGarageState: React.FC<EmptyGarageStateProps> = ({
           >
             <Play className="w-3.5 h-3.5 text-brand-strong" />
             <span>Посмотреть демо-авто с историей</span>
+          </button>
+        )}
+        {onOpenScanVehicleDocument && (
+          <button
+            id="empty-garage-scan-vehicle-document"
+            type="button"
+            onClick={onOpenScanVehicleDocument}
+            className={`w-full rounded-xl border px-3 py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer ${
+              isDark
+                ? "bg-[#17202e]/80 border-[#243044] text-slate-300 hover:text-white"
+                : "bg-white border-neutral-200 text-slate-700 hover:bg-neutral-50"
+            }`}
+          >
+            <ScanLine className="w-3.5 h-3.5 text-brand-strong shrink-0" aria-hidden="true" />
+            <span>Сканировать СТС / ПТС</span>
           </button>
         )}
         <div className="grid grid-cols-2 gap-2 pt-1">

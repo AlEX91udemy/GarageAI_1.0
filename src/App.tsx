@@ -1158,6 +1158,16 @@ export default function App() {
       )}
     </>
   );
+  const handleOpenVehicleDocumentScanner = () => {
+    setVehicleModalMode(currentVehicle.id === "empty-garage" ? "add" : "edit");
+    setInitialVehicleVin(undefined);
+    setAutoOpenStsScanner(true);
+    setShowVehicleModal(true);
+  };
+  const openVehicleDocumentShortcut = hasGarageAccess && cacheOwner.startsWith("account:")
+    ? handleOpenVehicleDocumentScanner
+    : undefined;
+
   const loadingShell = (
     <main aria-busy={syncStatus === "loading"} className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0D131D] text-slate-500 text-sm font-medium">
       {cacheOwner === "unverified" && syncStatus === "offline"
@@ -1234,6 +1244,7 @@ export default function App() {
           }}
           onOpenAddService={() => setShowAddServiceModal(true)}
           onOpenScanReceipt={() => setShowScanReceiptModal(true)}
+          onOpenScanVehicleDocument={openVehicleDocumentShortcut}
           onOpenAiMechanic={(record) => {
             setAiMechanicServiceRecord(record);
             setShowAiMechanicModal(true);
@@ -1313,12 +1324,8 @@ export default function App() {
             setShowAiMechanicModal(true);
           }}
           onOpenScanReceiptModal={() => setShowScanReceiptModal(true)}
-          onOpenScanStsModal={() => {
-            setVehicleModalMode(currentVehicle ? "edit" : "add");
-            setInitialVehicleVin(undefined);
-            setAutoOpenStsScanner(true);
-            setShowVehicleModal(true);
-          }}
+          onOpenScanStsModal={handleOpenVehicleDocumentScanner}
+          onOpenScanVehicleDocumentShortcut={openVehicleDocumentShortcut}
           onOpenAddServiceModal={(data) => {
             setServiceModalInitialData(data);
             setShowAddServiceModal(true);

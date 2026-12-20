@@ -5,7 +5,7 @@ import App from "./App";
 import { ProfileScreen } from "./mobile/screens/ProfileScreen";
 import { ACTIVE_USER_KEY, invalidateSessionView, login, restoreSession } from "./api";
 
-type Surface = { vehicles: { id: string }[]; syncStatus: string; onAuthSuccess(): void; onLogout(): Promise<boolean> };
+type Surface = { vehicles: { id: string }[]; syncStatus: string; onOpenScanVehicleDocumentShortcut?: () => void; onAuthSuccess(): void; onLogout(): Promise<boolean> };
 let surface: Surface;
 vi.mock("./mobile/MobileApp", () => ({
   MobileApp: (props: Surface) => {
@@ -78,11 +78,30 @@ describe("GarageAI account/guest session boundaries", () => {
     history.replaceState(null, "", "/?view=web");
     fetcher.mockImplementation(async () => json({}, 503));
     await mount();
+    expect(container.querySelector("#web-scan-vehicle-document")).toBeNull();
     const profile = [...container.querySelectorAll("button")].find(b => b.textContent?.trim() === "Профиль");
     expect(profile, container.textContent || "empty view").toBeDefined();
     act(() => profile!.click());
     expect(container.textContent).toContain("Офлайн • синхронизация не подтверждена");
     expect(container.textContent).not.toContain("Синхронизировано с сервером");
+  });
+
+  it.each(["web", "mobile"])("opens the shared vehicle document scanner from a verified %s garage", async (view) => {
+    history.replaceState(null, "", "/?view=" + view);
+    fetcher.mockImplementation(async url => url.endsWith("/session") ? json(session("alice")) : json({ vehicles: [] }));
+    await mount();
+
+    if (view === "web") {
+      const shortcut = container.querySelector<HTMLButtonElement>("#web-scan-vehicle-document");
+      expect(shortcut?.textContent?.trim()).toBe("Сканировать СТС / ПТС");
+      await act(async () => { shortcut!.click(); await vi.dynamicImportSettled(); });
+    } else {
+      expect(surface.onOpenScanVehicleDocumentShortcut).toBeTypeOf("function");
+      await act(async () => { surface.onOpenScanVehicleDocumentShortcut?.(); await vi.dynamicImportSettled(); });
+    }
+
+    expect(container.textContent).toContain("Сканирование авто-документа");
+    expect(fetcher.mock.calls.map(([url]) => url)).not.toContain("/api/ai/scan-vehicle-document");
   });
 
   it("uses only the guest snapshot on an explicit 401", async () => {
@@ -92,6 +111,7 @@ describe("GarageAI account/guest session boundaries", () => {
     fetcher.mockImplementation(async () => json({}, 401));
     await mount();
     expect(container.textContent).toBe("guest:guest-car");
+    expect(surface.onOpenScanVehicleDocumentShortcut).toBeUndefined();
     expect(localStorage.getItem(ACTIVE_USER_KEY)).toBeNull();
     expect(localStorage.getItem(key("account:alice"))).toContain("private-a");
   });

@@ -22,6 +22,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.append(container);
@@ -31,11 +32,44 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.clearAllTimers();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 describe("AiMechanicModal", () => {
-  it("submits OBD-II code and condition tag and renders knowledge_fallback result cleanly", async () => {
+  it.each([false, true])("preserves editing focus on a late response or failure (%s)", async (fails) => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    let complete!: (response: Response) => void;
+    vi.spyOn(api, "authenticatedFetch").mockImplementation(() =>
+      new Promise<Response>((resolve) => { complete = resolve; }),
+    );
+    act(() => root.render(<AiMechanicModal vehicle={vehicle} serviceRecords={[]} onClose={vi.fn()} onAddTaskToFix={vi.fn()} />));
+    const input = container.querySelector("textarea")!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    const run = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Провести диагностику"))!;
+    input.focus();
+    await act(async () => {
+      setValue.call(input, "Первое описание");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => { run.click(); });
+    await act(async () => {
+      if (!fails) {
+        setValue.call(input, "Водитель продолжает ввод");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      complete(new Response(JSON.stringify(fails
+        ? { error: "Синтетическая ошибка диагностики" }
+        : { primaryDiagnosis: "Причина не подтверждена", summary: "Предыдущий запрос завершён." }),
+      { status: fails ? 503 : 200, headers: { "content-type": "application/json" } }));
+    });
+    expect(document.activeElement).toBe(input);
+    expect(scroll).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(fails ? "Синтетическая ошибка диагностики" : "Причина не подтверждена");
+  });
+  it("submits OBD-II code and reveals the completed result", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     const fetchSpy = vi.spyOn(api, "authenticatedFetch").mockImplementation(async () =>
       new Response(
         JSON.stringify({
@@ -98,7 +132,13 @@ describe("AiMechanicModal", () => {
 
     const text = container.textContent ?? "";
     expect(text).toContain("Справочный разбор");
+    expect(text).toContain("Предварительный разбор");
+    expect(text).toContain("Направления проверки:");
+    expect(text).not.toContain("Вероятный диагноз");
     expect(text).toContain("P0420: Низкая эффективность катализатора");
+    expect(document.activeElement?.textContent).toBe("P0420: Низкая эффективность катализатора");
+    expect(document.activeElement?.tagName).toBe("H3");
+    expect(scroll).toHaveBeenCalledWith({ block: "center", inline: "nearest", behavior: "instant" });
 
     const followUpInput = container.querySelector<HTMLInputElement>("#ai-followup-input");
     const followUpBtn = container.querySelector<HTMLButtonElement>("#ai-followup-submit");

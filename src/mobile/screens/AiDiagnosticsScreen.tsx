@@ -1,5 +1,5 @@
 import { buildDiagnosticRepairTask, hasExactDiagnosticEvidence, nhtsaCountLabel, type RepairTaskSaveOutcome } from "../../utils/diagnosticTasks";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Sparkles,
@@ -52,11 +52,29 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
   });
 
   const [submittedCodes, setSubmittedCodes] = useState<string[]>([]);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const revealRequestRef = useRef<{ origin: Element | null; edited: boolean } | null>(null);
+
+  const markEditing = () => {
+    if (revealRequestRef.current) revealRequestRef.current.edited = true;
+  };
+
+  useEffect(() => {
+    if (!diagState.data) return;
+    const pending = revealRequestRef.current;
+    revealRequestRef.current = null;
+    const heading = resultHeadingRef.current;
+    const active = document.activeElement;
+    if (!pending || pending.edited || !heading || (active !== pending.origin && active !== document.body)) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+  }, [diagState.data]);
   const [taskSave, setTaskSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
   const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomsInput);
   const instantObdPreview = lookupObdCodes(detectedCodesPreview);
   const toggleConditionTag = (tag: string) => {
+    markEditing();
     setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
   };
 
@@ -64,6 +82,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
     const obdCodes = parseObdCodesFromInput(obdInput, symptomsInput);
     const problemDescription = symptomsInput.trim() || (obdCodes.length > 0 ? `Коды ошибок OBD-II: ${obdCodes.join(", ")}` : "");
     if (!problemDescription || diagState.loading || taskSave === "saving" || vehicle.id === "empty-garage") return;
+    revealRequestRef.current = { origin: document.activeElement, edited: false };
     setTaskSave("idle");
     setDiagState({ loading: true, data: null, error: null });
     try {
@@ -81,6 +100,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
       setSubmittedCodes(obdCodes);
       setDiagState({ loading: false, data, error: null });
     } catch (err) {
+      revealRequestRef.current = null;
       setDiagState({
         loading: false,
         data: null,
@@ -237,7 +257,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
         {/* TAB CONTENT */}
         {activeTab === "ai_manual" && (
           <div className="space-y-4">
-            <form onSubmit={handleRunSymptomDiagnosis} className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2.5">
+            <form onSubmit={handleRunSymptomDiagnosis} onInputCapture={markEditing} className="p-4 rounded-2xl bg-white dark:bg-[#17202e] border border-neutral-200/90 dark:border-[#243044] shadow-sm space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-white">
                 <Sparkles className="w-4 h-4 shrink-0 text-brand-strong dark:text-brand-on-dark" />
                 <span>AI-разбор симптомов и кодов OBD-II</span>
@@ -300,7 +320,7 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 <div className="pt-2.5 border-t border-neutral-200/80 dark:border-[#243044] space-y-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#0d131d] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044]">
-                      {diagState.data.analysisMode === "knowledge_fallback" ? "Справочный разбор" : diagState.data.analysisMode === "ai_llm" ? "AI-анализ" : "Режим анализа не указан"}
+                      {diagState.data.analysisMode === "knowledge_fallback" ? "Справочный разбор" : diagState.data.analysisMode === "ai_llm" ? "Гипотезы ИИ" : "Режим анализа не указан"}
                     </span>
                     {submittedCodes.map((code) => (
                       <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
@@ -309,22 +329,26 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                     ))}
                   </div>
                   {(diagState.data.urgency === "high" || diagState.data.safetyAssessment) && (
-                    <div className="text-xs text-brand-strong dark:text-brand-on-dark" role={diagState.data.urgency === "high" ? "alert" : undefined}>
+                    <div className={diagState.data.urgency === "high" ? "text-xs text-brand-strong dark:text-brand-on-dark" : "text-xs text-amber-900 dark:text-amber-200"} role={diagState.data.urgency === "high" ? "alert" : undefined}>
                       <strong>{diagState.data.urgency === "high" ? "Срочная проверка. " : "Безопасность движения. "}</strong>
                       {diagState.data.safetyAssessment || "Безопасность движения по этому ответу не подтверждена."}
                     </div>
                   )}
-                  <div className="text-xs font-bold text-neutral-900 dark:text-white">Вероятный диагноз: {diagState.data.primaryDiagnosis || "недостаточно данных"}</div>
+                  <h3 ref={resultHeadingRef} tabIndex={-1} className="text-xs font-bold text-neutral-900 dark:text-white">Предварительный разбор: {diagState.data.primaryDiagnosis || "недостаточно данных"}</h3>
                   <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">{diagState.data.summary}</p>
                   {(diagState.data.diagnosticSteps?.length ?? 0) > 0 && (
+                    <div>
+                    <h4 className="mb-1 text-xs font-bold">Что делать сейчас</h4>
                     <ul className="list-disc pl-4 space-y-1 text-[11px] text-neutral-700 dark:text-neutral-300">
                       {(diagState.data.diagnosticSteps ?? []).slice(0, 4).map((step, idx) => (
                         <li key={idx}>{step}</li>
                       ))}
                     </ul>
+                    </div>
                   )}
                   <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0d131d] border border-neutral-200 dark:border-[#243044] p-2 text-[10px] text-neutral-600 dark:text-neutral-400 space-y-0.5">
                     <div className="font-semibold text-neutral-800 dark:text-neutral-300">
+                      <h4>Источники</h4>
                       {hasExactDiagnosticEvidence(diagState.data) ? "Есть выдержка для указанной конфигурации" : "Точная выдержка для этой конфигурации не подтверждена"}
                     </div>
                     {(diagState.data.knowledgeSources ?? []).map((src, idx) => (

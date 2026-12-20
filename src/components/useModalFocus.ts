@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /** Shared keyboard contract for existing overlays, without changing their forms. */
-export function useModalFocus(onClose: () => void, open = true, restoreSelector?: string) {
+export function useModalFocus(onClose: () => void, open = true, restoreSelector?: string, nested = false) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -9,8 +9,9 @@ export function useModalFocus(onClose: () => void, open = true, restoreSelector?
     const dialog = ref.current;
     if (!dialog || !open) return;
     const previous = document.activeElement as HTMLElement | null;
+    const parentDialog = nested ? dialog.parentElement?.closest<HTMLElement>('[role="dialog"]') : null;
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!parentDialog) document.body.style.overflow = "hidden";
     // Hide background from keyboard and assistive technology, including portal dialogs.
     const background: Array<{ element: HTMLElement; inert: boolean }> = [];
     let branch: HTMLElement = dialog;
@@ -22,7 +23,7 @@ export function useModalFocus(onClose: () => void, open = true, restoreSelector?
         }
       }
       branch = branch.parentElement;
-      if (branch === document.body) break;
+      if (branch === document.body || branch === parentDialog) break;
     }
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
       'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
@@ -52,29 +53,33 @@ export function useModalFocus(onClose: () => void, open = true, restoreSelector?
     dialog.addEventListener("keydown", handleKey);
     return () => {
       dialog.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = previousOverflow;
+      if (!parentDialog) document.body.style.overflow = previousOverflow;
       background.forEach(({ element, inert }) => { element.inert = inert; });
       // React may commit the closing render after this cleanup. Restore focus
       // on the next frame, after the trigger is connected and its ancestors
       // are no longer inert; fall back to the first visible page control.
       const restoreFocus = () => {
+        if (parentDialog && !parentDialog.isConnected) return;
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body && active !== document.documentElement &&
+            !dialog.contains(active) && !active.closest("[inert], [hidden]")) return;
+        const scope = parentDialog ?? document;
         const selected = restoreSelector
-          ? document.querySelector<HTMLElement>(restoreSelector)
+          ? scope.querySelector<HTMLElement>(restoreSelector)
           : null;
         const candidate = selected && !selected.hasAttribute("disabled") && selected.getClientRects().length > 0
           ? selected
-          : previous && previous.isConnected && !previous.hasAttribute("disabled") && !previous.closest("[inert], [hidden]") && previous.getClientRects().length > 0
+          : previous && previous.isConnected && (!parentDialog || parentDialog.contains(previous)) && !previous.hasAttribute("disabled") && !previous.closest("[inert], [hidden]") && previous.getClientRects().length > 0
           ? previous
-          : Array.from(document.querySelectorAll<HTMLElement>(
+          : Array.from(scope.querySelectorAll<HTMLElement>(
               "[data-modal-trigger]:not([disabled]), button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])"
             )).find((element) => !element.closest("[inert], [hidden]") && element.getClientRects().length > 0);
         candidate?.focus({ preventScroll: true });
       };
-      restoreFocus();
-      if (typeof requestAnimationFrame === "function") requestAnimationFrame(restoreFocus);
-      window.setTimeout(restoreFocus, 50);
-      window.setTimeout(restoreFocus, 150);
+      if (!parentDialog) restoreFocus();
+      // One post-commit attempt covers hidden/inert changes without racing later user input.
+      queueMicrotask(restoreFocus);
     };
-  }, [open]);
+  }, [open, restoreSelector, nested]);
   return ref;
 }

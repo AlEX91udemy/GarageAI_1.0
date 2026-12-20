@@ -41,7 +41,21 @@ const urgencyRank: Record<Urgency, number> = { low: 0, medium: 1, high: 2 };
 function assessDiagnosticSafety(input: DiagnosticSafetyInput) {
   const obdEntries = lookupObdCodes(input.obdCodes);
   const lowerProblem = `${input.problemDescription} ${input.conditionTags.join(" ")}`.toLowerCase();
-  const isCriticalSymptom = /(тормоз|abs|esp|перегрев|дым|давлени[ея].*масл|airbag|подушк|рулев|утечк[аи] топлива|пожар)/i.test(lowerProblem);
+  // Only an isolated routine-service label is exempt, never a symptom or a second clause.
+  const text = lowerProblem.trim().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const routinePadsOnly = /^(?:плановая|регламентная) замена тормозных колодок[.!?]?$/.test(text);
+  const knownSafetyTerm = /(тормоз|abs|esp|перегрев|дым|давлени[ея].*масл|airbag|подушк|рулев|утечк[аи] топлива|пожар)/i.test(text);
+  const clearFailure = [
+    // Active warning reports only; colour/level or scheduled oil service alone is not a diagnosis.
+    /(?<!не )(?:загорелась|горит|мигает|замигала|не гаснет) (?:красная масленка|масленка красным)/,
+    /(?:стрелка|указатель) температуры (?:двигателя |охлаждающей жидкости )?(?:(?:ушла|ушел|поднялась|поднялся|зашла|зашел) )?в красн(?:ую зону|ой зоне)/,
+    /руль перестал (?:поворачиваться|крутиться)/,
+    /(?:педал[ьи].{0,30}(?:провал|ушла в пол)|провал.{0,20}педал)/,
+    /(?:рул[ья].{0,35}(?:заклин|заблок|не (?:поворач|крут))|(?:заклин|заблок).{0,30}рул[ья])/,
+    /(?:(?:пахнет|воняет|запах|течет|подтекает|утечка).{0,25}(?:бензин|топлив|солярк|дизел)|(?:бензин|топлив|солярк).{0,18}(?:течет|капает))/,
+    /\b(?:brake pedal.{0,24}(?:floor|sinks)|(?:lost|no) brakes|steering.{0,20}(?:locked|jammed)|(?:smell|leak).{0,24}(?:fuel|gasoline|petrol)|(?:fuel|gasoline|petrol).{0,16}(?:smell|leak))\b/i,
+  ].some((rule) => rule.test(text));
+  const isCriticalSymptom = clearFailure || (knownSafetyTerm && !routinePadsOnly);
   const hasHighObd = obdEntries.some((item) => item.urgency === "high");
   const recalls = input.nhtsaSafetyContext?.recallsStatus === "unavailable"
     ? []
@@ -73,8 +87,15 @@ export function applyDiagnosticSafetyFloor<T extends Record<string, unknown>>(in
   const safety = assessDiagnosticSafety(input);
   const modelUrgency = result.urgency as Urgency;
   if (safety.urgency === "high") {
+    const reportedCodes = extractObdCodes("", input.obdCodes);
     return {
       ...result,
+      // Never retain an unchecked provider headline, summary or cause beside the stop warning.
+      primaryDiagnosis: "Причина не подтверждена" + (reportedCodes.length ? " (сообщены коды: " + reportedCodes.join(", ") + ")" : ""),
+      summary: "Есть сигнал высокого риска. По этим данным нельзя подтвердить неисправность конкретной детали или безопасность движения.",
+      likelyCauses: reportedCodes.length
+        ? reportedCodes.map((code) => ({ cause: "[" + code + "] Причина не подтверждена, нужна очная диагностика." }))
+        : [{ cause: "Причина не подтверждена, нужна очная диагностика." }],
       urgency: "high",
       safetyAssessment: safety.stopGuidance,
       // Do not surface potentially contradictory model/DIY actions when safety is unresolved.

@@ -308,11 +308,12 @@ async function getWorker() {
   }
 }
 
-export async function recognizeDocumentImage(image: Buffer, pageSegmentation: "block" | "sparse" = "sparse") {
+export async function recognizeDocumentImage(image: Buffer, pageSegmentation: "block" | "sparse" | "line" = "sparse", whitelist = "") {
   const task = workerQueue.then(async () => {
     const worker = await getWorker();
     await worker.setParameters({
-      tessedit_pageseg_mode: pageSegmentation === "block" ? PSM.SINGLE_BLOCK : PSM.AUTO,
+      tessedit_pageseg_mode: pageSegmentation === "line" ? PSM.SINGLE_LINE : pageSegmentation === "block" ? PSM.SINGLE_BLOCK : PSM.AUTO,
+      tessedit_char_whitelist: whitelist,
       preserve_interword_spaces: "1",
       user_defined_dpi: "300",
     });

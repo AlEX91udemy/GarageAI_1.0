@@ -1,8 +1,14 @@
+import { importOwnerSources } from "./importOwnerManualPages";
+import { ladaOwnerSources } from "./ladaOwnerManualPages";
+import { naOwnerSources } from "./naOwnerManualPages";
 import type { PublicKnowledgeSource, RecommendationRule } from "./types";
 
 // Curated public entry points. Manufacturer manuals remain market and VIN specific;
 // this registry deliberately stores links and provenance instead of copying copyrighted PDFs.
 export const publicKnowledgeSources: PublicKnowledgeSource[] = [
+  ...ladaOwnerSources,
+  ...importOwnerSources,
+  ...naOwnerSources,
   { id: "source-nhtsa-owner", title: "Vehicle Safety Resources", publisher: "NHTSA", url: "https://www.nhtsa.gov/vehicle-safety", sourceType: "public_safety_database", scope: "global", language: "en", retrievedAt: "2026-11-14", notes: "Public safety guidance and recall information; verify vehicle eligibility by VIN." },
   { id: "source-nhtsa-recalls", title: "Recalls", publisher: "NHTSA", url: "https://www.nhtsa.gov/recalls", sourceType: "public_safety_database", scope: "market", language: "en", retrievedAt: "2026-11-14", notes: "US-market recall lookup. It is not a substitute for the local distributor database." },
   { id: "source-euro-ncap", title: "Safety ratings and protocols", publisher: "Euro NCAP", url: "https://www.euroncap.com/en/for-consumers/", sourceType: "technical_database", scope: "market", language: "en", retrievedAt: "2026-11-14", notes: "Independent crash-test and safety information." },

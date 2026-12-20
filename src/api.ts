@@ -702,7 +702,7 @@ export async function requestReceiptOcr(imageBase64: string, mimeType = "image/j
 }
 
 export interface VehicleDocumentOcrResult {
-  documentType?: "sts" | "pts" | "tts" | "vin" | "unknown";
+  documentType?: "sts" | "pts" | "epts" | "tts" | "vin" | "unknown";
   make?: string;
   model?: string;
   generation?: string;
@@ -721,13 +721,13 @@ export interface VehicleDocumentOcrResult {
   registrationDate?: string;
   stsNumber?: string;
   stsIssueDate?: string;
-  rawText?: string;
   confidence?: Record<string, number>;
 }
 
-export async function requestVehicleDocumentOcr(imageBase64: string, mimeType = "image/jpeg"): Promise<VehicleDocumentOcrResult> {
+export async function requestVehicleDocumentOcr(imageBase64: string, mimeType = "image/jpeg", signal?: AbortSignal): Promise<VehicleDocumentOcrResult> {
   const res = await authenticatedFetch("/api/ai/scan-vehicle-document", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ imageBase64, mimeType }),
   });

@@ -91,6 +91,7 @@ interface MobileAppProps {
   onOpenAiMechanicModal?: (record?: ServiceRecord) => void;
   onOpenScanReceiptModal?: () => void;
   onOpenScanStsModal?: () => void;
+  onOpenScanVehicleDocumentShortcut?: () => void;
   onOpenAddServiceModal?: (data?: Partial<ServiceRecord>) => void;
   onOpenEditVehicleModal?: () => void;
   onApplyVinToVehicle?: (vin: string, matchingVehicleId?: string) => void;
@@ -138,6 +139,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   onOpenAiMechanicModal,
   onOpenScanReceiptModal,
   onOpenScanStsModal,
+  onOpenScanVehicleDocumentShortcut,
   onOpenAddServiceModal,
   onOpenEditVehicleModal,
   onApplyVinToVehicle,
@@ -338,6 +340,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
               onAddVehicle={onOpenAddVehicleModal}
               onLoadDemoGarage={onLoadDemoGarage}
               onOpenScanReceipt={() => setCurrentScreen("scan_receipt")}
+              onOpenScanVehicleDocument={onOpenScanVehicleDocumentShortcut}
               onOpenAiDiagnostics={() => setCurrentScreen("ai_diagnostics")}
             />
           );
@@ -368,6 +371,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onOpenReminders={onOpenRemindersModal}
             onOpenAiMechanic={() => navigateTo("ai_diagnostics")}
             onOpenScanReceipt={() => navigateTo("scan_receipt")}
+            onOpenScanVehicleDocument={onOpenScanVehicleDocumentShortcut}
             onOpenAddService={() => {
               setPrefilledScanData(null);
               setInitialQuickActionType("service");

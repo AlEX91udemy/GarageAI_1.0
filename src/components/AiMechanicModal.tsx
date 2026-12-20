@@ -1,6 +1,6 @@
 import { useModalFocus } from "./useModalFocus";
 import { buildDiagnosticRepairTask, hasExactDiagnosticEvidence, nhtsaCountLabel, type RepairTaskSaveOutcome } from "../utils/diagnosticTasks";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   X,
   Sparkles,
@@ -45,11 +45,31 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
   const [diagnosticResult, setDiagnosticResult] = useState<DiagnosticResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedCodes, setSubmittedCodes] = useState<string[]>([]);
+  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const revealRequestRef = useRef<{ origin: Element | null; edited: boolean } | null>(null);
+
+  const markEditing = () => {
+    if (revealRequestRef.current) revealRequestRef.current.edited = true;
+  };
+
+  useEffect(() => {
+    if (!diagnosticResult) return;
+    const pending = revealRequestRef.current;
+    revealRequestRef.current = null;
+    const heading = resultHeadingRef.current;
+    const active = document.activeElement;
+    // A disabled or removed submit button may release focus to body; never
+    // take focus from another control chosen while the analysis was pending.
+    if (!pending || pending.edited || !heading || (active !== pending.origin && active !== document.body)) return;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "instant" });
+  }, [diagnosticResult]);
   const [taskSave, setTaskSave] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
   const detectedCodesPreview = parseObdCodesFromInput(obdInput, symptomInput);
   const instantObdPreview = lookupObdCodes(detectedCodesPreview);
   const toggleConditionTag = (tag: string) => {
+    markEditing();
     setConditionTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
   };
 
@@ -69,6 +89,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
     const obdCodes = parseObdCodesFromInput(obdInput, query);
     if (taskSave === "saving" || (!query.trim() && obdCodes.length === 0 && !selectedServiceRecord)) return;
 
+    revealRequestRef.current = { origin: document.activeElement, edited: false };
     setTaskSave("idle");
     setIsLoading(true);
     setErrorMsg(null);
@@ -123,6 +144,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
       setSubmittedCodes(obdCodes);
       setDiagnosticResult(data);
     } catch (err: any) {
+      revealRequestRef.current = null;
       setErrorMsg(err instanceof Error ? err.message : "Не удалось получить диагностику. Проверьте подключение к серверу.");
     } finally {
       setIsLoading(false);
@@ -180,7 +202,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="overflow-y-auto p-4 sm:p-6 flex-1 space-y-4">
+        <div className="overflow-y-auto p-4 sm:p-6 flex-1 space-y-4" onInputCapture={markEditing}>
         {selectedServiceRecord && (
           <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-950 dark:text-amber-200">
             Совет по ремонту от {selectedServiceRecord.date}: <strong>{selectedServiceRecord.title}</strong>
@@ -327,15 +349,15 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
         {diagnosticResult && (
           <div className="mt-5 space-y-4 border-t border-neutral-100 pt-4">
             <div className="bg-neutral-50 rounded-2xl p-4 border border-neutral-200 space-y-3">
-              {/* Primary diagnosis */}
+              {/* Preliminary assessment */}
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] bg-neutral-200/80 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded-full uppercase">
-                      Вероятный диагноз
+                      Предварительный разбор
                     </span>
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-[#1E293B] text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-[#243044]">
-                      {diagnosticResult.analysisMode === "knowledge_fallback" ? "Справочный разбор" : diagnosticResult.analysisMode === "ai_llm" ? "AI-анализ" : "Режим анализа не указан"}
+                      {diagnosticResult.analysisMode === "knowledge_fallback" ? "Справочный разбор" : diagnosticResult.analysisMode === "ai_llm" ? "Гипотезы ИИ" : "Режим анализа не указан"}
                     </span>
                     {submittedCodes.map((code) => (
                       <span key={code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
@@ -343,7 +365,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                       </span>
                     ))}
                   </div>
-                  <h3 className="text-base font-extrabold text-neutral-900 mt-1">
+                  <h3 ref={resultHeadingRef} tabIndex={-1} className="text-base font-extrabold text-neutral-900 mt-1">
                     {diagnosticResult.primaryDiagnosis}
                   </h3>
                 </div>
@@ -373,11 +395,27 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                 </div>
               )}
 
+              {/* Diagnostic Steps */}
+              {diagnosticResult.diagnosticSteps && (
+                <div>
+                  <div className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
+                    Что делать сейчас
+                  </div>
+                  <ul className="space-y-1 text-xs text-neutral-700 list-disc list-inside bg-white p-3 rounded-xl border border-neutral-200/80">
+                    {diagnosticResult.diagnosticSteps.map((step, i) => (
+                      <li key={i} className="leading-relaxed">
+                        {step}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Diagnostic hypotheses */}
               {diagnosticResult.likelyCauses && (
                 <div>
                   <div className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1.5">
-                    Возможные причины:
+                    Направления проверки:
                   </div>
                   <div className="space-y-1.5">
                     {diagnosticResult.likelyCauses.map((c, i) => (
@@ -392,22 +430,6 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                 </div>
               )}
 
-              {/* Diagnostic Steps */}
-              {diagnosticResult.diagnosticSteps && (
-                <div>
-                  <div className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-1">
-                    Пошаговая проверка механика:
-                  </div>
-                  <ul className="space-y-1 text-xs text-neutral-700 list-disc list-inside bg-white p-3 rounded-xl border border-neutral-200/80">
-                    {diagnosticResult.diagnosticSteps.map((step, i) => (
-                      <li key={i} className="leading-relaxed">
-                        {step}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
               {/* Mechanic Tip */}
               {diagnosticResult.mechanicTip && (
                 <div className="p-3 bg-amber-50 dark:bg-amber-500/10 rounded-xl border border-amber-200 dark:border-amber-500/30 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
@@ -419,6 +441,9 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
               <div className="rounded-xl border border-neutral-200 bg-white p-3 text-xs">
                 <div className="mb-1.5 flex items-center gap-1.5 font-bold text-neutral-600">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <h4>Источники</h4>
+                </div>
+                <div className="mb-1.5 font-semibold text-neutral-600">
                   {hasExactDiagnosticEvidence(diagnosticResult) ? "Есть выдержка для указанной конфигурации" : "Точная выдержка для этой конфигурации не подтверждена"}
                 </div>
                 {!diagnosticResult.knowledgeSources?.length ? (
@@ -497,7 +522,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
                   }}
                   className="px-3.5 py-1.5 bg-neutral-200 dark:bg-[#243044] hover:bg-neutral-300 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-100 text-xs font-bold rounded-xl transition cursor-pointer disabled:opacity-50"
                 >
-                  Уточнить диагноз
+                  Добавить уточнение
                 </button>
               </div>
 

@@ -13,7 +13,7 @@
     "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('server.js',{force:true})\"",
     "lint": "tsc --noEmit",
     "test": "vitest run --environment happy-dom --maxWorkers=1",
-    "test:scanner": "vitest run server/documentOcr.test.ts src/api.test.ts src/mobile/barcodeScannerService.test.ts src/mobile/barcodeImageDecoder.test.ts src/mobile/screens/BarcodeScannerScreen.test.tsx --environment happy-dom",
+    "test:scanner": "vitest run server/documentOcr.test.ts server/vehicleDocumentOcr.test.ts src/utils/vehicleEptsPdf.test.ts src/utils/vehiclePhotoDraft.test.ts src/utils/vehiclePhotoInput.test.ts src/api.test.ts src/mobile/barcodeScannerService.test.ts src/mobile/barcodeImageDecoder.test.ts src/mobile/screens/BarcodeScannerScreen.test.tsx --environment happy-dom",
     "benchmark:ocr": "node scripts/benchmark-ocr-providers.mjs",
     "catalog:audit": "tsx scripts/catalog-audit.ts",
     "catalog:recommendations": "tsx scripts/catalog-recommendation-matrix.ts",

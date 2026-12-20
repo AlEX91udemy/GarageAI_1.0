@@ -44,6 +44,7 @@ export interface WebAppProps {
   onToggleTheme: () => void;
   onOpenAddService: () => void;
   onOpenScanReceipt: () => void;
+  onOpenScanVehicleDocument?: () => void;
   onOpenAiMechanic: (record?: ServiceRecord) => void;
   onOpenServiceBook: () => void;
   onOpenReminders: () => void;
@@ -108,6 +109,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
     onToggleTheme,
     onOpenAddService,
     onOpenScanReceipt,
+    onOpenScanVehicleDocument,
     onOpenAiMechanic,
     onOpenServiceBook,
     onOpenReminders,
@@ -663,7 +665,20 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
               <h1 className={`text-xl font-black tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
                 {VIEW_TITLES[activeView]}
               </h1>
+
             </div>
+            {activeView === "dashboard" && (vehicles.length > 0 || onOpenScanVehicleDocument) && (
+              <div className="mb-5 grid grid-cols-2 gap-3">
+                {vehicles.length > 0 && <button id="web-describe-symptom" type="button" className={`${ghostButton} min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong`} onClick={() => onOpenAiMechanic()}>
+                  Описать симптом
+                </button>}
+                {onOpenScanVehicleDocument && (
+                  <button id="web-scan-vehicle-document" type="button" className={`${ghostButton} min-h-11 focus-visible:ring-2 focus-visible:ring-brand-strong`} onClick={onOpenScanVehicleDocument}>
+                    Сканировать СТС / ПТС
+                  </button>
+                )}
+              </div>
+            )}
             {renderView()}
           </div>
         </main>

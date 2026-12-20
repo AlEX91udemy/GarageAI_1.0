@@ -1084,8 +1084,11 @@ function resolveSingleObdCode(code: string): ObdCodeEntry {
   if (OBD_DICTIONARY[upper]) {
     return { code: upper, ...OBD_DICTIONARY[upper] };
   }
-  if (/^P030[1-9A-C]$/.test(upper)) {
-    const cyl = upper.slice(4);
+  // Decimal cylinder numbers, not hexadecimal suffixes. OEM Bentley bulletin
+  // 2061054/1 (Mode 03/07 DTC table, not Mode 06 counter indices):
+  // https://static.nhtsa.gov/odi/tsbs/2020/MC-10183655-0001.pdf
+  if (/^P03(?:0[1-9]|1[0-2])$/.test(upper)) {
+    const cyl = Number(upper.slice(3));
     return {
       code: upper,
       system: `Зажигание / Цилиндр ${cyl}`,

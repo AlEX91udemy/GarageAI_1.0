@@ -155,7 +155,17 @@ describe("obdInput", () => {
     expect(generic.meaning.toLowerCase()).toContain("пропуски");
   });
 
-  it("preserves dynamic fallback handlers for P0301-P030C, P07xx/P08xx/P27xx, and P/C/B/U prefixes", () => {
+  it("maps only the OEM-documented decimal cylinder-specific DTCs", () => {
+    for (let cylinder = 1; cylinder <= 12; cylinder += 1) {
+      const code = "P03" + String(cylinder).padStart(2, "0");
+      expect(lookupObdCodes([code])[0].meaning).toBe("Пропуски воспламенения в цилиндре " + cylinder);
+    }
+    for (const entry of lookupObdCodes(["P030A", "P030B", "P030C", "P0313", "P0300"])) {
+      expect(entry.meaning).not.toMatch(/в цилиндре (?:[A-C]|\d+)/i);
+    }
+  });
+
+  it("preserves dynamic fallback handlers for supported decimal DTCs, P07xx/P08xx/P27xx, and P/C/B/U prefixes", () => {
     const [misfire4, misfireA, transGeneric, canGeneric, bodyGeneric, chassisGeneric, powertrainGeneric] = lookupObdCodes([
       "P0304",
       "P030A",
@@ -170,8 +180,8 @@ describe("obdInput", () => {
     expect(misfire4.meaning).toBe("Пропуски воспламенения в цилиндре 4");
     expect(misfire4.urgency).toBe("high");
 
-    expect(misfireA.system).toBe("Зажигание / Цилиндр A");
-    expect(misfireA.urgency).toBe("high");
+    expect(misfireA.meaning).not.toContain("цилиндр");
+    expect(misfireA.meaning).toContain("P030A");
 
     expect(transGeneric.system).toBe("Трансмиссия (P07xx/P27xx)");
     expect(transGeneric.meaning).toBe("Код неисправности трансмиссии / гидроблока P0799");

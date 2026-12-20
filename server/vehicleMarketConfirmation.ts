@@ -42,3 +42,20 @@ export function resolveConfirmedGroundingVehicle(vehicles: readonly Vehicle[], r
   if (!Number.isInteger(stored.year) || Number(request.year) !== stored.year) return undefined;
   return { ...stored, market: code };
 }
+
+/** Series-level manuals do not require a complete powertrain, but must not
+ * inherit a market/year from a different or unconfirmed garage card. */
+export function resolveConfirmedSeriesVehicle(
+  vehicles: readonly Vehicle[],
+  request: Record<string, unknown>,
+): Pick<Vehicle, "make" | "model" | "market" | "year"> | undefined {
+  if (typeof request.id !== "string" || !request.id || request.id.length > 128) return undefined;
+  const stored = vehicles.find((entry) => entry.id === request.id);
+  if (!stored) return undefined;
+  const code = normal(stored.market);
+  if (!confirmable(code) || normal(stored.confirmedMarket) !== code || normal(request.market) !== code) return undefined;
+  if (!normal(stored.make) || !normal(stored.model) ||
+      normal(stored.make) !== normal(request.make) || normal(stored.model) !== normal(request.model)) return undefined;
+  if (!Number.isInteger(stored.year) || Number(request.year) !== stored.year) return undefined;
+  return { make: stored.make, model: stored.model, market: code, year: stored.year };
+}
