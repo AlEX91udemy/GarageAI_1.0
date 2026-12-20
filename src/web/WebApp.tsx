@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { syncLabels, type SyncStatus } from "../mobile/types";
 import { WebSidebar } from "./layouts/WebSidebar";
 import { WebTopBar } from "./layouts/WebTopBar";
 import { runGarageAiAgents, type GarageAiAgentName, type GarageAiModelName } from "../api";
@@ -28,6 +29,7 @@ import { ExpensesFuelView } from "../components/ExpensesFuelView";
 type ActiveView = "dashboard" | "history" | "expenses" | "profile" | "settings";
 
 export interface WebAppProps {
+  syncStatus?: SyncStatus;
   vehicles: Vehicle[];
   activeVehicleId: string;
   setActiveVehicleId: (id: string) => void;
@@ -258,7 +260,7 @@ export const WebApp: React.FC<WebAppProps> = (props) => {
             </p>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-500">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Синхронизировано с сервером
+              {syncLabels[props.syncStatus ?? "loading"]}
             </p>
           </div>
           {onOpenEditVehicle && (

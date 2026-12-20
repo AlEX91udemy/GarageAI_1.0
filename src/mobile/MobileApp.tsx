@@ -99,7 +99,7 @@ interface MobileAppProps {
   allowServerManuals?: boolean;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
-  onLogout?: () => void;
+  onLogout?: () => void | boolean | Promise<void | boolean>;
   onDeleteFuelRecord?: (id: string) => void;
   onLoadDemoGarage?: () => void;
 }
@@ -875,9 +875,10 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             onOpenReminders={onOpenRemindersModal}
             onOpenAddVehicle={onOpenAddVehicleModal}
             onSwitchToWebView={isWeb ? undefined : onSwitchToWebView}
-            onLogout={() => {
-              onLogout?.();
-              setCurrentScreen("profile");
+            onLogout={async () => {
+              const result = await onLogout?.();
+              if (result !== false) setCurrentScreen("profile");
+              return result;
             }}
             onAuthSuccess={onAuthSuccess}
             syncStatus={syncStatus}

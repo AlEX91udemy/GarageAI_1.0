@@ -58,7 +58,7 @@ import {
   updateReminder as apiUpdateReminder,
   deleteReminder as apiDeleteReminder,
   logout as apiLogout,
-  getActiveUsername,
+  ACTIVE_USER_KEY, SESSION_RECHECK_EVENT, getActiveUsername, getVerifiedUsername, invalidateSessionView,
   restoreSession,
 } from "./api";
 import { CarHeader } from "./components/CarHeader";
@@ -131,15 +131,25 @@ const LEGACY_CACHE_KEYS = [
 ] as const;
 type GarageCacheKey = typeof LEGACY_CACHE_KEYS[number];
 
+// Keep authenticated identities distinct from the guest space and from one another.
+const accountCache = (username: string) => "account:" + encodeURIComponent(username);
 function cacheKey(owner: string, key: GarageCacheKey): string {
-  const safeOwner = owner.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "_") || "guest";
-  return `garagehub:${safeOwner}:${key}`;
+  return `garagehub:${owner}:${key}`;
+}
+function canUseCache(owner: string): boolean {
+  const verified = getVerifiedUsername();
+  return verified ? owner === accountCache(verified) : owner === "guest" && !getActiveUsername();
 }
 
 function readGarageCache<T>(owner: string, key: GarageCacheKey): T[] {
+  if (!canUseCache(owner)) return [];
   try {
     const namespaced = localStorage.getItem(cacheKey(owner, key));
-    const legacy = owner === "guest" ? localStorage.getItem(`garagehub_${key}`) : null;
+    const username = getVerifiedUsername();
+    // Old keys replaced punctuation with '_': never migrate a possibly colliding key.
+    const legacy = owner === "guest" ? localStorage.getItem(`garagehub_${key}`) :
+      username && username !== "guest" && /^[a-z0-9.-]+$/.test(username)
+        ? localStorage.getItem(cacheKey(username, key)) : null;
     const value = JSON.parse(namespaced ?? legacy ?? "[]");
     return Array.isArray(value) ? value : [];
   } catch {
@@ -148,6 +158,7 @@ function readGarageCache<T>(owner: string, key: GarageCacheKey): T[] {
 }
 
 function writeGarageCache(owner: string, key: GarageCacheKey, value: unknown[]): void {
+  if (!canUseCache(owner)) return;
   try {
     localStorage.setItem(cacheKey(owner, key), JSON.stringify(value));
     if (owner === "guest") localStorage.removeItem(`garagehub_${key}`);
@@ -158,7 +169,11 @@ function writeGarageCache(owner: string, key: GarageCacheKey, value: unknown[]):
 
 function clearGarageCache(owner: string): void {
   try {
-    for (const key of LEGACY_CACHE_KEYS) localStorage.removeItem(cacheKey(owner, key));
+    for (const key of LEGACY_CACHE_KEYS) {
+      localStorage.removeItem(cacheKey(owner, key));
+      const username = owner.startsWith("account:") ? owner.slice(8) : "";
+      if (username !== "guest" && /^[a-z0-9.-]+$/.test(username)) localStorage.removeItem(cacheKey(username, key));
+    }
   } catch {
     // Best effort cleanup. No authenticated data is loaded from another owner.
   }
@@ -186,8 +201,9 @@ export default function App() {
     }
     return "web";
   });
-  const cacheOwnerRef = useRef(getActiveUsername() || "guest");
+  const cacheOwnerRef = useRef("unverified");
   const authLoadGenerationRef = useRef(0);
+  const retrySessionRef = useRef<() => void>(() => {});
   const [cacheOwner, setCacheOwner] = useState(cacheOwnerRef.current);
   const updateCacheOwner = (owner: string) => {
     cacheOwnerRef.current = owner;
@@ -203,23 +219,24 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
-    authLoadGenerationRef.current += 1;
+  const handleLogout = async (): Promise<boolean> => {
+    const generation = ++authLoadGenerationRef.current;
     const previousOwner = cacheOwnerRef.current;
-    void apiLogout().catch(handleMutationError);
-    if (previousOwner !== "guest") clearGarageCache(previousOwner);
-    updateCacheOwner("guest");
-    setVehicles([]);
-    setReminders([]);
-    setServiceRecords([]);
-    setFuelRecords([]);
-    setOemSchedules([]);
-    setGarageParts([]);
-    setToFixTasks([]);
-    setTuningStages([]);
-    setActiveVehicleId("empty-garage");
-    setHasGarageAccess(false);
-    setSyncStatus("guest");
+    try {
+      await apiLogout();
+    } catch {
+      if (authLoadGenerationRef.current === generation) {
+        const message = "Сервер не подтвердил выход. Проверьте соединение и повторите попытку.";
+        setSyncStatus("error");
+        setSyncErrorMessage(message);
+        window.alert(message);
+      }
+      return false;
+    }
+    if (authLoadGenerationRef.current !== generation) return false;
+    if (previousOwner.startsWith("account:")) clearGarageCache(previousOwner);
+    showLocalGarage("guest", "guest");
+    return true;
   };
   // Persistent state initialized from localStorage or mockData
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -259,8 +276,12 @@ export default function App() {
     console.warn("Не удалось сохранить изменения на сервере; локальное состояние может отличаться:", error);
 
     if (!/сессия|авторизац|войдите/i.test(message)) {
+      const generation = authLoadGenerationRef.current;
+      const owner = cacheOwnerRef.current;
+      if (!owner.startsWith("account:") || !canUseCache(owner)) return;
       void fetchGarageData()
         .then((data) => {
+          if (generation !== authLoadGenerationRef.current || !canUseCache(owner)) return;
           setIsOnline(true);
           setVehicles(data.vehicles || []);
           setReminders(data.reminders || []);
@@ -318,156 +339,152 @@ export default function App() {
     Partial<ServiceRecord> | undefined
   >(undefined);
 
-  const handleAuthSuccess = async () => {
-    const generation = ++authLoadGenerationRef.current;
-    // Авторизация из мобильного профиля не должна менять выбранный интерфейс.
-    setHasGarageAccess(true);
-    // Do not persist the previous guest/account snapshot under the new owner
-    // while the authenticated garage is loading.
-    setGarageLoaded(false);
+  const applyGarage = (data: Partial<FullGarageData>) => {
+    const next = data.vehicles || [];
+    setVehicles(next);
+    setActiveVehicleId(next[0]?.id || "empty-garage");
+    setReminders(data.reminders || []);
+    setServiceRecords(data.serviceRecords || []);
+    setFuelRecords(data.fuelRecords || []);
+    setOemSchedules(data.oemSchedules || []);
+    setGarageParts(data.garageParts || []);
+    setToFixTasks(data.toFixTasks || []);
+    setTuningStages(data.tuningStages || []);
+  };
+
+  function showLocalGarage(owner: string, status: SyncStatus) {
+    updateCacheOwner(owner);
+    setIsOnline(false);
+    setHasGarageAccess(owner.startsWith("account:") && canUseCache(owner));
+    setSyncStatus(status);
+    setSyncErrorMessage(null);
+    const readable = canUseCache(owner);
+    applyGarage(readable ? {
+      vehicles: readGarageCache<Vehicle>(owner, "vehicles"),
+      reminders: readGarageCache<ReminderRecord>(owner, "reminders"),
+      serviceRecords: readGarageCache<ServiceRecord>(owner, "service_records"),
+      fuelRecords: readGarageCache<FuelRecord>(owner, "fuel_records"),
+      oemSchedules: readGarageCache<OemScheduleItem>(owner, "oem_schedules"),
+      garageParts: readGarageCache<GaragePart>(owner, "garage_parts"),
+      toFixTasks: readGarageCache<ToFixTask>(owner, "to_fix_tasks"),
+      tuningStages: readGarageCache<TuningStage>(owner, "tuning_stages"),
+    } : {});
+    setGarageLoaded(readable);
+  }
+
+  const offlineOwner = () => {
+    const verified = getVerifiedUsername();
+    return verified ? accountCache(verified) : getActiveUsername() ? "unverified" : "guest";
+  };
+
+  const loadVerifiedGarage = async (username: string, current: () => boolean) => {
+    const owner = accountCache(username);
+    if (!current() || !canUseCache(owner)) return;
+    // Clear the previous view before waiting, including when a second account signs in.
+    showLocalGarage(owner, "loading");
     try {
       const data = await fetchGarageData();
-      if (generation !== authLoadGenerationRef.current) return;
-      const serverVehicles = data.vehicles || [];
-      const owner = getActiveUsername() || "guest";
+      if (!current()) return;
+      if (!canUseCache(owner)) { showLocalGarage("unverified", "offline"); return; }
       updateCacheOwner(owner);
-      setVehicles(serverVehicles);
-      setReminders(data.reminders || []);
-      setServiceRecords(data.serviceRecords || []);
-      setFuelRecords(data.fuelRecords || []);
-      setOemSchedules(data.oemSchedules || []);
-      setGarageParts(data.garageParts || []);
-      setToFixTasks(data.toFixTasks || []);
-      setTuningStages(data.tuningStages || []);
-      setActiveVehicleId(serverVehicles[0]?.id || "empty-garage");
+      applyGarage(data);
       setIsOnline(true);
+      setHasGarageAccess(true);
       setSyncStatus("synced");
       setGarageLoaded(true);
     } catch (error) {
-      setSyncStatus("error");
-      console.warn("Не удалось загрузить персональный гараж:", error);
+      if (!current()) return;
+      if (error instanceof Error && error.message.endsWith(": 401") && !getVerifiedUsername() && !getActiveUsername()) {
+        showLocalGarage("guest", "guest");
+      } else {
+        showLocalGarage(canUseCache(owner) ? owner : "unverified", "offline");
+      }
     }
   };
 
-  // Fetch full dataset from backend on load
+  const handleAuthSuccess = async () => {
+    const generation = ++authLoadGenerationRef.current;
+    const verified = getVerifiedUsername();
+    if (!verified) { showLocalGarage("unverified", "offline"); return; }
+    await loadVerifiedGarage(verified, () => generation === authLoadGenerationRef.current);
+  };
+
   useEffect(() => {
     let active = true;
-    const generation = authLoadGenerationRef.current;
-    (async () => {
-      // Restore the cookie session first so the local cache is namespaced to
-      // the authenticated owner before any state persistence effects run.
-      await restoreSession().catch(() => null);
-      return fetchGarageData();
-    })()
-      .then((data) => {
-        if (!active || generation !== authLoadGenerationRef.current) return;
-        setHasGarageAccess(true);
-        setIsOnline(true);
-        setSyncStatus("synced");
-        updateCacheOwner(getActiveUsername() || "guest");
-        const loadedVehicles = data.vehicles || [];
-        setVehicles(loadedVehicles);
-        setActiveVehicleId((prev) =>
-          loadedVehicles.some((vehicle) => vehicle.id === prev)
-            ? prev
-            : loadedVehicles[0]?.id || "empty-garage"
-        );
-        if (data.reminders) setReminders(data.reminders);
-        if (data.serviceRecords) setServiceRecords(data.serviceRecords);
-        if (data.fuelRecords) setFuelRecords(data.fuelRecords);
-        if (data.oemSchedules) setOemSchedules(data.oemSchedules);
-        if (data.garageParts) setGarageParts(data.garageParts);
-        if (data.toFixTasks) setToFixTasks(data.toFixTasks);
-        if (data.tuningStages) setTuningStages(data.tuningStages);
-        setGarageLoaded(true);
-      })
-      .catch((err) => {
-        if (!active || generation !== authLoadGenerationRef.current) return;
-        const requiresAuthentication = err instanceof Error && err.message.includes(": 401");
-        console.warn(
-          requiresAuthentication
-            ? "Пользователь не авторизован, открываем пустой гараж:"
-            : "Backend server not responding, running with local cache:",
-          err,
-        );
-        setIsOnline(false);
-        const fallbackOwner = requiresAuthentication ? "guest" : (getActiveUsername() || "guest");
-        updateCacheOwner(fallbackOwner);
-        setHasGarageAccess(!requiresAuthentication);
-        setSyncStatus(requiresAuthentication ? "guest" : "offline");
-        if (requiresAuthentication) {
-          const cachedVehicles = readGarageCache<Vehicle>(fallbackOwner, "vehicles");
-          setVehicles(cachedVehicles);
-          setReminders(readGarageCache<ReminderRecord>(fallbackOwner, "reminders"));
-          setActiveVehicleId(cachedVehicles[0]?.id || "empty-garage");
-          setServiceRecords(readGarageCache<ServiceRecord>(fallbackOwner, "service_records"));
-          setFuelRecords(readGarageCache<FuelRecord>(fallbackOwner, "fuel_records"));
-          setOemSchedules(readGarageCache<OemScheduleItem>(fallbackOwner, "oem_schedules"));
-          setGarageParts(readGarageCache<GaragePart>(fallbackOwner, "garage_parts"));
-          setToFixTasks(readGarageCache<ToFixTask>(fallbackOwner, "to_fix_tasks"));
-          setTuningStages(readGarageCache<TuningStage>(fallbackOwner, "tuning_stages"));
-          setGarageLoaded(true);
-          return;
-        }
-        // The app is usable without an account. Keep the last local garage
-        // available when the server requires authentication or is offline.
-        const cachedVehicles = readGarageCache<Vehicle>(fallbackOwner, "vehicles");
-        setVehicles(cachedVehicles);
-        setReminders(readGarageCache<ReminderRecord>(fallbackOwner, "reminders"));
-        setActiveVehicleId(cachedVehicles[0]?.id || "empty-garage");
-        setServiceRecords(readGarageCache<ServiceRecord>(fallbackOwner, "service_records"));
-        setFuelRecords(readGarageCache<FuelRecord>(fallbackOwner, "fuel_records"));
-        setOemSchedules(readGarageCache<OemScheduleItem>(fallbackOwner, "oem_schedules"));
-        setGarageParts(readGarageCache<GaragePart>(fallbackOwner, "garage_parts"));
-        setToFixTasks(readGarageCache<ToFixTask>(fallbackOwner, "to_fix_tasks"));
-        setTuningStages(readGarageCache<TuningStage>(fallbackOwner, "tuning_stages"));
-        setGarageLoaded(true);
-      });
-
-    return () => {
-      active = false;
+    const check = async () => {
+      const generation = ++authLoadGenerationRef.current;
+      const current = () => active && generation === authLoadGenerationRef.current;
+      try {
+        const session = await restoreSession();
+        if (!current()) return;
+        if (!session) { showLocalGarage("guest", "guest"); return; }
+        await loadVerifiedGarage(session.username.trim().toLowerCase(), current);
+      } catch {
+        if (current()) showLocalGarage(offlineOwner(), "offline");
+      }
     };
+    retrySessionRef.current = () => { void check(); };
+    void check();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== ACTIVE_USER_KEY && event.key !== null) return;
+      invalidateSessionView();
+      showLocalGarage("unverified", "loading");
+      void check();
+    };
+    // Another mounted consumer (for example Profile) can recheck the same cookie.
+    const rechecked = () => {
+      const shown = cacheOwnerRef.current;
+      if (shown === "unverified" || canUseCache(shown)) return;
+      const verified = getVerifiedUsername();
+      if (verified) { void handleAuthSuccess(); return; }
+      ++authLoadGenerationRef.current;
+      showLocalGarage(getActiveUsername() ? "unverified" : "guest", getActiveUsername() ? "offline" : "guest");
+    };
+    window.addEventListener(SESSION_RECHECK_EVENT, rechecked);
+    window.addEventListener("online", check);
+    window.addEventListener("storage", onStorage);
+    return () => { active = false; window.removeEventListener(SESSION_RECHECK_EVENT, rechecked); window.removeEventListener("online", check); window.removeEventListener("storage", onStorage); };
   }, []);
 
   // Save to localStorage as offline fallback
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "vehicles", vehicles);
+    writeGarageCache(cacheOwner, "vehicles", vehicles);
   }, [vehicles, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "reminders", reminders);
+    writeGarageCache(cacheOwner, "reminders", reminders);
   }, [reminders, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "service_records", serviceRecords);
+    writeGarageCache(cacheOwner, "service_records", serviceRecords);
   }, [serviceRecords, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "fuel_records", fuelRecords);
+    writeGarageCache(cacheOwner, "fuel_records", fuelRecords);
   }, [fuelRecords, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "oem_schedules", oemSchedules);
+    writeGarageCache(cacheOwner, "oem_schedules", oemSchedules);
   }, [oemSchedules, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "garage_parts", garageParts);
+    writeGarageCache(cacheOwner, "garage_parts", garageParts);
   }, [garageParts, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "to_fix_tasks", toFixTasks);
+    writeGarageCache(cacheOwner, "to_fix_tasks", toFixTasks);
   }, [toFixTasks, garageLoaded, cacheOwner]);
 
   useEffect(() => {
     if (!garageLoaded) return;
-    writeGarageCache(cacheOwnerRef.current, "tuning_stages", tuningStages);
+    writeGarageCache(cacheOwner, "tuning_stages", tuningStages);
   }, [tuningStages, garageLoaded, cacheOwner]);
 
   // Current selected vehicle
@@ -855,6 +872,8 @@ export default function App() {
   };
 
   const handleDataReloaded = (data: FullGarageData) => {
+    // A delayed backup reload must not replace the next owner's snapshot.
+    if (!cacheOwner.startsWith("account:") || cacheOwner !== cacheOwnerRef.current || !canUseCache(cacheOwner)) return;
     setIsOnline(true);
     setSyncStatus("synced");
     setSyncErrorMessage(null);
@@ -1140,10 +1159,14 @@ export default function App() {
     </>
   );
   const loadingShell = (
-    <main aria-busy="true" className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0D131D] text-slate-500 text-sm font-medium">
-      Загрузка GarageAI…
+    <main aria-busy={syncStatus === "loading"} className="min-h-screen flex items-center justify-center bg-[#F4F5F8] dark:bg-[#0D131D] text-slate-500 text-sm font-medium">
+      {cacheOwner === "unverified" && syncStatus === "offline"
+        ? <button type="button" onClick={() => retrySessionRef.current()}>Не удалось проверить владельца гаража. Данные не изменены. Повторить проверку</button>
+        : "Загрузка GarageAI…"}
     </main>
   );
+
+  if (cacheOwner === "unverified") return loadingShell;
 
   // Professional WebApp for desktop, MobileApp for mobile preview
   // below is intentionally unreachable while the product finishes migrating.
@@ -1151,6 +1174,7 @@ export default function App() {
     return (
       <Suspense fallback={loadingShell}>
         <WebApp
+          syncStatus={syncStatus}
           vehicles={vehicles}
           activeVehicleId={activeVehicleId}
           setActiveVehicleId={setActiveVehicleId}
@@ -1174,7 +1198,7 @@ export default function App() {
           onUpdateVehicleColor={handleUpdateVehicleColor}
           onUpdateVehicleModel3d={handleUpdateVehicleModel3d}
           onUpdateDrivingConditions={handleUpdateDrivingConditions}
-          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
+          allowServerManuals={isOnline && hasGarageAccess && cacheOwner.startsWith("account:")}
           onLoadDemoGarage={!hasGarageAccess || cacheOwnerRef.current === "guest" ? handleLoadDemoGarage : undefined}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onSaveOemScheduleItems={handleSaveOemScheduleItems}
@@ -1226,9 +1250,7 @@ export default function App() {
           }}
           onOpenBackup={() => setShowBackupModal(true)}
           onSwitchToMobile={() => handleSetPlatform("mobile")}
-          onLogout={() => {
-            handleLogout();
-          }}
+          onLogout={handleLogout}
         />
         {renderAppModals()}
       </Suspense>
@@ -1303,14 +1325,12 @@ export default function App() {
           }}
           onUpdateVehicleColor={(_vehicleId, color) => handleUpdateVehicleColor(color)}
           onUpdateDrivingConditions={handleUpdateDrivingConditions}
-          allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
+          allowServerManuals={isOnline && hasGarageAccess && cacheOwner.startsWith("account:")}
           onAuthSuccess={handleAuthSuccess}
           syncStatus={syncStatus}
           onDeleteFuelRecord={handleDeleteFuelRecord}
           onLoadDemoGarage={handleLoadDemoGarage}
-          onLogout={() => {
-            handleLogout();
-          }}
+          onLogout={handleLogout}
         />
 
         {renderAppModals()}
@@ -1653,7 +1673,7 @@ export default function App() {
               onOpenInventoryToFix={() => setActiveView("garage_inventory")}
               onOpenServiceBook={handleOpenServiceBook}
               onUpdateDrivingConditions={(conditions) => handleUpdateDrivingConditions(currentVehicle.id, conditions)}
-              allowServerManuals={hasGarageAccess && cacheOwner !== "guest"}
+              allowServerManuals={isOnline && hasGarageAccess && cacheOwner.startsWith("account:")}
             />
           )}
 

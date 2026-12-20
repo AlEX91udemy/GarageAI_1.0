@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { Vehicle, ServiceRecord, GaragePart } from "../../types";
 import { MobileScreenId } from "../types";
-import { SyncStatus } from "../types";
-import { login, register, restoreSession, requestEmailCode, verifyEmailCode, requestPasswordReset, confirmPasswordReset } from "../../api";
+import { syncLabels, type SyncStatus } from "../types";
+import { getActiveUsername, getVerifiedUsername, login, register, restoreSession, requestEmailCode, verifyEmailCode, requestPasswordReset, confirmPasswordReset } from "../../api";
 
 interface ProfileScreenProps {
   vehicles: Vehicle[];
@@ -35,7 +35,7 @@ interface ProfileScreenProps {
   onOpenReminders?: () => void;
   onOpenAddVehicle?: () => void;
   onSwitchToWebView?: () => void;
-  onLogout: () => void;
+  onLogout: () => void | boolean | Promise<void | boolean>;
   onAuthSuccess?: () => void;
   syncStatus?: SyncStatus;
 }
@@ -56,6 +56,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   syncStatus = "loading",
 }) => {
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+  const [unconfirmed, setUnconfirmed] = React.useState(false);
   const [sessionEmail, setSessionEmail] = React.useState<string | null>(null);
   const [authMode, setAuthMode] = React.useState<"login" | "register" | null>(null);
   const [resetMode, setResetMode] = React.useState(false);
@@ -76,8 +77,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         setSessionEmail(session?.email ?? null);
       })
       .catch(() => {
-        // Treat an unavailable API as the normal guest/offline state.
-        setIsAuthenticated(false);
+        setUnconfirmed(Boolean(getActiveUsername()));
+        setIsAuthenticated(Boolean(getVerifiedUsername()));
         setSessionEmail(null);
       });
   }, []);
@@ -87,13 +88,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     (sum, r) => sum + (r.totalCost || 0),
     0
   );
-  const syncLabel = {
-    loading: "Проверяем синхронизацию",
-    synced: "Синхронизировано",
-    guest: "Локально • аккаунт не подключён",
-    offline: "Офлайн • данные на устройстве",
-    error: "Синхронизация недоступна",
-  }[syncStatus];
+  const syncLabel = syncLabels[syncStatus];
   const syncTone = syncStatus === "synced" ? "text-emerald-600" : syncStatus === "error" ? "text-brand-strong" : "text-amber-600";
 
   const submitAuth = async (event: React.FormEvent) => {
@@ -134,6 +129,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         return;
       }
       if (!session) return;
+      setUnconfirmed(false);
       setIsAuthenticated(true);
       setSessionEmail(session.email ?? (authEmail.trim() || null));
       setAuthMode(null);
@@ -175,7 +171,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-black text-neutral-900 truncate">
-              {isAuthenticated ? "Владелец гаража" : "Гостевой профиль"}
+              {unconfirmed ? "Сессия не подтверждена" : isAuthenticated ? "Владелец гаража" : "Гостевой профиль"}
             </h3>
             {isAuthenticated && (sessionEmail || userEmail) && (
               <div className="text-xs text-neutral-500 font-mono truncate">
@@ -184,7 +180,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             )}
             <div className={`mt-1 flex items-center gap-1.5 text-[10px] font-bold ${isAuthenticated ? syncTone : "text-neutral-500"}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${isAuthenticated && syncStatus === "synced" ? "bg-emerald-500" : "bg-amber-500"}`} />
-              <span>{isAuthenticated ? syncLabel : syncLabel}</span>
+              <span>{syncLabel}</span>
             </div>
           </div>
         </div>
@@ -454,13 +450,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           )}
 
           <button
-            onClick={() => {
+            onClick={async () => {
+              if ((await onLogout()) === false) return;
+              setUnconfirmed(false);
               setIsAuthenticated(false);
               setSessionEmail(null);
               setAuthMode(null);
               setEmailMode(false);
               setEmailCodeRequested(false);
-              onLogout?.();
             }}
             className="w-full p-3.5 flex items-center justify-between hover:bg-neutral-50 transition cursor-pointer text-left text-brand-strong"
           >
