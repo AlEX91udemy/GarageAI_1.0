@@ -12,7 +12,7 @@ describe("reviewed vehicle knowledge corpus", () => {
     const target: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     const result = loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources]);
-    expect(result).toEqual({ loaded: 155, rejected: 0 });
+    expect(result).toEqual({ loaded: 159, rejected: 0 });
     const recommendations = getVehicleRecommendations({
       make: "Nissan", model: "X-Trail", generation: "T32 (2013–2017)", market: "TH", year: 2014, engine: "2.0L MR20DD (144 л.с.)", transmission: "Вариатор CVT",
     }, "масла", target);
@@ -390,6 +390,32 @@ describe("reviewed vehicle knowledge corpus", () => {
       { make: "Nissan", model: "Almera", generation: "N16 (2000–2006)", market: "RU", year: 2004, engine: "1.5L QG15DE (98 л.с.)", transmission: "АКПП 4-ст" },
     ]) {
       expect(getVehicleRecommendations(ruProfile, "", target).some((item) => item.evidenceType === "vehicle_document_excerpt")).toBe(false);
+    }
+  });
+
+  it("isolates Toyota Corolla Cross Hybrid OEM specifications by model year and exact configuration", () => {
+    const target: IngestedKnowledgeChunk[] = [];
+    const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
+    expect(loadReviewedKnowledgeChunks(raw, target, [...catalogSources, ...publicKnowledgeSources])).toEqual({ loaded: 159, rejected: 0 });
+    const exact = {
+      make: "Toyota", model: "Corolla Cross", generation: "XG10 (2020–н.в.)", market: "US", year: 2023,
+      engine: "2.0L Dynamic Force Hybrid (196 л.с.)", transmission: "E-CVT",
+    };
+    const excerpts = (vehicle: Parameters<typeof getVehicleRecommendations>[0]) =>
+      getVehicleRecommendations(vehicle, "", target).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    for (const year of [2023, 2024]) {
+      const prefix = `kb-toyota-corolla-cross-hybrid-${year}-us-`;
+      const items = excerpts({ ...exact, year });
+      expect(items.map((item) => item.id)).toEqual([`${prefix}powertrain`, `${prefix}fuel-tank`]);
+      expect(items[1].text).toContain("10,6 галлона США");
+      expect(items[1].citation?.sourceUrl).toContain(`/pdf/${year}/`);
+    }
+    for (const wrong of [
+      { year: 2022 }, { year: 2025 }, { market: "RU" }, { market: undefined }, { generation: "E210" },
+      { engine: "2.0L M20A-FKS (169 л.с.)" }, { engine: "1.8L Hybrid 2ZR-FXE (140 л.с.)" },
+      { transmission: "Вариатор Direct Shift-CVT" }, { transmission: "CVT" },
+    ]) {
+      expect(excerpts({ ...exact, ...wrong })).toEqual([]);
     }
   });
 });

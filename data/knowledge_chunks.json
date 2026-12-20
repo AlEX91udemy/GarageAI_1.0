@@ -4183,5 +4183,113 @@
       "documentName": "Nissan Almera Owner's Manual (N17, ZA)",
       "sourceUrl": "https://www-europe.nissan-cdn.net/content/dam/Nissan/za/OWNERS/OwnerManuals/Nissan%20Almera%20Manual.pdf"
     }
+  },
+  {
+    "id": "kb-toyota-corolla-cross-hybrid-2023-us-powertrain",
+    "text": "Toyota Corolla Cross Hybrid 2023 модельного года для США в комплектациях S, SE и XSE — полноприводный кроссовер с двухлитровой гибридной силовой установкой. Суммарная мощность системы — 196 hp по спецификации Toyota для США. Для этих версий Toyota указывает E-CVT и электронно подключаемый полный привод AWD.",
+    "metadata": {
+      "heading": "Силовая установка Corolla Cross Hybrid",
+      "brand": "Toyota",
+      "model": "Corolla Cross",
+      "generation": "XG10",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.0L Dynamic Force Hybrid (196 л.с.)",
+      "engineCode": null,
+      "transmission": "E-CVT",
+      "category": "specifications",
+      "source": "Toyota Corolla Cross eBrochure (2023, US)",
+      "sourceType": "official_spec",
+      "sourceId": "source-toyota-corolla-cross-hybrid-2023-us-spec",
+      "reviewedAt": "2026-12-20"
+    },
+    "citation": {
+      "locator": "Model lineup and Mechanical/Performance, PDF pp. 13, 19",
+      "documentHash": "eb6626593f8098aac66793d52b9139605b44ecf2f7895ff1e2cef144de9e2625",
+      "documentName": "Toyota Corolla Cross eBrochure (2023, US)",
+      "sourceUrl": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2023/corollacross_ebrochure.pdf"
+    }
+  },
+  {
+    "id": "kb-toyota-corolla-cross-hybrid-2023-us-fuel-tank",
+    "text": "У Toyota Corolla Cross Hybrid 2023 модельного года (США, 2.0 Hybrid, E-CVT, AWD) номинальный объём топливного бака — 10,6 галлона США (около 40,1 л). Объёмы из соседних колонок для негибридных версий FWD/AWD к этому автомобилю не относятся.",
+    "metadata": {
+      "heading": "Объём топливного бака Corolla Cross Hybrid AWD",
+      "brand": "Toyota",
+      "model": "Corolla Cross",
+      "generation": "XG10",
+      "market": "US",
+      "yearStart": 2023,
+      "yearEnd": 2023,
+      "engine": "2.0L Dynamic Force Hybrid (196 л.с.)",
+      "engineCode": null,
+      "transmission": "E-CVT",
+      "category": "fuel",
+      "source": "Toyota Corolla Cross eBrochure (2023, US)",
+      "sourceType": "official_spec",
+      "sourceId": "source-toyota-corolla-cross-hybrid-2023-us-spec",
+      "reviewedAt": "2026-12-20"
+    },
+    "citation": {
+      "locator": "Mechanical/Performance, fuel tank row in Hybrid columns, PDF p. 20",
+      "documentHash": "eb6626593f8098aac66793d52b9139605b44ecf2f7895ff1e2cef144de9e2625",
+      "documentName": "Toyota Corolla Cross eBrochure (2023, US)",
+      "sourceUrl": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2023/corollacross_ebrochure.pdf"
+    }
+  },
+  {
+    "id": "kb-toyota-corolla-cross-hybrid-2024-us-powertrain",
+    "text": "Toyota Corolla Cross Hybrid 2024 модельного года для США в комплектациях S, SE, Nightshade и XSE — полноприводный кроссовер с двухлитровой гибридной силовой установкой. Суммарная мощность системы — 196 hp по спецификации Toyota для США. Для этих версий Toyota указывает E-CVT и электронно подключаемый полный привод AWD.",
+    "metadata": {
+      "heading": "Силовая установка Corolla Cross Hybrid",
+      "brand": "Toyota",
+      "model": "Corolla Cross",
+      "generation": "XG10",
+      "market": "US",
+      "yearStart": 2024,
+      "yearEnd": 2024,
+      "engine": "2.0L Dynamic Force Hybrid (196 л.с.)",
+      "engineCode": null,
+      "transmission": "E-CVT",
+      "category": "specifications",
+      "source": "Toyota Corolla Cross eBrochure (2024, US)",
+      "sourceType": "official_spec",
+      "sourceId": "source-toyota-corolla-cross-hybrid-2024-us-spec",
+      "reviewedAt": "2026-12-20"
+    },
+    "citation": {
+      "locator": "Model lineup and Mechanical/Performance, PDF pp. 13–14, 20",
+      "documentHash": "a1ca536a6cff9d2ae7a4fd482f70c338cadd17ecef9544a8a8b175518c198914",
+      "documentName": "Toyota Corolla Cross eBrochure (2024, US)",
+      "sourceUrl": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/corollacross_ebrochure.pdf"
+    }
+  },
+  {
+    "id": "kb-toyota-corolla-cross-hybrid-2024-us-fuel-tank",
+    "text": "У Toyota Corolla Cross Hybrid 2024 модельного года (США, 2.0 Hybrid, E-CVT, AWD) номинальный объём топливного бака — 10,6 галлона США (около 40,1 л). Объёмы из соседних колонок для негибридных версий FWD/AWD к этому автомобилю не относятся.",
+    "metadata": {
+      "heading": "Объём топливного бака Corolla Cross Hybrid AWD",
+      "brand": "Toyota",
+      "model": "Corolla Cross",
+      "generation": "XG10",
+      "market": "US",
+      "yearStart": 2024,
+      "yearEnd": 2024,
+      "engine": "2.0L Dynamic Force Hybrid (196 л.с.)",
+      "engineCode": null,
+      "transmission": "E-CVT",
+      "category": "fuel",
+      "source": "Toyota Corolla Cross eBrochure (2024, US)",
+      "sourceType": "official_spec",
+      "sourceId": "source-toyota-corolla-cross-hybrid-2024-us-spec",
+      "reviewedAt": "2026-12-20"
+    },
+    "citation": {
+      "locator": "Mechanical/Performance, fuel tank row in Hybrid columns, PDF p. 21",
+      "documentHash": "a1ca536a6cff9d2ae7a4fd482f70c338cadd17ecef9544a8a8b175518c198914",
+      "documentName": "Toyota Corolla Cross eBrochure (2024, US)",
+      "sourceUrl": "https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/corollacross_ebrochure.pdf"
+    }
   }
 ]

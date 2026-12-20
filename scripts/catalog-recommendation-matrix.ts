@@ -543,7 +543,19 @@ const exactNissanAlmeraN17Za2020 = getVehicleRecommendations({
   make: "Nissan", model: "Almera", generation: "N17 (2013–2024)", market: "ZA", year: 2020,
   engine: "1.5L HR15DE", transmission: "АКПП 4AT",
 }, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
-if (corpusStatus.loaded !== 155 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
+const corollaCrossHybridProfiles = [2023, 2024].map((year) => ({
+  make: "Toyota", model: "Corolla Cross", generation: "XG10 (2020–н.в.)", market: "US", year,
+  engine: "2.0L Dynamic Force Hybrid (196 л.с.)", transmission: "E-CVT",
+}));
+const exactCorollaCrossHybridCounts = corollaCrossHybridProfiles.map((profile) => {
+  const excerpts = getVehicleRecommendations(profile, "", reviewedChunks).filter((item) => item.evidenceType === "vehicle_document_excerpt");
+  if (excerpts.length !== 2 || excerpts.some((item) => !item.id.startsWith(`kb-toyota-corolla-cross-hybrid-${profile.year}-us-`))) {
+    errors.push(`Exact Toyota Corolla Cross Hybrid US ${profile.year} positive control expected 2 same-year excerpts, got ${excerpts.length}`);
+  }
+  return excerpts.length;
+});
+const exactCorollaCrossHybrid = exactCorollaCrossHybridCounts.reduce((sum, count) => sum + count, 0);
+if (corpusStatus.loaded !== 159 || corpusStatus.rejected !== 0) errors.push("Reviewed corpus status unexpected: " + corpusStatus.loaded + " loaded, " + corpusStatus.rejected + " rejected");
 if (exactNissan.length !== 5) errors.push("Exact Nissan positive control expected 5 excerpts, got " + exactNissan.length);
 if (exactMazdaKe.length !== 3) errors.push("Exact Mazda KE positive control expected 3 excerpts, got " + exactMazdaKe.length);
 if (exactMazdaKf.length !== 3) errors.push("Exact Mazda KF positive control expected 3 excerpts, got " + exactMazdaKf.length);
@@ -600,7 +612,7 @@ const report = {
   status: errors.length ? "failed" : "passed_with_catalog_evidence_gaps",
   modelsTested: models.length, configurationsTested: configurationProfiles, recommendationChecks, marketYearChecks,
   reviewedManualExcerptsLoaded: corpusStatus.loaded,
-  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length + exactNissanMurano2014.length + exactNissanXtrailT32Facelift2021.length + exactNissanRogueSport2020.length + exactNissanAltima2018.length + exactNissanTeanaL332018.length + exactNissanQashqaiJ122021.length + exactGeelyCoolrayNew2024.length + exactGeelyTugella2022.length + exactGeelyMonjaro2023.length + exactCheryArrizo82024.length + exactHavalDargo2023.length + exactHavalJolion2023.length + exactHavalJolion2025.length + exactHavalF72022.length + exactHavalF7New2025.length + exactTank3002024.length + exactTank5002024.length + exactChanganUniK2023.length + exactChanganCs55Plus2024.length + exactOutlander2019.length + exactPajeroSport2021.length + exactTiggo7ProMax2024.length + exactTiggo8ProMax2023.length + exactOmodaC5Dct2025.length + exactGeelyCoolraySx11A52024.length + exactGeelyMonjaroKx11A32025.length + exactCheryTiggo4Pro2024.length + exactCheryTiggo8ProMaxNew2025.length + exactMitsubishiPajero2020.length + exactMitsubishiAsx2022.length + exactMitsubishiL2002023.length + exactMitsubishiLancer2015.length + exactHyundaiElantra2023.length + exactHyundaiSantaFe2023.length + exactHyundaiPalisade2023.length + exactMazdaCx302023.length + exactMazdaCx92023.length + exactNissanPathfinder2023.length + exactNissanAlmeraN17Za2020.length,
+  exactConfigurationPositiveControl: exactNissan.length + exactMazdaKe.length + exactMazdaKf.length + exactNissanT33.length + exactHyundaiTucson2022.length + exactHyundaiTucson2023.length + exactMazda6.length + exactNissanMurano2020.length + exactNissanMurano2023.length + exactMazdaCx5Kf2023.length + exactMazda3Bm2016.length + exactHyundaiTucsonTl2020.length + exactNissanMurano2014.length + exactNissanXtrailT32Facelift2021.length + exactNissanRogueSport2020.length + exactNissanAltima2018.length + exactNissanTeanaL332018.length + exactNissanQashqaiJ122021.length + exactGeelyCoolrayNew2024.length + exactGeelyTugella2022.length + exactGeelyMonjaro2023.length + exactCheryArrizo82024.length + exactHavalDargo2023.length + exactHavalJolion2023.length + exactHavalJolion2025.length + exactHavalF72022.length + exactHavalF7New2025.length + exactTank3002024.length + exactTank5002024.length + exactChanganUniK2023.length + exactChanganCs55Plus2024.length + exactOutlander2019.length + exactPajeroSport2021.length + exactTiggo7ProMax2024.length + exactTiggo8ProMax2023.length + exactOmodaC5Dct2025.length + exactGeelyCoolraySx11A52024.length + exactGeelyMonjaroKx11A32025.length + exactCheryTiggo4Pro2024.length + exactCheryTiggo8ProMaxNew2025.length + exactMitsubishiPajero2020.length + exactMitsubishiAsx2022.length + exactMitsubishiL2002023.length + exactMitsubishiLancer2015.length + exactHyundaiElantra2023.length + exactHyundaiSantaFe2023.length + exactHyundaiPalisade2023.length + exactMazdaCx302023.length + exactMazdaCx92023.length + exactNissanPathfinder2023.length + exactNissanAlmeraN17Za2020.length + exactCorollaCrossHybrid,
   referencedSources, recommendationEvidenceTypes: evidenceCounts,
   catalogEvidence: {
     verifiedConfigurations: modifications.filter((item) => verifyModification(item, modificationEvidence, catalogSources).status === "verified").length,
