@@ -4,11 +4,39 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 const BASE_URL = process.env.UI_AUDIT_URL || "http://localhost:3000/app";
+const origin = new URL(BASE_URL).origin;
+if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(BASE_URL).hostname)) {
+  throw new Error("Run the synthetic UI audit only against a local GarageAI instance");
+}
 const out = path.resolve("artifacts/ui-audit");
 fs.mkdirSync(out, { recursive: true });
 
+let browser;
 (async () => {
-  const browser = await chromium.launch({ headless: true, channel: "msedge" });
+  browser = await chromium.launch({ headless: true, channel: "msedge" });
+  const results = [];
+
+  // Exercise the real anonymous guard before installing any synthetic routes.
+  const guest = await browser.newContext({ serviceWorkers: "block" });
+  try {
+    const dataResponse = await guest.request.get(origin + "/api/data", { timeout: 10_000 });
+    if (dataResponse.status() !== 401) throw new Error("Anonymous garage API must return 401");
+    const guestPage = await guest.newPage();
+    let guestDataRequests = 0;
+    guestPage.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/data") guestDataRequests++;
+    });
+    await guestPage.route("https://fonts.googleapis.com/**", route => route.abort());
+    await guestPage.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await guestPage.getByRole("heading", { name: "Гараж пока пуст", exact: true }).waitFor();
+    await guestPage.getByRole("button", { name: "Посмотреть демо-авто с историей", exact: true }).waitFor();
+    if (guestDataRequests !== 0 || await guestPage.getByText(/LADA\s+Vesta/i).count()) {
+      throw new Error("Anonymous UI requested or displayed private garage data");
+    }
+    results.push({ guest: true, anonymousDataStatus: 401, guestDataRequests });
+  } finally {
+    await guest.close();
+  }
   // Use a fresh deterministic browser state. A previously registered SW can
   // serve stale bundles and prevent the current app shell from mounting.
   const context = await browser.newContext({ serviceWorkers: "block" });
@@ -16,7 +44,6 @@ fs.mkdirSync(out, { recursive: true });
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = [];
-  const results = [];
   page.on("pageerror", e => errors.push(e.message));
   const auditGarage = {
     vehicles: [{
@@ -28,10 +55,15 @@ fs.mkdirSync(out, { recursive: true });
     reminders: [], serviceRecords: [], fuelRecords: [], oemSchedules: [],
     garageParts: [], toFixTasks: [], tuningStages: [], lastUpdated: new Date().toISOString()
   };
-  // Guard against accidental writes, AI requests, or external data transmission.
+  // This fresh context alone emulates a verified session and private garage.
+  // The actual anonymous server was asserted separately above.
   await context.route("**/api/**", route => {
-    if (route.request().method() !== "GET") return route.abort();
-    if (new URL(route.request().url()).pathname === "/api/data") {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin || route.request().method() !== "GET") return route.abort();
+    if (url.pathname === "/api/auth/session") {
+      return route.fulfill({ json: { username: "ui-audit-owner", csrfToken: "ui-audit-fixture-only" } });
+    }
+    if (url.pathname === "/api/data") {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(auditGarage) });
     }
     return route.continue();
@@ -41,6 +73,7 @@ fs.mkdirSync(out, { recursive: true });
   // so anchor navigation to DOMContentLoaded and wait for the app heading.
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.getByRole("heading", { name: "Главное по машине" }).waitFor();
+  results.push({ authenticatedFixture: true });
   const setTheme = async (theme) => {
     const segmented = page.locator(`#theme-toggle-${theme}`);
     if (await segmented.count()) {
@@ -69,13 +102,14 @@ fs.mkdirSync(out, { recursive: true });
       if (dims.scroll > dims.client) throw new Error(`Overflow: ${width} ${theme}`);
     }
   }
+  const unavailableSections = new Set();
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const theme of ["light", "dark"]) {
       await setTheme(theme);
       for (const name of ["История обслуживания", "Регламент ТО", "Расходы на авто", "Склад", "Тюнинг"]) {
         const control = page.getByRole("button", { name: new RegExp(name) }).first();
-        if (!(await control.count())) continue;
+        if (!(await control.count())) { unavailableSections.add(name); continue; }
         await control.click();
         await page.screenshot({ path: path.join(out, `section-${name.replace(/\s+/g, "-")}-${width}-${theme}.png`), fullPage: true, animations: "disabled" });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -83,6 +117,7 @@ fs.mkdirSync(out, { recursive: true });
       }
     }
   }
+  if (unavailableSections.size > 0) results.push({ skipped: "section control unavailable", sections: [...unavailableSections] });
   await page.setViewportSize({ width: 1440, height: 1000 });
   const historyControl = (await page.getByRole("button", { name: /История обслуживания/ }).count())
     ? page.getByRole("button", { name: /История обслуживания/ }).first()
@@ -149,6 +184,8 @@ fs.mkdirSync(out, { recursive: true });
   await page.getByRole("status").filter({ hasText: "Нет подключения" }).waitFor();
   await page.screenshot({ path: path.join(out, "offline.png") });
   await context.setOffline(false);
+  await page.getByRole("status").filter({ hasText: "Нет подключения" }).waitFor({ state: "hidden" });
+  await vehicleIdentity.waitFor();
   results.push({ offline: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   const mobileLauncher = (await page.getByRole("button", { name: "Мобильное приложение", exact: true }).count())
@@ -162,20 +199,16 @@ fs.mkdirSync(out, { recursive: true });
     await mobileShell.waitFor();
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path.join(out, "mobile-app-dark.png"), animations: "disabled" });
   await page.locator("#tab-btn-profile").click();
-  await page.getByRole("heading", { name: "Профиль владельца" }).waitFor();
-  const settingsButton = page.getByRole("button").filter({ has: page.locator("svg") }).first();
-  if (await settingsButton.count()) await settingsButton.click();
-  const mobileThemeLight = page.getByRole("button", { name: "Light", exact: true });
-  if (await mobileThemeLight.count()) {
-    await mobileThemeLight.click();
-    await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
-    results.push({ mobileTheme: true });
-  } else {
-    results.push({ mobileTheme: false, skipped: "mobile settings unavailable" });
+  const mobileProfileHeading = page.getByRole("heading", { name: "Профиль владельца" });
+  await mobileProfileHeading.locator("..").getByRole("button").click();
+  for (const [label, mode] of [["Dark Racing", "dark"], ["Light", "light"]]) {
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await page.waitForFunction(dark => document.documentElement.classList.contains("dark") === dark, mode === "dark");
+    await page.screenshot({ path: path.join(out, "mobile-app-" + mode + ".png"), animations: "disabled" });
   }
-  await page.screenshot({ path: path.join(out, "mobile-app-light.png"), animations: "disabled" });
+  results.push({ mobileTheme: true, themes: ["dark", "light"] });
+  await page.getByRole("button", { name: "Назад", exact: true }).click();
   const homeTab = page.locator("#tab-btn-home");
   if (await homeTab.count() && await homeTab.first().isVisible()) await homeTab.first().click();
   else {
@@ -192,17 +225,21 @@ fs.mkdirSync(out, { recursive: true });
       document.activeElement.tabIndex >= 0
     );
     await page.keyboard.press("Tab");
-    if (!(await quickActionSheet.getByRole("button", { name: /Обслуживание/ }).evaluate(el => el === document.activeElement))) {
+    if (!(await quickActionSheet.getByRole("button", { name: /Сканировать чек или смету СТО/ }).evaluate(el => el === document.activeElement))) {
       throw new Error("Quick action sheet focus did not skip the backdrop");
     }
     await page.keyboard.press("Escape");
     await quickActionSheet.waitFor({ state: "hidden" });
     results.push({ mobileApp: "390px, обе темы", quickActionSheetKeyboard: true });
   } else {
-    results.push({ mobileApp: "390px, обе темы", quickActionSheetKeyboard: false, skipped: "empty mobile shell has no quick-action trigger" });
+    results.push({ mobileApp: "390px", quickActionSheetKeyboard: false, skipped: "quick-action control not shown" });
   }
   fs.writeFileSync(path.join(out, "results.json"), JSON.stringify({ results, errors }, null, 2));
-  await browser.close();
   if (errors.length) throw new Error(`${errors.length} browser errors; see results.json`);
   console.log(JSON.stringify(results, null, 2));
-})().catch(e => { console.error(e); process.exitCode = 1; });
+})().finally(async () => {
+  await browser?.close();
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
