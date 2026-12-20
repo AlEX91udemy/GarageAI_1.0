@@ -177,6 +177,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
   const pdfFileRef = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const [isDemo, setIsDemo] = useState(false);
   const saving = useRef(false); const [isSaving, setIsSaving] = useState(false);
   const scanning = useRef(false); const ocrCache = useRef(new Map<number, Record<string, any>>());
   const draftId = useRef(""); const selection = useRef(0);
@@ -186,6 +187,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
     input.value = "";
     if (!file) return;
     const generation = ++selection.current;
+    setIsDemo(false); setCopiedAudit(false); setAiAuditState({ loading: false, data: null, error: null });
     ocrCache.current.clear(); draftId.current = ""; setResult(null); setImages([]); setPdfDocument(null);
     if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
       try {
@@ -272,7 +274,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
     } finally { scanning.current = false; }
   };
   const save = async () => {
-    if (!result || saving.current) return;
+    if (!result || isDemo || saving.current) return;
     const date = normalizeReceiptDate(result.date);
     const totalCost = normalizeReceiptAmount(result.totalCost);
     if (!date || totalCost === null || totalCost <= 0 || !result.title.trim()) {
@@ -306,6 +308,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
     }
   };
   const loadDemoUpsellEstimate = () => {
+    ++selection.current; setIsDemo(true);
     setError(null);
     draftId.current = ""; setImages([]); setPdfDocument(null); ocrCache.current.clear();
     setCopiedAudit(false);
@@ -337,7 +340,8 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
   };
 
   const runDeepAiEstimateAudit = async () => {
-    if (!result || aiAuditState.loading) return;
+    if (!result || isDemo || aiAuditState.loading) return;
+    const generation = selection.current;
     setAiAuditState({ loading: true, data: null, error: null });
     try {
       const data = await requestEstimateAuditAi({
@@ -351,8 +355,10 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
         },
         serviceHistory: buildRecentServiceHistory(serviceRecords, vehicle.id),
       });
+      if (!mounted.current || generation !== selection.current) return;
       setAiAuditState({ loading: false, data, error: null });
     } catch (err) {
+      if (!mounted.current || generation !== selection.current) return;
       setAiAuditState({
         loading: false,
         data: null,
@@ -440,7 +446,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
             <button
               id="deep-ai-estimate-audit-btn"
               type="button"
-              disabled={aiAuditState.loading}
+              disabled={isDemo || aiAuditState.loading}
               onClick={() => void runDeepAiEstimateAudit()}
               className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
             >
@@ -450,7 +456,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard?.writeText(estimateAudit.summaryText);
+                void navigator.clipboard?.writeText((isDemo ? "Демонстрационная смета.\n" : "") + estimateAudit.summaryText);
                 setCopiedAudit(true);
               }}
               className="w-full py-2 px-3 rounded-xl bg-neutral-900 dark:bg-[#1E293B] hover:bg-neutral-800 dark:hover:bg-[#243044] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer border border-transparent dark:border-[#243044]"
@@ -463,7 +469,7 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
         </div>
       )}
       <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">
-        <p className="text-xs font-bold text-neutral-700">Проверьте данные перед сохранением</p>
+        <p className="text-xs font-bold text-neutral-700">{isDemo ? "Демонстрационная смета. Она не сохраняется в гараж и не отправляется на AI-аудит." : "Проверьте данные перед сохранением"}</p>
         <label className="block text-xs text-neutral-600">Запись
           <select value={result.category === "fuel" ? "fuel" : "other"} onChange={e => setResult({ ...result, category: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-xl border border-neutral-200">
             <option value="other">Журнал обслуживания</option>
@@ -504,8 +510,8 @@ export const ScanReceiptScreen: React.FC<ScanReceiptScreenProps> = ({ vehicle, s
         )}
       </div>
       {error && <p role="alert" className="text-xs text-brand-strong">{error}</p>}
-      <button disabled={isSaving} onClick={save} className="w-full py-3 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center justify-center gap-2"><Check className="w-4 h-4"/>Сохранить запись</button>
-      <button disabled={isSaving} onClick={() => { draftId.current = ""; setStep("scanning"); setResult(null); setError(null); }} className="w-full py-2 text-xs font-semibold">Выбрать другое фото или PDF</button>
+      <button disabled={isDemo || isSaving} onClick={save} className="w-full py-3 rounded-xl bg-brand-strong text-white text-xs font-bold flex items-center justify-center gap-2"><Check className="w-4 h-4"/>Сохранить запись</button>
+      <button disabled={isSaving} onClick={() => { ++selection.current; draftId.current = ""; setStep("scanning"); setResult(null); setError(null); }} className="w-full py-2 text-xs font-semibold">Выбрать другое фото или PDF</button>
     </main>}</div>;
 };
 

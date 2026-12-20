@@ -71,7 +71,7 @@ async function flushUi() {
 }
 
 describe("ScanReceiptScreen", () => {
-  it("loads demo estimate, filters service history to current vehicle, and renders deep AI audit", async () => {
+  it("audits an uploaded estimate, filters service history to current vehicle, and renders deep AI audit", async () => {
     const auditSpy = vi.spyOn(api, "requestEstimateAuditAi").mockResolvedValue({
       verdict: "Есть необязательные позиции по сравнению с регламентом.",
       riskLevel: "medium",
@@ -101,12 +101,7 @@ describe("ScanReceiptScreen", () => {
       );
     });
 
-    const demoBtn = container.querySelector<HTMLButtonElement>("#scan-demo-upsell-btn");
-    expect(demoBtn).not.toBeNull();
-
-    await act(async () => {
-      demoBtn!.click();
-    });
+    await openUploadedServiceReceipt();
 
     const deepAuditBtn = container.querySelector<HTMLButtonElement>("#deep-ai-estimate-audit-btn");
     expect(deepAuditBtn).not.toBeNull();
@@ -178,7 +173,7 @@ it("keeps the edited scan on cancel or failed save; double click sends one pendi
     .mockImplementationOnce(() => new Promise<boolean>((done) => { resolve = done; }));
   const back = vi.fn();
   act(() => root.render(<ScanReceiptScreen vehicle={mockVehicle} onBack={back} onConfirmRecord={confirm} />));
-  await click("Проверить демо-смету");
+  await openUploadedServiceReceipt();
   await click("Сохранить запись");
   expect(back).not.toHaveBeenCalled();
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("отменено");
@@ -228,4 +223,40 @@ it("keeps a failed fuel draft with its original receipt total, then saves once o
   expect(confirm.mock.calls[0][0]).toEqual(confirm.mock.calls[1][0]);
   expect(confirm.mock.calls[0][0]).toMatchObject({ totalCost: 99, liters: 2, pricePerLiter: 50 });
   expect(back).toHaveBeenCalledTimes(1);
+});
+async function openUploadedServiceReceipt() {
+  vi.spyOn(api, "requestReceiptOcr").mockResolvedValue({
+    category: "repair", date: "2026-10-10", totalAmount: 125,
+    description: "Замена масла", works: [{ description: "Замена масла", cost: 125 }],
+  });
+  const file = twoPagePdf(async n => fakePage(n === 1 ? "receipt" : ""));
+  const input = container.querySelector<HTMLInputElement>('input[accept*="pdf"]')!;
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+  await click("Распознать документ");
+}
+it("keeps the sample local even after category changes, and enables real actions only for a new upload", async () => {
+  const confirm = vi.fn().mockResolvedValue(true), fuel = vi.fn(), back = vi.fn();
+  const deep = vi.spyOn(api, "requestEstimateAuditAi").mockRejectedValue(new Error("not called"));
+  const ocr = vi.spyOn(api, "requestReceiptOcr").mockRejectedValue(new Error("not called"));
+  act(() => root.render(<ScanReceiptScreen vehicle={mockVehicle} serviceRecords={mockRecords} onBack={back} onConfirmRecord={confirm} onConfirmFuel={fuel} />));
+  await click("Проверить демо-смету");
+  const save = byButton("Сохранить запись"), audit = container.querySelector<HTMLButtonElement>("#deep-ai-estimate-audit-btn")!;
+  expect(save.disabled).toBe(true);
+  expect(audit.disabled).toBe(true);
+  await act(async () => { audit.click(); save.click(); });
+  const type = container.querySelector("select")!;
+  act(() => { type.value = "fuel"; type.dispatchEvent(new Event("change", { bubbles: true })); });
+  await click("Сохранить запись");
+  expect(deep).not.toHaveBeenCalled();
+  expect(ocr).not.toHaveBeenCalled();
+  expect(confirm).not.toHaveBeenCalled();
+  expect(fuel).not.toHaveBeenCalled();
+  expect(back).not.toHaveBeenCalled();
+  await click("Выбрать другое фото или PDF");
+  await openUploadedServiceReceipt();
+  expect(byButton("Сохранить запись").disabled).toBe(false);
+  await click("Сохранить запись");
+  expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ totalCost: 125 }));
+  expect(back).toHaveBeenCalledOnce();
 });
