@@ -306,6 +306,42 @@ export async function fetchNhtsaRecalls(
   return result;
 }
 
+// Keep even a cold miss below the old single 8 s timeout. The signal stays
+// active while reading the body, not just until the headers arrive.
+const COMPLAINTS_ATTEMPT_MS = [4_000, 2_000] as const;
+
+async function requestComplaints(url: URL, fetchImpl: typeof fetch) {
+  for (const [index, timeoutMs] of COMPLAINTS_ATTEMPT_MS.entries()) {
+    const canRetry = index < COMPLAINTS_ATTEMPT_MS.length - 1;
+    const signal = AbortSignal.timeout(timeoutMs);
+    let response: Response;
+    try {
+      response = await fetchImpl(url.toString(), {
+        method: "GET",
+        headers: { accept: "application/json" },
+        signal,
+      });
+      if (response.ok) {
+        const payload = (await response.json()) as {
+          count?: number;
+          results?: Array<Record<string, unknown>>;
+        };
+        if (!Array.isArray(payload?.results)) throw new Error("NHTSA Complaints invalid response");
+        return { count: payload.count, results: payload.results };
+      }
+    } catch (error) {
+      // Fetch rejects with TypeError on transport failures. Invalid JSON or
+      // an invalid successful response must not be cached as zero complaints.
+      if (canRetry && (signal.aborted || error instanceof TypeError)) continue;
+      throw error;
+    }
+    void response.body?.cancel().catch(() => undefined);
+    if (canRetry && [502, 503, 504].includes(response.status) && !response.headers.has("retry-after")) continue;
+    throw new Error(`NHTSA Complaints HTTP ${response.status}`);
+  }
+  throw new Error("NHTSA Complaints unavailable");
+}
+
 /**
  * Fetches and aggregates NHTSA owner complaints by component for a make/model/year.
  */
@@ -323,20 +359,8 @@ export async function fetchNhtsaComplaints(
   url.searchParams.set("model", model);
   url.searchParams.set("modelYear", String(year));
 
-  const response = await fetchImpl(url.toString(), {
-    method: "GET",
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(NHTSA_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`NHTSA Complaints HTTP ${response.status}`);
-  }
-
-  const payload = (await response.json()) as {
-    count?: number;
-    results?: Array<Record<string, unknown>>;
-  };
-  const rawList = Array.isArray(payload?.results) ? payload.results : [];
+  const payload = await requestComplaints(url, fetchImpl);
+  const rawList = payload.results;
   const grouped = new Map<string, NhtsaComplaintComponentSummary>();
 
   for (const item of rawList) {

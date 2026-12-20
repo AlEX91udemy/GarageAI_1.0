@@ -165,6 +165,68 @@ describe("NHTSA VIN decoder and recalls client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  describe("complaints upstream resilience", () => {
+    const vehicle = { make: "Toyota", model: "Camry", year: 2021 };
+    const success = () => Response.json({
+      count: 1, results: [{ components: "ENGINE", summary: "Example complaint." }],
+    });
+
+    it.each(["transport", "gateway"] as const)("retries one transient %s failure and caches only the success", async (failure) => {
+      const http = vi.fn<typeof fetch>();
+      if (failure === "transport") http.mockRejectedValueOnce(new TypeError("fetch failed"));
+      else http.mockResolvedValueOnce(new Response(null, { status: 503 }));
+      http.mockResolvedValueOnce(success());
+      const result = await fetchNhtsaComplaints(vehicle, http);
+      expect(result).toMatchObject({ count: 1, source: "nhtsa_complaints" });
+      expect(await fetchNhtsaComplaints(vehicle, http)).toEqual(result);
+      expect(http).toHaveBeenCalledTimes(2);
+      expect(http.mock.calls[0][0]).toBe(http.mock.calls[1][0]);
+    });
+
+    it("bounds two stalled responses including time spent waiting for the body", async () => {
+      vi.useFakeTimers();
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+      });
+      try {
+        const http = vi.fn<typeof fetch>(async (_url, init) => {
+          const response = new Response("{}");
+          vi.spyOn(response, "json").mockImplementation(() => new Promise((_resolve, reject) => {
+            init!.signal!.addEventListener("abort", () => reject(new Error("body timed out")), { once: true });
+          }));
+          return response;
+        });
+        const failure = expect(fetchNhtsaComplaints(vehicle, http)).rejects.toThrow("body timed out");
+        await vi.advanceTimersByTimeAsync(6_000);
+        await failure;
+        expect(http).toHaveBeenCalledTimes(2);
+        expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([4_000, 2_000]);
+        http.mockResolvedValueOnce(success());
+        expect((await fetchNhtsaComplaints(vehicle, http)).count).toBe(1);
+      } finally {
+        timeout.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
+    it.each([
+      ["client error", () => new Response(null, { status: 400 })],
+      ["rate limit", () => new Response(null, { status: 429 })],
+      ["retry-after", () => new Response(null, { status: 503, headers: { "Retry-After": "30" } })],
+      ["broken JSON", () => new Response("{")],
+      ["missing results", () => Response.json({})],
+    ] as const)("does not retry or cache %s as a successful empty result", async (_reason, failure) => {
+      const http = vi.fn<typeof fetch>().mockResolvedValueOnce(failure());
+      await expect(fetchNhtsaComplaints(vehicle, http)).rejects.toThrow();
+      expect(http).toHaveBeenCalledTimes(1);
+      http.mockResolvedValueOnce(Response.json({ count: 0, results: [] }));
+      await expect(fetchNhtsaComplaints(vehicle, http)).resolves.toMatchObject({ count: 0, topComponents: [] });
+      expect(http).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("builds NHTSA safety snapshot and fails open when one or both endpoints fail or return empty", async () => {
     const partialFailFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
