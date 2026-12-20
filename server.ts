@@ -214,6 +214,12 @@ async function processWithDocumentAi(content: Buffer, mimeType: string, processo
 const trustedProxyHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "0", 10);
 app.set("trust proxy", Number.isInteger(trustedProxyHops) && trustedProxyHops >= 0 ? trustedProxyHops : 0);
 
+// Backups contain private garage data; apply this before parsing/auth so errors are not cacheable either.
+app.use("/api/backup", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
 // Middleware for parsing JSON with a 10mb limit for receipt photos
 app.use(express.json({ limit: "10mb" }));
 
@@ -3146,8 +3152,16 @@ app.get("/api/auth/session", async (req, res) => {
 // ---------------------------------------------------------------------------
 
 app.get("/api/backup/export", requireAuth, (req, res) => {
-  const requestedVehicleId = typeof req.query.vehicleId === "string" ? req.query.vehicleId : null;
-  const vehicleId = requestedVehicleId && dbMemory.vehicles.some((vehicle) => vehicle.id === requestedVehicleId) ? requestedVehicleId : null;
+  const requestedVehicleId = req.query.vehicleId;
+  const hasArraySelector = Object.keys(req.query).some((key) => key.startsWith("vehicleId["));
+  if (hasArraySelector || (requestedVehicleId !== undefined && (
+    typeof requestedVehicleId !== "string"
+    || !requestedVehicleId.trim()
+    || !dbMemory.vehicles.some((vehicle) => vehicle.id === requestedVehicleId)
+  ))) {
+    return res.status(404).json({ error: "Автомобиль не найден" });
+  }
+  const vehicleId = requestedVehicleId;
   const exported = vehicleId ? {
     ...dbMemory,
     vehicles: dbMemory.vehicles.filter((vehicle) => vehicle.id === vehicleId),

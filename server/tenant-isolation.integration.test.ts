@@ -93,6 +93,7 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
           DISABLE_HMR: "true",
           // The HTTP integration server uses disposable test files, never real production data.
           GARAGE_ALLOW_EPHEMERAL_STORAGE: "true",
+          DATABASE_URL: "",
           PORT: String(port),
           GARAGE_DB_FILE: path.join(tempDir, "garage_store.json"),
           GARAGE_SESSIONS_FILE: path.join(tempDir, "sessions.json"),
@@ -276,6 +277,42 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     const aliceServices = await request(alice, "/api/services");
     expect(aliceServices.status).toBe(200);
     expect(await aliceServices.json()).toEqual([expect.objectContaining({ id: aliceService.id, title: "Private service record" })]);
+  });
+
+  it("exports only the requested owned vehicle and never falls back to the full garage for an invalid selection", async () => {
+    const owner = await register("backup-scope-owner");
+    const other = await register("backup-scope-other");
+
+    for (const [auth, id] of [[owner, "backup-owned-a"], [owner, "backup-owned-b"], [other, "backup-foreign"]] as const) {
+      const result = await request(auth, "/api/vehicles", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, make: "Honda", model: "Civic", year: 2020, currentMileage: 1000 }),
+      });
+      expect(result.status).toBe(201);
+    }
+
+    const noSession = await fetch(`${baseUrl}/api/backup/export`);
+    expect(noSession.status).toBe(401);
+    expect(noSession.headers.get("cache-control")).toBe("no-store");
+
+    const full = await request(owner, "/api/backup/export");
+    expect(full.status).toBe(200);
+    expect(full.headers.get("cache-control")).toBe("no-store");
+    expect((await full.json()).vehicles.map((vehicle: { id: string }) => vehicle.id).sort()).toEqual(["backup-owned-a", "backup-owned-b"]);
+
+    const selected = await request(owner, "/api/backup/export?vehicleId=backup-owned-a");
+    expect(selected.status).toBe(200);
+    expect(selected.headers.get("cache-control")).toBe("no-store");
+    expect((await selected.json()).vehicles.map((vehicle: { id: string }) => vehicle.id)).toEqual(["backup-owned-a"]);
+
+    for (const query of ["vehicleId=does-not-exist", "vehicleId=backup-foreign", "vehicleId=", "vehicleId=backup-owned-a&vehicleId=backup-owned-b", "vehicleId%5B%5D=backup-owned-a"]) {
+      const response = await request(owner, `/api/backup/export?${query}`);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.has("content-disposition")).toBe(false);
+      expect(Object.keys(await response.json())).toEqual(["error"]);
+    }
   });
 
   it("isolates all garage collections and rejects cross-user restore references", async () => {
