@@ -173,6 +173,18 @@ try {
   console.log("PASS: garage isolation; no invented profile fields; approved document fields persist; official series page; three scope denials; three urgent warnings; unverified DTC.");
   if (process.argv.includes("--browser")) {
     const { chromium } = await import("@playwright/test");
+    const accessibility = process.argv.includes("--accessibility");
+    const axeViolations = [];
+    const AxeBuilder = accessibility ? (await import("@axe-core/playwright")).default : null;
+    const auditAccessibility = async (label, page, scope) => {
+      if (!AxeBuilder) return;
+      const builder = new AxeBuilder({ page });
+      if (scope) builder.include(scope);
+      const { violations } = await builder.analyze();
+      const summary = violations.map(({ id, impact, nodes }) => ({ id, impact, nodeCount: nodes.length }));
+      axeViolations.push(...summary);
+      console.log("A11Y " + label + ": " + JSON.stringify(summary));
+    };
     const browser = await chromium.launch({ channel: "msedge", headless: true });
     try {
       const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1440, height: 1000 } });
@@ -196,12 +208,14 @@ try {
       await dialog.locator('a[href$="lada_granta_re_24_06_24.pdf#page=119"]').waitFor({ timeout: 15_000 });
       await dialog.getByText("Что делать сейчас", { exact: true }).waitFor();
       await dialog.getByRole("heading", { name: "Источники", exact: true }).waitFor();
+      await auditAccessibility("desktop diagnostic result", page, '[role="dialog"]');
       console.log("PASS: both primary actions are above the fold and the result separates actions from sources on desktop.");
       await dialog.getByRole("button", { name: "Закрыть", exact: true }).last().click();
       await page.getByRole("button", { name: "Главная", exact: true }).first().click();
       await page.locator("#web-scan-vehicle-document").click();
       const scanner = page.getByRole("dialog", { name: "Сканирование авто-документа" });
       await scanner.getByRole("button", { name: /Назад/ }).waitFor();
+      await auditAccessibility("desktop scanner", page, '[role="dialog"]');
       await page.keyboard.press("Shift+Tab");
       assert.equal(await scanner.getByRole("button", { name: "Проверить", exact: true }).evaluate(el => el === document.activeElement), true, "scanner wraps focus");
       await page.keyboard.press("Escape");
@@ -243,6 +257,8 @@ try {
       await page.getByRole("alert").filter({ hasText: "Срочная проверка" }).waitFor();
       await page.locator('a[href$="lada_granta_re_24_06_24.pdf#page=55"]').waitFor({ timeout: 15_000 });
       console.log("PASS: primary actions above the fold at 360×740, urgent result and official source shown (browser viewport, not a physical phone).");
+      await auditAccessibility("mobile urgent result", page);
+      assert.equal(axeViolations.length, 0, "Fix the accessibility violations reported by axe.");
       if (process.argv.includes("--public-ocr")) {
         const sample = await fetch("https://upload.wikimedia.org/wikipedia/commons/0/0d/Svidetelstvo_Volga_2001.jpeg", {
           redirect: "error", signal: AbortSignal.timeout(20_000),

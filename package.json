@@ -23,7 +23,8 @@
     "release:verify-health": "tsx scripts/verify-public-health.ts",
     "release:readiness": "node scripts/release-readiness.mjs",
     "revoke:sessions": "tsx scripts/revoke-all-sessions.ts",
-    "preflight:production": "tsx scripts/production-preflight.ts"
+    "preflight:production": "tsx scripts/production-preflight.ts",
+    "test:accessibility": "node scripts/garageai-qa-diagnostics.mjs --browser --accessibility"
   },
   "dependencies": {
     "@google-cloud/documentai": "^10.2.0",
@@ -45,6 +46,7 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.1.14",
     "@types/express": "^4.17.21",
