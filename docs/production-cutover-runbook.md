@@ -41,3 +41,9 @@ Revoke the exposed OpenRouter and Gemini keys in their provider consoles and cre
 ## Release gate
 
 Set `GARAGE_POSTGRES_READY=true` on the production revision only after provider key rotation, sanitized history review, migration/import, row reconciliation, backup/restore, session revocation, canary tests, monitoring, budget alerts, and rollback readiness are recorded.
+
+### Readiness command: local report vs public gate
+
+- `npm run release:readiness` is a workstation diagnostic. Exit `0` means no executed local check failed; it may still report pending controlled checks and owner gates. It is not approval for public traffic.
+- `node scripts/release-readiness.mjs --strict` is the explicit public gate check. Exit `2` and `blocked-by-pending-gates` mean at least one controlled-production check or external gate is pending; exit `1` means an executed check failed. Only exit `0` with `publicReleaseReady: true` means the script's gates passed. Neither invocation changes traffic.
+- Run production-only checks from the approved environment. The external gate list stays pending until verified evidence is reviewed and reflected in the checklist and readiness policy. Do not remove pending gates just to obtain a successful exit. The strict check does not validate sign-offs automatically or authorize deployment.
