@@ -1,3 +1,4 @@
+import { receiptReplay } from "./server/receiptReplay";
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -1532,6 +1533,10 @@ app.post("/api/services", async (req, res) => {
     notes: asTrimmedString(body.notes, 2000),
   };
 
+  if (typeof body.id === "string" && body.id.startsWith("srv-scan-") && (body.completedTaskId || body.installedPartIds?.length)) return res.status(400).json({ error: "Чек не может завершать задачи или устанавливать выбранные детали" });
+  const replay = receiptReplay("srv", body.id, dbMemory.serviceRecords, newRecord);
+  if (replay.status === "match") return res.status(200).json(replay.record);
+  if (replay.status === "conflict") return res.status(409).json({ error: "Этот чек уже сохранён с другими данными. Проверьте запись в гараже." });
   dbMemory.serviceRecords.unshift(newRecord);
 
   // Auto-update car mileage if record mileage is higher
@@ -1745,6 +1750,9 @@ app.post("/api/fuel", async (req, res) => {
     calculatedConsumption,
   };
 
+  const replay = receiptReplay("fuel", body.id, dbMemory.fuelRecords, newFuel);
+  if (replay.status === "match") return res.status(200).json(replay.record);
+  if (replay.status === "conflict") return res.status(409).json({ error: "Этот чек уже сохранён с другими данными. Проверьте запись в гараже." });
   dbMemory.fuelRecords.unshift(newFuel);
 
   // Update vehicle mileage if higher

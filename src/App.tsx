@@ -597,6 +597,39 @@ export default function App() {
     });
   };
 
+  const handleSaveScannedReceipt = async (record: ServiceRecord | FuelRecord): Promise<boolean> => {
+    const owner = cacheOwnerRef.current;
+    const generation = authLoadGenerationRef.current;
+    if (!garageLoaded || record.vehicleId !== currentVehicle.id || !vehicles.some((v) => v.id === record.vehicleId)
+      || (getActiveUsername() || "guest") !== owner) throw new Error("Гараж изменился. Откройте сканер снова.");
+    const fuel = "liters" in record;
+    if (!window.confirm(`Добавить ${fuel ? "заправку" : "запись обслуживания"} для ${currentVehicle.make} ${currentVehicle.model} на ${record.totalCost} ₽?`)) return false;
+    const withRecord = <T extends { id: string }>(rows: T[], item: T) => [item, ...rows.filter((r) => r.id !== item.id)];
+    const stillCurrent = () => generation === authLoadGenerationRef.current && owner === cacheOwnerRef.current;
+    if (owner === "guest") {
+      // Unlike the general best-effort cache, quota/storage errors must keep the scan open.
+      if (fuel) {
+        const rows = withRecord(fuelRecords, record);
+        localStorage.setItem(cacheKey(owner, "fuel_records"), JSON.stringify(rows));
+        setFuelRecords(rows);
+      } else {
+        const rows = withRecord(serviceRecords, record);
+        localStorage.setItem(cacheKey(owner, "service_records"), JSON.stringify(rows));
+        setServiceRecords(rows);
+      }
+    } else {
+      if (!hasGarageAccess) throw new Error("Гараж недоступен.");
+      if (fuel) {
+        const saved = await apiCreateFuelRecord(record);
+        if (stillCurrent()) setFuelRecords((prev) => withRecord(prev, saved));
+      } else {
+        const saved = await apiCreateServiceRecord(record);
+        if (stillCurrent()) setServiceRecords((prev) => withRecord(prev, saved));
+      }
+    }
+    return true;
+  };
+
   const handleDeleteFuelRecord = (id: string) => {
     const record = fuelRecords.find((item) => item.id === id);
     confirmVehicleCommand("Удалить запись о заправке автомобиля " + currentVehicle.make + " " + currentVehicle.model + (record ? " от " + record.date + "?" : "?"), () => {
@@ -1218,6 +1251,8 @@ export default function App() {
           toFixTasks={toFixTasks}
           garageParts={garageParts}
           tuningStages={tuningStages}
+          receiptOwner={cacheOwner}
+          onSaveScannedReceipt={handleSaveScannedReceipt}
           onAddServiceRecord={handleAddServiceRecord}
           onDeleteServiceRecord={handleDeleteServiceRecord}
           onAddFuelRecord={handleAddFuelRecord}

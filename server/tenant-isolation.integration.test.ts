@@ -154,6 +154,31 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(health).not.toHaveProperty("lastUpdated");
   });
 
+  it("replays confirmed receipt IDs once per owner, rejecting changed data without recording it", async () => {
+    const alice = await register("scan-replay-alice");
+    const bob = await register("scan-replay-bob");
+    const post = (auth: Auth, route: string, value: unknown) => request(auth, route, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(value),
+    });
+    for (const owner of [alice, bob]) {
+      const vehicle = await post(owner, "/api/vehicles", { id: "synthetic-car", make: "Test", model: "Receipt", year: 2020, currentMileage: 10 });
+      expect(vehicle.status).toBe(201);
+      const { id: vehicleId } = await vehicle.json();
+      for (const [prefix, route] of [["srv", "/api/services"], ["fuel", "/api/fuel"]]) {
+        const payload = { id: prefix + "-scan-00000000-0000-4000-8000-000000000001", vehicleId,
+          date: "2026-01-02", mileage: 10, totalCost: 123, ...(prefix === "srv" ? { title: "Test" } : { liters: 1, pricePerLiter: 123 }) };
+        expect((await post(owner, route, payload)).status).toBe(201);
+        const duplicate = await post(owner, route, payload);
+        expect(duplicate.status).toBe(200);
+        expect((await duplicate.json()).id).toBe(payload.id);
+        expect((await post(owner, route, { ...payload, totalCost: 444 })).status).toBe(409);
+        const rows = await (await request(owner, route)).json();
+        expect(rows.filter((r: any) => r.id === payload.id)).toHaveLength(1);
+        expect(rows).toHaveLength(1);
+      }
+    }
+  });
+
   it("rejects anonymous access to private garage routes", async () => {
     const response = await fetch(`${baseUrl}/api/vehicles`);
     expect(response.status).toBe(401);

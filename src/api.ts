@@ -1,3 +1,4 @@
+import { RECEIPT_SAVE_CONFLICT } from "./receiptFields";
 import {
   Vehicle,
   ServiceRecord,
@@ -413,6 +414,7 @@ export async function createServiceRecord(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(record),
   });
+  if (res.status === 409 && record.id?.includes("-scan-") && (await res.json().catch(() => null))?.error === RECEIPT_SAVE_CONFLICT) throw new Error(RECEIPT_SAVE_CONFLICT);
   if (!res.ok) throw new Error("Не удалось сохранить запись ТО");
   return res.json();
 }
@@ -439,6 +441,7 @@ export async function createFuelRecord(fuel: Partial<FuelRecord>): Promise<FuelR
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(fuel),
   });
+  if (res.status === 409 && fuel.id?.includes("-scan-") && (await res.json().catch(() => null))?.error === RECEIPT_SAVE_CONFLICT) throw new Error(RECEIPT_SAVE_CONFLICT);
   if (!res.ok) throw new Error("Не удалось сохранить заправку");
   return res.json();
 }

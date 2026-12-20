@@ -69,6 +69,8 @@ interface MobileAppProps {
   toFixTasks: ToFixTask[];
   garageParts: GaragePart[];
   tuningStages: TuningStage[];
+  receiptOwner?: string;
+  onSaveScannedReceipt?: (record: ServiceRecord | FuelRecord) => Promise<boolean>;
   onAddServiceRecord: (record: ServiceRecord) => void;
   onDeleteServiceRecord: (id: string) => void;
   onAddFuelRecord: (record: FuelRecord) => void;
@@ -114,6 +116,8 @@ export const MobileApp: React.FC<MobileAppProps> = ({
   toFixTasks,
   garageParts,
   tuningStages,
+  receiptOwner,
+  onSaveScannedReceipt,
   onAddServiceRecord,
   onDeleteServiceRecord,
   onAddFuelRecord,
@@ -840,18 +844,9 @@ export const MobileApp: React.FC<MobileAppProps> = ({
             vehicle={currentVehicle}
             serviceRecords={serviceRecords}
             onBack={() => setCurrentScreen("service")}
-            onConfirmFuel={(fuel) => {
-              onAddFuelRecord?.({
-                ...fuel,
-                id: `fuel-scan-${crypto.randomUUID()}`,
-              });
-            }}
-            onConfirmRecord={(rec) => {
-              onAddServiceRecord?.({
-                ...rec,
-                id: `srv-scan-${crypto.randomUUID()}`,
-              });
-            }}
+            key={JSON.stringify([receiptOwner, currentVehicle.id])}
+            onConfirmFuel={(rec) => onSaveScannedReceipt ? onSaveScannedReceipt(rec) : Promise.reject(new Error("Сохранение недоступно."))}
+            onConfirmRecord={(rec) => onSaveScannedReceipt ? onSaveScannedReceipt(rec) : Promise.reject(new Error("Сохранение недоступно."))}
           />
         );
 
