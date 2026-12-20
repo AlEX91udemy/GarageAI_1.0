@@ -25,7 +25,7 @@ describe("verified powertrain choices", () => {
     for (const override of [
       { make: "Toyota" }, { model: "Rogue" }, { model: "Murano CrossCabriolet" }, { generation: "Z51" },
       { generation: "Z52 facelift" }, { generation: undefined }, { market: undefined }, { market: "RU" },
-      { market: "EU" }, { market: "CA" }, { year: undefined }, { year: 2019 }, { year: 2021 }, { year: 2024 },
+      { market: "EU" }, { market: "CA" }, { market: "OTHER" }, { year: undefined }, { year: 2019 }, { year: 2021 }, { year: 2024 },
     ]) expect(getVerifiedPowertrainOptions({ ...nissan, ...override })).toEqual(none);
     for (const override of [
       { model: "Corolla" }, { generation: "E210" }, { year: 2022 }, { year: 2025 }, { market: "RU" },
@@ -36,6 +36,12 @@ describe("verified powertrain choices", () => {
     const chunks: IngestedKnowledgeChunk[] = [];
     const raw = JSON.parse(readFileSync("data/knowledge_chunks.json", "utf8")) as unknown;
     expect(loadReviewedKnowledgeChunks(raw, chunks, [...catalogSources, ...publicKnowledgeSources]).rejected).toBe(0);
+    const tugella = { make: "Geely", model: "Tugella", generation: "FY11 (2020–2023)", year: 2022,
+      engine: "2.0L Drive-E JLH-4G20TDB (238 л.с.)", transmission: "АКПП 8-ст Aisin" };
+    const domestic = (market?: string) => getVehicleRecommendations({ ...tugella, market }, "", chunks)
+      .filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    expect(domestic("RU").some((item) => item.sourceIds.includes("source-geely-tugella-fy11-ru-2022"))).toBe(true);
+    for (const market of ["CA", "OTHER", "EAEU", undefined]) expect(domestic(market)).toEqual([]);
     for (const { modelYears, driveTypes, ...profile } of verifiedPowertrainProfiles) {
       for (const { year, sourceId } of modelYears) {
         expect(publicKnowledgeSources.find((source) => source.id === sourceId)).toMatchObject({

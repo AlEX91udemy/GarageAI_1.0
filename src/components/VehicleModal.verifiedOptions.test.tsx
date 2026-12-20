@@ -66,12 +66,31 @@ describe("VehicleModal reviewed powertrain options", () => {
     }));
   });
 
-  it.each([{ market: "RU" }, { market: undefined }, { year: 2021 }, { generation: "Z51 (2008–2015)" }])(
+  it.each([{ market: "RU" }, { market: "CA" }, { market: "OTHER" }, { market: undefined }, { year: 2021 }, { generation: "Z51 (2008–2015)" }])(
     "keeps the previous choices for an unsupported profile: %j", (change) => {
       mount({ ...murano, ...change });
       expect(openOptions(engineId).map((option) => option.textContent)).not.toContain("3.5L V6 VQ35DE (260 hp)");
       expect(openOptions(transmissionId).map((option) => option.textContent)).not.toContain("Xtronic CVT");
       expect(container.querySelector("#" + engineId)?.textContent).toBe(murano.engine);
+    },
+  );
+
+  it.each([["Канада", "CA"], ["Другой рынок (в том числе ЕАЭС вне России)", "OTHER"], ["Не указан", undefined]])(
+    "selects %s without treating it as USA or Russia", (label, market) => {
+      const save = mount(murano);
+      const selector = container.querySelector<HTMLButtonElement>("#vehiclemodal-market")!;
+      expect(selector.textContent).toBe("США");
+      act(() => selector.click());
+      const choices = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="listbox"] [role="option"]'));
+      expect(choices.map((option) => option.textContent)).toEqual(expect.arrayContaining(["Россия", "США", "Канада"]));
+      expect(choices.map((option) => option.textContent)).not.toContain("Россия / ЕАЭС");
+      expect(choices.map((option) => option.textContent)).not.toContain("США / Канада");
+      select(choices, label);
+      expect(openOptions(engineId).map((option) => option.textContent)).not.toContain("3.5L V6 VQ35DE (260 hp)");
+      expect(save).not.toHaveBeenCalled();
+      const saveButton = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Сохранить параметры");
+      act(() => saveButton?.click());
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ market, engine: murano.engine, transmission: murano.transmission }));
     },
   );
 

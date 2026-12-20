@@ -907,15 +907,17 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 onChange={setMarket}
                 placeholder="Не указан"
                 options={[
-                  { value: "RU", label: "Россия / ЕАЭС" },
+                  { value: "", label: "Не указан" },
+                  { value: "RU", label: "Россия" },
                   { value: "EU", label: "Европа" },
-                  { value: "US", label: "США / Канада" },
+                  { value: "US", label: "США" },
+                  { value: "CA", label: "Канада" },
                   { value: "JP", label: "Япония" },
                   { value: "TH", label: "Таиланд" },
-                  { value: "OTHER", label: "Другой рынок" },
+                  { value: "OTHER", label: "Другой рынок (в том числе ЕАЭС вне России)" },
                 ]}
               />
-              <p className="mt-1 text-[10px] text-neutral-500">Страна, для которой выпущен автомобиль</p>
+              <p className="mt-1 text-[10px] text-neutral-500">Сверьте страну первоначальной поставки с документами</p>
             </div>
             <div>
               <label htmlFor="vehiclemodal-field-1" className="block font-semibold text-neutral-700 mb-1">
