@@ -1,5 +1,5 @@
 import { useModalFocus } from "./useModalFocus";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   X,
   Camera,
@@ -31,6 +31,10 @@ interface ReceiptScannerModalProps {
   onApplyFuel: (data: Omit<FuelRecord, "id" | "vehicleId">) => void;
 }
 
+type ReceiptPreview =
+  | { source: "demo"; image: string; fallbackResult: Record<string, unknown> }
+  | { source: "upload"; image: string };
+
 export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   vehicle,
   serviceRecords = [],
@@ -38,16 +42,18 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   onApplyService,
   onApplyFuel,
 }) => {
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ReceiptPreview | null>(null);
+  const imagePreview = preview?.image ?? null;
+  const scanGeneration = useRef(0);
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<any>(null);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [sampleFallbackResult, setSampleFallbackResult] = useState<any>(null);
   const [copiedAudit, setCopiedAudit] = useState(false);
   const [aiAuditState, setAiAuditState] = useState<{ loading: boolean; data: EstimateAuditAiResponse | null; error: string | null }>({ loading: false, data: null, error: null });
 
   const runDeepModalAudit = async () => {
-    if (!scanResult || aiAuditState.loading) return;
+    if (scanResult?.receiptOrigin !== "upload" || aiAuditState.loading) return;
+    const generation = scanGeneration.current;
     setAiAuditState({ loading: true, data: null, error: null });
     try {
       const data = await requestEstimateAuditAi({
@@ -61,8 +67,9 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
         },
         serviceHistory: buildRecentServiceHistory(serviceRecords, vehicle.id),
       });
-      setAiAuditState({ loading: false, data, error: null });
+      if (generation === scanGeneration.current) setAiAuditState({ loading: false, data, error: null });
     } catch (err) {
+      if (generation !== scanGeneration.current) return;
       setAiAuditState({
         loading: false,
         data: null,
@@ -143,63 +150,53 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
     },
   ];
 
-  const handleScan = async (imageToScan: string | null = imagePreview, fallbackResult: any = sampleFallbackResult) => {
-    if (!imageToScan) return;
-
-    setIsScanning(true);
+  const handleScan = async (input: ReceiptPreview | null = preview) => {
+    if (!input) return;
+    const generation = ++scanGeneration.current;
+    const isCurrent = () => generation === scanGeneration.current;
     setScanError(null);
     setScanResult(null);
+    setCopiedAudit(false);
+    setAiAuditState({ loading: false, data: null, error: null });
 
+    if (input.source === "demo") {
+      // Sample receipts are local previews, never vehicle-specific requests or transactions.
+      setIsScanning(false);
+      setScanResult({ ...input.fallbackResult, receiptOrigin: "demo", recommendations: [] });
+      return;
+    }
+
+    setIsScanning(true);
     try {
-      if (fallbackResult && imageToScan.startsWith("data:image/svg+xml")) {
-        setScanResult({ ...fallbackResult, recommendations: [] });
-        void fetchVehicleRecommendations(vehicle).then((recommendations) => {
-          setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
-        }).catch(() => undefined);
-        return;
-      }
-
-      let detectedMime = "image/jpeg";
-      if (imageToScan.startsWith("data:")) {
-        const match = imageToScan.match(/^data:([^;]+);/);
-        if (match) detectedMime = match[1];
-      }
-
+      const detectedMime = input.image.match(/^data:([^;]+);/)?.[1] || "image/jpeg";
       // Fetch the reviewed instruction guidance in parallel with OCR.
       const recommendationsPromise = fetchVehicleRecommendations(vehicle).catch(() => null);
-      const data = await requestReceiptOcr(imageToScan, detectedMime);
+      const data = await requestReceiptOcr(input.image, detectedMime);
+      if (!isCurrent()) return;
       if (data.operation === "refund" || data.operation === "income") {
-        setScanResult(null);
         setScanError(data.operation === "refund" ? RECEIPT_REFUND_MESSAGE : RECEIPT_INCOME_MESSAGE);
         return;
       }
       setScanResult({
         ...data,
+        receiptOrigin: "upload",
         merchantName: normalizeReceiptMerchant(data.merchantName) ?? "",
         date: normalizeReceiptDate(data.date) ?? "",
         totalAmount: normalizeReceiptAmount(data.totalAmount) ?? "",
         recommendations: [],
       });
       void recommendationsPromise.then((recommendations) => {
-        if (!recommendations) return;
-        setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
+        if (!recommendations || !isCurrent()) return;
+        setScanResult((current: any) => current?.receiptOrigin === "upload"
+          ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) }
+          : current);
       });
     } catch (error) {
-      // Demo presets may use a local fallback when the AI service is unavailable.
-      // Never infer a receipt type by searching inside an encoded image data URL.
-      if (fallbackResult) {
-        setScanResult({ ...fallbackResult, recommendations: [] });
-        void fetchVehicleRecommendations(vehicle).then((recommendations) => {
-          setScanResult((current: any) => current ? { ...current, recommendations: recommendations.recommendations.slice(0, 3) } : current);
-        }).catch(() => undefined);
-      } else {
-        setScanError(error instanceof Error ? error.message : "Не удалось разобрать изображение. Проверьте качество фото.");
-      }
+      if (isCurrent()) setScanError(error instanceof Error ? error.message : "Не удалось разобрать изображение. Проверьте качество фото.");
     } finally {
-      setIsScanning(false);
+      if (isCurrent()) setIsScanning(false);
     }
   };
-
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
@@ -224,11 +221,9 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
         setScanError("Не удалось прочитать изображение. Попробуйте выбрать фото ещё раз.");
         return;
       }
-      setImagePreview(image);
-      setSampleFallbackResult(null);
-      setScanResult(null);
-      setScanError(null);
-      void handleScan(image, null);
+      const next: ReceiptPreview = { source: "upload", image };
+      setPreview(next);
+      void handleScan(next);
     };
     reader.onerror = () => {
       setScanError("Не удалось прочитать файл. Попробуйте другое фото.");
@@ -240,7 +235,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   };
 
   const handleApplyToService = () => {
-    if (!scanResult) return;
+    if (scanResult?.receiptOrigin !== "upload") return;
 
     const parts = (Array.isArray(scanResult.parts) ? scanResult.parts : []).map((p: any, idx: number) => ({
       id: "scan-p-" + idx + "-" + Date.now(),
@@ -282,7 +277,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
   };
 
   const handleApplyToFuel = () => {
-    if (!scanResult) return;
+    if (scanResult?.receiptOrigin !== "upload") return;
 
     const liters = normalizeReceiptAmount(scanResult.fuelDetails?.liters);
     const pricePerLiter = normalizeReceiptAmount(scanResult.fuelDetails?.pricePerLiter);
@@ -357,8 +352,8 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                   type="button"
                   disabled={isScanning}
                   onClick={() => {
-                    setImagePreview(preset.dataUrl);
-                    setSampleFallbackResult(preset.fallbackResult);
+                    scanGeneration.current += 1;
+                    setPreview({ source: "demo", image: preset.dataUrl, fallbackResult: preset.fallbackResult });
                     setScanResult(null);
                     setScanError(null);
                     setAiAuditState({ loading: false, data: null, error: null });
@@ -588,7 +583,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
-                      disabled={aiAuditState.loading}
+                      disabled={scanResult.receiptOrigin !== "upload" || aiAuditState.loading}
                       onClick={() => void runDeepModalAudit()}
                       className="w-full py-2 px-3 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
                     >
@@ -628,11 +623,14 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                 </div>
               )}
 
+              {scanResult.receiptOrigin === "demo" && <p role="status">Демонстрация: образец нельзя сохранить в гараж или отправить на углублённый аудит.</p>}
+
               {/* Action: Import buttons */}
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-2">
                 {scanResult.category === "fuel" ? (
                   <button
                     type="button"
+                    disabled={scanResult.receiptOrigin !== "upload"}
                     onClick={handleApplyToFuel}
                     className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
                   >
@@ -642,6 +640,7 @@ export const ReceiptScannerModal: React.FC<ReceiptScannerModalProps> = ({
                 ) : (
                   <button
                     type="button"
+                    disabled={scanResult.receiptOrigin !== "upload"}
                     onClick={handleApplyToService}
                     className="w-full py-2.5 bg-brand-strong hover:bg-brand text-white text-xs font-bold rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-md active:scale-95"
                   >
