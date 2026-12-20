@@ -2,9 +2,14 @@
   "name": "garageai-1-0",
   "main": "cloudflare-entry.ts",
   "compatibility_date": "2026-10-19",
-  "previews": {},
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build --outDir dist/cloudflare --emptyOutDir"
+  },
+  "previews": {
+    "vars": { "API_ORIGIN": "" }
+  },
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/cloudflare",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
