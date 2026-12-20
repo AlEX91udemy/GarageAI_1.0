@@ -31,7 +31,7 @@ export interface DiagnosticFallbackInput {
     complaintsCount: number;
     topComplaintComponents: Array<{ component: string; count: number; sampleSummary: string }>;
   } | null;
-  fallbackReason: "missing_config" | "provider_error";
+  fallbackReason: "missing_config" | "provider_error" | "unverified_oem";
 }
 
 type Urgency = "high" | "medium" | "low";
@@ -131,9 +131,11 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     ? `${obdEntries.map((e) => e.code).join(", ")}: ${obdEntries[0].meaning}`
     : `Предварительный разбор по симптомам (${carLabel})`;
 
-  const summaryPrefix = input.fallbackReason === "missing_config"
-    ? "Внешний LLM-провайдер на сервере не настроен — выполнен разбор по встроенному справочнику OBD-II и найденным материалам."
-    : "Внешний LLM-провайдер временно недоступен — выполнен разбор по встроенному справочнику OBD-II и найденным материалам.";
+  const summaryPrefix = input.fallbackReason === "unverified_oem"
+    ? "Код производителя нельзя определить без точной комплектации, названия блока и полного кода со сканера. Остальные сигналы разобраны отдельно."
+    : input.fallbackReason === "missing_config"
+      ? "Внешний анализ не настроен. Выполнен предварительный разбор по словарю OBD-II и доступным данным."
+      : "Внешний анализ временно недоступен. Выполнен предварительный разбор по словарю OBD-II и доступным данным.";
 
   const manualHint = input.uploadedManualChunks.length > 0
     ? ` Найдено фрагментов в загруженной инструкции: ${input.uploadedManualChunks.length}.`
@@ -155,7 +157,9 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
       checkMethod: entry.checks.join("; "),
     })),
     diagnosticSteps: diagnosticSteps.slice(0, 6),
-    mechanicTip: "Для полноценного диалогового анализа LLM настройте GEMINI_API_KEY, Vertex AI или OPENROUTER_API_KEY на сервере.",
+    mechanicTip: input.fallbackReason === "unverified_oem"
+      ? "Передайте специалисту полный код, название блока и симптомы, не сбрасывая ошибки до их записи."
+      : "Для более подробного разбора нужны проверенные данные автомобиля и результаты очной диагностики.",
     proTip: "Сохраните стоп-кадр ошибок и историю замен перед визитом в сервис.",
     knowledgeSources: input.knowledgeSources,
     ...(safetyContext ? { nhtsaSafetyContext: safetyContext } : {}),

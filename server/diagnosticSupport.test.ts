@@ -27,7 +27,7 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(resolved[2].urgency).toBe("high");
 
     expect(resolved[3].code).toBe("B1450");
-    expect(resolved[3].system).toContain("Кузовная электроника");
+    expect(resolved[3].scope).toBe("manufacturer_unverified");
 
     expect(resolved[4].system).toContain("ГРМ");
     expect(resolved[4].urgency).toBe("high");
@@ -118,6 +118,41 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(result.safetyAssessment).toContain("[STOP / Park It]");
     expect(result.safetyAssessment).toContain("24V999000");
     expect(result.nhtsaSafetyContext).toEqual(safetyContext);
+  });
+
+  it("keeps an OEM code unresolved across known and unknown makes, without losing other alerts", () => {
+    const input = {
+      vehicleMake: "Ford", vehicleModel: "Fixture", vehicleYear: "2020",
+      problemDescription: "C1201", obdCodes: ["C1201"], conditionTags: [],
+      uploadedManualChunks: [], knowledgeSources: [], fallbackReason: "unverified_oem" as const,
+    };
+    for (const vehicleMake of ["Ford", "Toyota", ""]) {
+      const result = buildDiagnosticFallbackResponse({ ...input, vehicleMake });
+      expect(result.primaryDiagnosis).toContain("зависит от производителя");
+      expect(result.summary).toContain("Код производителя");
+      expect(JSON.stringify(result)).not.toMatch(/Toyota\/Lexus|ABS\/VSC\/TRC/);
+      expect(result.urgency).toBe("medium");
+    }
+    const mixed = buildDiagnosticFallbackResponse({
+      ...input, problemDescription: "C1201 P0300", obdCodes: ["C1201", "P0300"],
+    });
+    expect(mixed.urgency).toBe("high");
+    expect(mixed.safetyAssessment).toContain("остановитесь в безопасном месте");
+    expect(mixed.likelyCauses.some(({ cause }) => cause.startsWith("[P0300]"))).toBe(true);
+    const stopRecall = buildDiagnosticFallbackResponse({
+      ...input,
+      nhtsaSafetyContext: {
+        recallScope: "make_model_year",
+        recallsStatus: "available",
+        complaintsStatus: "unavailable",
+        recallsCount: 1,
+        recalls: [{ campaignNumber: "fixture-stop", component: "AIR BAGS", summary: "", parkIt: true }],
+        complaintsCount: 0,
+        topComplaintComponents: [],
+      },
+    });
+    expect(stopRecall.urgency).toBe("high");
+    expect(stopRecall.safetyAssessment).toContain("[STOP / Park It]");
   });
 
   it("uses the highest known safety risk even when the first code has a low-risk note", () => {

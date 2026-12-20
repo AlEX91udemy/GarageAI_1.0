@@ -3559,6 +3559,15 @@ ${nhtsaSafetyBlock}
       nhtsaSafetyContext,
     };
 
+    // The user-entered make/description cannot establish an ECU-specific
+    // definition. Do not let generation invent one from the code string.
+    if (obdEntries.some((entry) => entry.scope === "manufacturer_unverified")) {
+      return res.json(buildDiagnosticFallbackResponse({
+        ...fallbackInput,
+        fallbackReason: "unverified_oem",
+      }));
+    }
+
     if (!hasTextAiConfiguration(process.env)) {
       return res.json(buildDiagnosticFallbackResponse({
         ...fallbackInput,
