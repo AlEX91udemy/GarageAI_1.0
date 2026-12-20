@@ -3396,8 +3396,13 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       yearEnd: vehicleYear ? Number(vehicleYear) : undefined,
       engine: vehicleEngine || undefined,
       transmission: vehicleTransmission || undefined,
-    }).slice(0, 5);
-    const recommendationContext = getVehicleRecommendations({ make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket, year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission, fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0 }, enrichedQuery).slice(0, 5);
+      driveType: vehicleDriveType || undefined,
+    }, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
+    const recommendationContext = getVehicleRecommendations({
+      make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket,
+      year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission,
+      fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0,
+    }, enrichedQuery, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
     const currentUserId = requestContext.getStore()?.userId ?? null;
     const numericDiagnosticYear = vehicleYear ? Number(vehicleYear) : null;
     const [uploadedManualChunks, nhtsaSafetyContext] = await Promise.all([
@@ -3439,7 +3444,9 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
           "NHTSA: поиск по марке, модели и году; не утверждай применимость к конкретному VIN.",
         ].join("\n")
       : "Данные NHTSA не проверялись: нет пригодных параметров автомобиля.";
-    const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
+    const exactManualRecommendations = recommendationContext.filter((item) =>
+      item.evidenceType === "vehicle_document_excerpt" && item.knowledgeLevel === "configuration"
+    );
     const knowledgeSources = [
       ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
       ...recommendationContext.map((item) => ({
