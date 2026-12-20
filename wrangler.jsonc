@@ -2,6 +2,7 @@
   "name": "garageai-1-0",
   "main": "cloudflare-entry.ts",
   "compatibility_date": "2026-10-19",
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
