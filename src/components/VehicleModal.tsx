@@ -26,6 +26,7 @@ import { decodeVinViaNhtsa, requestVehicleDocumentOcr, VehicleDocumentOcrResult,
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import { CarCascadeSelector } from "./CarCascadeSelector";
 import { CarBodyType, findGeneration } from "../carCatalog";
+import { getVerifiedPowertrainOptions } from "../catalog/verifiedPowertrainProfiles";
 import { decodeVin } from "../mobile/barcodeScannerService";
 import { RoundedSelect } from "./RoundedSelect";
 
@@ -345,7 +346,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     mode === "add" ? "normal" : (currentVehicle?.drivingConditions === "severe" ? "severe" : "normal")
   );
   const matchedGeneration = findGeneration(make, model, generation);
-  const transmissionOptions = uniqueOptions(transmission, matchedGeneration?.transmissionSuggestions, [
+  const verifiedPowertrain = getVerifiedPowertrainOptions({ make, model, generation, market, year: Number(year) });
+  const transmissionOptions = uniqueOptions(transmission, [...verifiedPowertrain.transmissions, ...(matchedGeneration?.transmissionSuggestions ?? [])], [
     "АКПП",
     "МКПП",
     "Вариатор (CVT)",
@@ -356,7 +358,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     "Задний привод",
     "Полный привод (AWD/4WD)",
   ]);
-  const engineOptions = uniqueOptions(engine, matchedGeneration?.engineSuggestions, [
+  const engineOptions = uniqueOptions(engine, [...verifiedPowertrain.engines, ...(matchedGeneration?.engineSuggestions ?? [])], [
     "1.6L бензин",
     "2.0L бензин",
     "2.5L бензин",
