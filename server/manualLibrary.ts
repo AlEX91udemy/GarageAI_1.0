@@ -53,6 +53,74 @@ export interface ManualChunkRecord {
   keywords: string[];
 }
 
+export type ManualChunkApplicability = "matched_dimensions" | "unknown";
+
+export interface ManualChunkSearchParams {
+  userId: string | null;
+  make?: string;
+  model?: string;
+  year?: number | null;
+  engine?: string;
+  transmission?: string;
+  query: string;
+  limit?: number;
+}
+
+type ManualVehicleScope = Pick<IngestedManualRecord, "engineNorm" | "transmissionNorm" | "yearFrom" | "yearTo">;
+
+function normalizeManualScopeDimension(value: unknown): string {
+  const dimension = normalizeDimension(value);
+  return ["unknown", "not specified", "n a", "неизвестно", "не указано"].includes(dimension) ? "" : dimension;
+}
+
+export function prepareManualVehicleScope(params: Pick<ManualChunkSearchParams, "year" | "engine" | "transmission">) {
+  return {
+    year: typeof params.year === "number" && Number.isInteger(params.year) && params.year >= 1900 && params.year <= 2100
+      ? params.year : null,
+    engineNorm: normalizeManualScopeDimension(params.engine),
+    transmissionNorm: normalizeManualScopeDimension(params.transmission),
+  };
+}
+
+function engineCodeWithOptionalDisplacement(label: string): string | null {
+  // Permit "2.0L MR20DD" vs "MR20DD", but never a substring or a different engine suffix.
+  const match = /^(?:(?:\d{1,2}(?: \d{1,2})?)\s*[l\u043b] )?([a-z0-9]+)$/.exec(label);
+  const code = match?.[1];
+  return code && /[a-z]/.test(code) && /\d/.test(code) ? code : null;
+}
+
+/**
+ * Compare declared year/engine/transmission only; this does not certify the full configuration
+ * or authenticity of the source. Missing bounds/fields permit generic fallback, never a match.
+ * Both stores run this classifier after ownership and make/model checks.
+ */
+export function classifyManualVehicleScope(
+  manual: ManualVehicleScope,
+  vehicle: ReturnType<typeof prepareManualVehicleScope>,
+): ManualChunkApplicability | null {
+  const { year, engineNorm, transmissionNorm } = vehicle;
+  const { yearFrom, yearTo } = manual;
+  if (yearFrom !== null && yearTo !== null && yearFrom > yearTo) return null;
+  if (year !== null && ((yearFrom !== null && year < yearFrom) || (yearTo !== null && year > yearTo))) return null;
+
+  const manualEngine = normalizeManualScopeDimension(manual.engineNorm);
+  const manualTransmission = normalizeManualScopeDimension(manual.transmissionNorm);
+  if (engineNorm && manualEngine && engineNorm !== manualEngine) {
+    const requestedCode = engineCodeWithOptionalDisplacement(engineNorm);
+    const declaredCode = engineCodeWithOptionalDisplacement(manualEngine);
+    // If both sides have differing displacement labels, do not erase the conflict.
+    if (!requestedCode || requestedCode !== declaredCode || (engineNorm !== requestedCode && manualEngine !== declaredCode)) {
+      return null;
+    }
+  }
+  if (transmissionNorm && manualTransmission && transmissionNorm !== manualTransmission) return null;
+
+  const boundedYear = year !== null && yearFrom !== null && yearTo !== null;
+  return boundedYear && engineNorm && manualEngine && transmissionNorm && manualTransmission
+    ? "matched_dimensions"
+    : "unknown";
+}
+
 export interface ManualChunkSearchHit {
   manualId: string;
   manualTitle: string;
@@ -61,6 +129,7 @@ export interface ManualChunkSearchHit {
   sectionTitle: string | null;
   content: string;
   score: number;
+  applicability?: ManualChunkApplicability;
   structuredSpecs: ExtractedManualSpecs;
 }
 
@@ -458,70 +527,47 @@ export class ManualLibraryStore {
       .map((entry) => entry.chunk);
   }
 
-  searchRelevantChunks(params: {
-    userId: string | null;
-    make?: string;
-    model?: string;
-    year?: number | null;
-    engine?: string;
-    transmission?: string;
-    query: string;
-    limit?: number;
-  }): ManualChunkSearchHit[] {
+  searchRelevantChunks(params: ManualChunkSearchParams): ManualChunkSearchHit[] {
     const makeNorm = normalizeDimension(params.make);
     const modelNorm = normalizeDimension(params.model);
-    if (!makeNorm || !modelNorm) return [];
-
-    const engineNorm = normalizeDimension(params.engine);
-    const transmissionNorm = normalizeDimension(params.transmission);
-    const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
-
-    // Strict pre-filtering by tenant + make + model + year bounds
-    const matchingManuals = this.manuals.filter((m) => {
-      if (m.userId !== null && m.userId !== params.userId) return false;
-      if (m.makeNorm !== makeNorm || m.modelNorm !== modelNorm) return false;
-      if (typeof params.year === "number" && Number.isInteger(params.year)) {
-        if (m.yearFrom !== null && params.year < m.yearFrom) return false;
-        if (m.yearTo !== null && params.year > m.yearTo) return false;
-      }
-      return true;
-    });
-
-    if (matchingManuals.length === 0) return [];
-    const manualById = new Map(matchingManuals.map((m) => [m.id, m]));
     const { primary: queryTokens, expanded: synonymTokens } = expandAutomotiveQuery(params.query);
+    if (!makeNorm || !modelNorm || queryTokens.length === 0) return [];
 
-    const hits: ManualChunkSearchHit[] = [];
-    for (const chunk of this.chunks) {
-      const manual = manualById.get(chunk.manualId);
-      if (!manual) continue;
-
-      let score = 0;
-      if (engineNorm && manual.engineNorm && (engineNorm.includes(manual.engineNorm) || manual.engineNorm.includes(engineNorm))) {
-        score += 2;
-      }
-      if (transmissionNorm && manual.transmissionNorm && (transmissionNorm.includes(manual.transmissionNorm) || manual.transmissionNorm.includes(transmissionNorm))) {
-        score += 1;
-      }
-
-      const textScore = scoreChunkTokens(chunk, queryTokens, synonymTokens);
-      if (queryTokens.length > 0 && textScore === 0) continue;
-      score += textScore;
-
-      if (score > 0) {
-        hits.push({
-          manualId: manual.id,
-          manualTitle: manual.title,
-          documentHash: manual.documentHash,
-          pageNumber: chunk.pageNumber,
-          sectionTitle: chunk.sectionTitle,
-          content: chunk.content,
-          score,
-          structuredSpecs: manual.structuredSpecs,
-        });
-      }
+    const vehicleScope = prepareManualVehicleScope(params);
+    const limit = Math.max(1, Math.min(params.limit ?? 6, 12));
+    const eligible = new Map<string, { manual: IngestedManualRecord; applicability: ManualChunkApplicability }>();
+    for (const manual of this.manuals) {
+      if (manual.userId !== null && manual.userId !== params.userId) continue;
+      if (manual.makeNorm !== makeNorm || manual.modelNorm !== modelNorm) continue;
+      const applicability = classifyManualVehicleScope(manual, vehicleScope);
+      if (applicability) eligible.set(manual.id, { manual, applicability });
     }
 
-    return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+    if (eligible.size === 0) return [];
+    const hits: ManualChunkSearchHit[] = [];
+    for (const chunk of this.chunks) {
+      const match = eligible.get(chunk.manualId);
+      if (!match) continue;
+      const score = scoreChunkTokens(chunk, queryTokens, synonymTokens);
+      if (score <= 0) continue;
+      const { manual, applicability } = match;
+      hits.push({
+        manualId: manual.id,
+        manualTitle: manual.title,
+        documentHash: manual.documentHash,
+        pageNumber: chunk.pageNumber,
+        sectionTitle: chunk.sectionTitle,
+        content: chunk.content,
+        score,
+        applicability,
+        structuredSpecs: manual.structuredSpecs,
+      });
+    }
+
+    return hits.sort((a, b) =>
+      Number(b.applicability === "matched_dimensions") - Number(a.applicability === "matched_dimensions")
+      || b.score - a.score
+      || a.pageNumber - b.pageNumber
+    ).slice(0, limit);
   }
 }

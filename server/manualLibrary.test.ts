@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ManualLibraryStore,
+  classifyManualVehicleScope,
+  prepareManualVehicleScope,
   chunkManualPages,
   normalizeExtractedManualSpecs,
 } from "./manualLibrary";
@@ -90,6 +92,52 @@ describe("ManualLibraryStore & PDF chunking", () => {
     expect(userAManuals).toHaveLength(1);
     expect(store.deleteManual("user-b", userAManuals[0].id)).toBe(false);
     expect(store.deleteManual("user-a", userAManuals[0].id)).toBe(true);
+  });
+
+
+  it("uses only relevant, compatible chunks and makes incomplete scope explicit", () => {
+    const store = new ManualLibraryStore(null);
+    const add = (title: string, extra: {
+      userId?: string | null; yearFrom?: number; yearTo?: number; engine?: string; transmission?: string;
+    } = {}, topic = "Coolant capacity and the reference fluid used for this application.") =>
+      store.ingestManual({
+        userId: "owner", make: "Nissan", model: "X-Trail",
+        yearFrom: 2018, yearTo: 2020, engine: "MR20DD", transmission: "CVT",
+        ...extra, title, pages: [{ pageNumber: 1, text: `${topic}\nReference document: ${title}.` }],
+      });
+
+    add("matched");
+    add("other-engine", { engine: "MR20DDX" });
+    add("other-gearbox", { transmission: "6AT" });
+    add("other-year", { yearFrom: 2021, yearTo: 2023 });
+    add("other-owner", { userId: "other" });
+    add("global-without-engine", { userId: null, engine: undefined });
+    add("without-gearbox", { transmission: "not specified" });
+    add("without-year-bound", { yearTo: undefined });
+    add("unrelated", {}, "Rear window wiper removal instructions and blade reference.");
+    const search = { userId: "owner", make: "Nissan", model: "X-Trail", year: 2019, engine: "2.0L MR20DD", transmission: "cvt", query: "coolant" };
+    const hits = store.searchRelevantChunks(search);
+    expect(hits[0]).toMatchObject({ manualTitle: "matched", applicability: "matched_dimensions" });
+    expect(hits.slice(1).map(({ manualTitle, applicability }) => [manualTitle, applicability])).toEqual([
+      ["global-without-engine", "unknown"], ["without-gearbox", "unknown"], ["without-year-bound", "unknown"],
+    ]);
+    expect(store.searchRelevantChunks({ ...search, query: "???" })).toEqual([]);
+    expect(store.searchRelevantChunks({ ...search, query: "sunroof" })).toEqual([]);
+    expect(store.searchRelevantChunks({ ...search, userId: null }).map(({ manualTitle }) => manualTitle)).toEqual(["global-without-engine"]);
+    expect(store.searchRelevantChunks({ ...search, transmission: undefined }).every(({ applicability }) => applicability === "unknown")).toBe(true);
+  });
+
+  it("rejects known mismatches, does not extrapolate one-sided years, and does not infer gearbox aliases", () => {
+    const scope = prepareManualVehicleScope({ year: 2019, engine: "MR20DD", transmission: "6AT" });
+    const manual = { yearFrom: 2019, yearTo: 2019, engineNorm: "2.0 L MR20DD", transmissionNorm: "6AT" };
+    expect(classifyManualVehicleScope(manual, scope)).toBe("matched_dimensions");
+    expect(classifyManualVehicleScope({ ...manual, yearFrom: null }, scope)).toBe("unknown");
+    expect(classifyManualVehicleScope({ ...manual, yearTo: 2018 }, scope)).toBeNull();
+    expect(classifyManualVehicleScope({ ...manual, engineNorm: "MR20DDX" }, scope)).toBeNull();
+    expect(classifyManualVehicleScope({ ...manual, transmissionNorm: "AT" }, scope)).toBeNull();
+    expect(classifyManualVehicleScope({ ...manual, engineNorm: "2.5L MR20DD" }, prepareManualVehicleScope({
+      year: 2019, engine: "2.0L MR20DD", transmission: "6AT",
+    }))).toBeNull();
   });
 
   it("normalizes extracted manual specs safely", () => {
