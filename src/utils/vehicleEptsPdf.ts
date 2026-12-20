@@ -1,3 +1,4 @@
+import { parseDocumentManufactureYear } from "./vehicleYear";
 import type { VehicleDocumentOcrResult } from "../api";
 import { extractTextPagesFromPdf } from "./pdfManualExtractor";
 
@@ -32,10 +33,11 @@ export function parseVehicleEptsText(text: string): VehicleDocumentOcrResult | n
     if (yearField) {
       // PDF table cells can have slightly different baselines, so an adjacent
       // value may precede its label. Only accept an isolated, unambiguous year.
-      const yearOnly = /^(?:19[7-9]\d|20[0-2]\d|2030)$/;
       const candidates = yearField[1] ? [yearField[1]] : [lines[index - 1], lines[index + 1]];
-      const valid = candidates.filter((candidate): candidate is string => Boolean(candidate && yearOnly.test(candidate)));
-      years.push(...valid.map(Number));
+      for (const candidate of candidates) {
+        const year = parseDocumentManufactureYear(candidate);
+        if (year !== undefined) years.push(year);
+      }
     }
   }
 

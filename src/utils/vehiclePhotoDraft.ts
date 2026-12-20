@@ -1,3 +1,4 @@
+import { parseDocumentManufactureYear } from "./vehicleYear";
 import type { VehicleDocumentOcrResult } from "../api";
 
 type PhotoDraft =
@@ -24,8 +25,7 @@ export function prepareVehiclePhotoDraft(
   }
 
   // Ignore labels and partial guesses on blank, degraded, or cropped cards.
-  if (!result.make?.trim() || !result.model?.trim() || !Number.isInteger(result.year) ||
-      result.year! < 1970 || result.year! > 2030 ||
+  if (!result.make?.trim() || !result.model?.trim() || parseDocumentManufactureYear(result.year) === undefined ||
       result.make.trim().toUpperCase() === result.model.trim().toUpperCase()) {
     return { ok: false, reason: "unreadable" };
   }

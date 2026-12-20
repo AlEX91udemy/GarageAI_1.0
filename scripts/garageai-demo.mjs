@@ -17,7 +17,12 @@ if (!existsSync(path.join(root, "dist", "server.cjs"))) {
   process.exit(1);
 }
 
-const garage = path.join(root, "artifacts", "demo", "local-garage");
+const requestedPort = process.argv[2] ?? "3210";
+if (!/^\d{4,5}$/.test(requestedPort) || Number(requestedPort) < 1024 || Number(requestedPort) > 65535) {
+  console.error("Choose a local port between 1024 and 65535.");
+  process.exit(1);
+}
+const garage = path.join(root, "artifacts", "demo", requestedPort === "3210" ? "local-garage" : "local-garage-" + requestedPort);
 mkdirSync(garage, { recursive: true });
 const platformEnvironment = new Set([
   "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC",
@@ -30,7 +35,7 @@ const env = Object.fromEntries(
 Object.assign(env, {
   NODE_ENV: "development",
   GARAGE_DEMO_LOOPBACK: "1",
-  PORT: "3210",
+  PORT: requestedPort,
   GARAGE_DB_FILE: path.join(garage, "garage_store.json"),
   GARAGE_SESSIONS_FILE: path.join(garage, "sessions.json"),
 });

@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeDiagnosticResult, validateDiagnosticResult } from "./validation";
+import { isValidDate, sanitizeDiagnosticResult, validateDiagnosticResult } from "./validation";
+import { parseVehicleManufactureYear } from "../src/utils/vehicleYear";
+import { parseOptionalVehicleVin, parseVehicleMileage } from "../src/utils/vehicleInput";
+
+it("rejects normalized calendar dates and accepts actual leap days", () => {
+  expect(isValidDate("2025-02-29")).toBe(false);
+  expect(isValidDate("2026-04-31")).toBe(false);
+  expect(isValidDate("2024-02-29")).toBe(true);
+});
+
+it("validates manufactured years and integer mileage without coercing unknown values", () => {
+  for (const invalid of [1800, 2027, 2020.5, [2020], null, "", "2e3"]) expect(parseVehicleManufactureYear(invalid, 2026)).toBeUndefined();
+  expect(parseVehicleManufactureYear("2020", 2026)).toBe(2020);
+  for (const invalid of [null, [], false, "", Infinity, 10_000_000, 1.5, -1]) expect(parseVehicleMileage(invalid)).toBeUndefined();
+  expect(parseVehicleMileage(0)).toBe(0);
+  expect(parseVehicleMileage("3000")).toBe(3000);
+  expect(parseOptionalVehicleVin("")).toBeUndefined();
+  expect(parseOptionalVehicleVin("invalid VIN")).toBeNull();
+});
 
 const validResult = {
   summary: "Требуется очная проверка.",

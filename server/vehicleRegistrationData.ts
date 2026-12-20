@@ -1,4 +1,5 @@
 import type { VehicleRegistrationData } from "../src/types";
+import { isValidDate } from "./validation";
 
 const numericFields = {
   engineDisplacementCc: [400, 12_000],
@@ -22,9 +23,7 @@ export function sanitizeVehicleRegistrationData(value: unknown): VehicleRegistra
   }
   for (const key of ["registrationDate", "stsIssueDate"] as const) {
     const date = input[key];
-    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const when = new Date(date);
-    if (!Number.isNaN(+when) && when.toISOString().slice(0, 10) === date) result[key] = date;
+    if (typeof date === "string" && isValidDate(date)) result[key] = date;
   }
   if (typeof input.stsNumber === "string" && input.stsNumber.length <= 32) {
     const number = input.stsNumber.trim().toUpperCase();

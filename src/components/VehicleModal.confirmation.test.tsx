@@ -119,11 +119,14 @@ describe("explicit vehicle profile facts", () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }
+  function selectYear(select: HTMLSelectElement, value: string) {
+    act(() => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  }
   function submit() { act(() => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }); }
 
   it("does not make up a year, mileage, model or powertrain in a fresh form or on choosing catalog entries", () => {
     const p = renderModal({ initialMode: "add", currentVehicle: undefined, allVehicles: [] });
-    const year = container.querySelector<HTMLInputElement>("input.vehicle-year-field")!;
+    const year = container.querySelector<HTMLSelectElement>("select.vehicle-year-field")!;
     const mileage = container.querySelector<HTMLInputElement>('input[type="number"][min="0"]')!;
     expect(year.value).toBe(""); expect(mileage.value).toBe("");
     choose("make", /Nissan/i);
@@ -140,14 +143,22 @@ describe("explicit vehicle profile facts", () => {
 
     change(mileage, "0"); submit();
     expect(p.onAddVehicle).not.toHaveBeenCalled();
-    change(year, "2031"); submit();
+    const options = Array.from(year.options, option => option.value);
+    expect(options).toContain("2011");
+    expect(options).not.toContain("1800");
+    expect(options).not.toContain("2001");
+    selectYear(year, "1800"); submit();
     expect(p.onAddVehicle).not.toHaveBeenCalled();
-    change(year, "2011"); submit();
+    selectYear(year, "other");
+    expect(Array.from(year.options, option => option.value)).toContain("2001");
+    expect(Array.from(year.options, option => option.value)).not.toContain(String(new Date().getUTCFullYear() + 1));
+    selectYear(year, "catalog");
+    selectYear(year, "2011"); submit();
     expect(p.onAddVehicle).toHaveBeenCalledWith(expect.objectContaining({ make: "Nissan", model: "X-Trail", year: 2011, currentMileage: 0, engine: "", transmission: "", driveType: "", fuelType: "", bodyType: undefined }));
   });
   it("preserves a stored year, accepts an explicit year suggestion, and clears both numeric fields on a fresh card", () => {
     renderModal({ currentVehicle: { ...vehicle, make: "Nissan", model: "X-Trail", generation: "T31 Рестайлинг (2011–2015)", year: 2014 } });
-    const year = container.querySelector<HTMLInputElement>("input.vehicle-year-field")!;
+    const year = container.querySelector<HTMLSelectElement>("select.vehicle-year-field")!;
     expect(year.value).toBe("2014");
     const chip = container.querySelector<HTMLButtonElement>('button[title^="Установить рекомендованный год"]')!;
     expect(chip).not.toBeNull();
@@ -179,7 +190,7 @@ describe("explicit vehicle profile facts", () => {
     expect(valueNextTo("Дата регистрации")).toBe("2017-09-11");
     expect(valueNextTo("Дата выдачи СТС")).toBe("2021-06-05");
     act(() => Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Заполнить автомобиль")!.click());
-    expect(container.querySelector<HTMLInputElement>("input.vehicle-year-field")?.value).toBe("2017");
+    expect(container.querySelector<HTMLSelectElement>("select.vehicle-year-field")?.value).toBe("2017");
     expect(p.onAddVehicle).not.toHaveBeenCalled();
   });
 });

@@ -94,6 +94,8 @@ import {
 } from "./server/diagnosticSupport";
 import { buildDiagnosticSelectionPrompt, buildLocalDiagnosticResponse, buildSelectedDiagnosticResponse, combineDiagnosticComplaint } from "./server/diagnosticHypothesisSelection";
 import { normalizeReceiptAmount, normalizeReceiptDate, normalizeReceiptMerchant } from "./src/receiptFields";
+import { parseVehicleManufactureYear } from "./src/utils/vehicleYear";
+import { parseOptionalVehicleVin, parseVehicleMileage } from "./src/utils/vehicleInput";
 import {
   SESSION_RENEW_THRESHOLD_MS,
   SESSION_TTL_MS,
@@ -1279,12 +1281,16 @@ app.post("/api/vehicles", async (req, res) => {
   if (body.bodyType !== undefined && !VALID_BODY_TYPES.has(body.bodyType)) {
     return res.status(400).json({ error: "Некорректный тип кузова" });
   }
-  if (!isValidYear(body.year)) {
+  const vehicleYear = parseVehicleManufactureYear(body.year);
+  if (vehicleYear === undefined) {
     return res.status(400).json({ error: "Укажите корректный год выпуска" });
   }
-  if (body.currentMileage !== undefined && (!Number.isFinite(Number(body.currentMileage)) || Number(body.currentMileage) < 0)) {
-    return res.status(400).json({ error: "Некорректный пробег" });
+  const currentMileage = parseVehicleMileage(body.currentMileage);
+  if (currentMileage === undefined) {
+    return res.status(400).json({ error: "Укажите пробег целым числом километров, от 0 до 9 999 999" });
   }
+  const vin = parseOptionalVehicleVin(body.vin);
+  if (vin === null) return res.status(400).json({ error: "VIN должен содержать 17 латинских букв и цифр без I, O и Q" });
 
   const colorHex =
     typeof body.colorHex === "string" && /^#[0-9a-f]{6}$/i.test(body.colorHex)
@@ -1308,16 +1314,16 @@ app.post("/api/vehicles", async (req, res) => {
     make: asTrimmedString(body.make, 100),
     model: asTrimmedString(body.model, 100),
     generation: asTrimmedString(body.generation, 100),
-    year: Number(body.year),
+    year: vehicleYear,
     licensePlate: asTrimmedString(body.licensePlate, 32),
-    vin: asTrimmedString(body.vin, 32),
+    vin,
     engine: asTrimmedString(body.engine, 100),
     fuelType: asTrimmedString(body.fuelType, 60) || undefined,
     transmission: asTrimmedString(body.transmission, 60),
     driveType: asTrimmedString(body.driveType, 60) || undefined,
     registrationData: sanitizeVehicleRegistrationData(body.registrationData),
     ...(body.drivingConditions ? { drivingConditions: body.drivingConditions } : {}),
-    currentMileage: Number(body.currentMileage) || 0,
+    currentMileage,
     lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
     colorHex,
     bodyType: body.bodyType,
@@ -1346,11 +1352,13 @@ app.put("/api/vehicles/:id", async (req, res) => {
   if (updates.bodyType !== undefined && !VALID_BODY_TYPES.has(updates.bodyType)) {
     return res.status(400).json({ error: "Некорректный тип кузова" });
   }
-  if (updates.year !== undefined && !isValidYear(updates.year)) {
+  const vehicleYear = parseVehicleManufactureYear(updates.year);
+  if (updates.year !== undefined && vehicleYear === undefined) {
     return res.status(400).json({ error: "Некорректный год выпуска" });
   }
-  if (updates.currentMileage !== undefined && asNonNegativeNumber(updates.currentMileage) === null) {
-    return res.status(400).json({ error: "Некорректный пробег" });
+  const currentMileage = parseVehicleMileage(updates.currentMileage);
+  if (updates.currentMileage !== undefined && currentMileage === undefined) {
+    return res.status(400).json({ error: "Укажите пробег целым числом километров, от 0 до 9 999 999" });
   }
   if (
     updates.colorHex !== undefined &&
@@ -1369,6 +1377,10 @@ app.put("/api/vehicles/:id", async (req, res) => {
   }
 
   const current = dbMemory.vehicles[index];
+  const vin = parseOptionalVehicleVin(updates.vin);
+  if (vin === null && updates.vin !== current.vin) {
+    return res.status(400).json({ error: "VIN должен содержать 17 латинских букв и цифр без I, O и Q" });
+  }
   const market = resolveVehicleMarketUpdate(current, updates);
   if (market.error) return res.status(400).json({ error: market.error });
   dbMemory.vehicles[index] = {
@@ -1377,9 +1389,9 @@ app.put("/api/vehicles/:id", async (req, res) => {
     make: updates.make !== undefined ? asTrimmedString(updates.make, 100) : current.make,
     model: updates.model !== undefined ? asTrimmedString(updates.model, 100) : current.model,
     generation: updates.generation !== undefined ? asTrimmedString(updates.generation, 100) : current.generation,
-    year: updates.year !== undefined ? Number(updates.year) : current.year,
+    year: vehicleYear ?? current.year,
     licensePlate: updates.licensePlate !== undefined ? asTrimmedString(updates.licensePlate, 32) : current.licensePlate,
-    vin: updates.vin !== undefined ? asTrimmedString(updates.vin, 32) : current.vin,
+    vin: updates.vin === undefined || vin === null ? current.vin : vin,
     engine: updates.engine !== undefined ? asTrimmedString(updates.engine, 100) : current.engine,
     registrationData: updates.registrationData !== undefined
       ? sanitizeVehicleRegistrationData({
@@ -1391,7 +1403,7 @@ app.put("/api/vehicles/:id", async (req, res) => {
     transmission: updates.transmission !== undefined ? asTrimmedString(updates.transmission, 60) : current.transmission,
     driveType: updates.driveType !== undefined ? asTrimmedString(updates.driveType, 60) : current.driveType,
     drivingConditions: updates.drivingConditions !== undefined ? updates.drivingConditions : current.drivingConditions,
-    currentMileage: updates.currentMileage !== undefined ? Number(updates.currentMileage) : current.currentMileage,
+    currentMileage: currentMileage ?? current.currentMileage,
     colorHex: updates.colorHex !== undefined ? updates.colorHex : current.colorHex,
     bodyType: updates.bodyType !== undefined ? updates.bodyType : current.bodyType,
     photoUrl:
@@ -1415,8 +1427,8 @@ app.put("/api/vehicles/:id", async (req, res) => {
 
 app.patch("/api/vehicles/:id/mileage", async (req, res) => {
   const { mileage } = req.body;
-  const numMileage = Number(mileage);
-  if (isNaN(numMileage) || numMileage < 0) {
+  const numMileage = parseVehicleMileage(mileage);
+  if (numMileage === undefined) {
     return res.status(400).json({ error: "Некорректное значение пробега" });
   }
 
@@ -1499,7 +1511,7 @@ app.post("/api/services", async (req, res) => {
   if (!dbMemory.vehicles.some((vehicle) => vehicle.id === body.vehicleId)) {
     return res.status(404).json({ error: "Автомобиль не найден" });
   }
-  const mileage = asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = parseVehicleMileage(body.mileage) ?? null;
   if (!isValidDate(body.date) || mileage === null) {
     return res.status(400).json({ error: "Некорректная дата или пробег" });
   }
@@ -1617,7 +1629,7 @@ app.put("/api/services/:id", async (req, res) => {
   if (body.date !== undefined && !isValidDate(body.date)) {
     return res.status(400).json({ error: "Некорректная дата записи" });
   }
-  const mileage = body.mileage === undefined ? current.mileage : asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = body.mileage === undefined ? current.mileage : parseVehicleMileage(body.mileage) ?? null;
   const laborCost = body.laborCost === undefined ? current.laborCost : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
   const totalCost = body.totalCost === undefined ? current.totalCost : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
   if (mileage === null || laborCost === null || totalCost === null) {
@@ -1732,7 +1744,7 @@ app.post("/api/fuel", async (req, res) => {
   if (totalCost === null) {
     return res.status(400).json({ error: "Сумма заправки должна быть неотрицательным числом" });
   }
-  const mileage = body.mileage === undefined ? 0 : asStrictNonNegativeNumber(body.mileage, 1_000_000_000);
+  const mileage = body.mileage === undefined ? 0 : parseVehicleMileage(body.mileage) ?? null;
   if (mileage === null) {
     return res.status(400).json({ error: "Пробег должен быть неотрицательным числом" });
   }

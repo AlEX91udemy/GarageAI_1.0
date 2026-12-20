@@ -1,3 +1,4 @@
+import { parseDocumentManufactureYear } from "../src/utils/vehicleYear";
 import sharp from "sharp";
 import { recognizeDocumentImage } from "./documentOcr";
 
@@ -38,8 +39,8 @@ export function resolveLegacyStsFields(ru: Pair, repeated: Pair, years: Pair) {
   const [y, yy] = years;
   const value = y.text.trim();
   if (y.confidence < 70 || yy.confidence < 70 || value !== yy.text.trim() || !/^(?:19|20)\d{2}$/.test(value)) return null;
-  const year = Number(value);
-  if (year < 1970 || year > new Date().getUTCFullYear() + 1) return null;
+  const year = parseDocumentManufactureYear(value);
+  if (year === undefined) return null;
   return { documentType: "sts" as const, make: a[1], model: a[2], year };
 }
 

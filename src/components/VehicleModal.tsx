@@ -31,6 +31,9 @@ import { decodeVin } from "../mobile/barcodeScannerService";
 import { RoundedSelect } from "./RoundedSelect";
 import { prepareVehiclePhotoDraft } from "../utils/vehiclePhotoDraft";
 import { prepareVehiclePhotoInput } from "../utils/vehiclePhotoInput";
+import { parseVehicleManufactureYear, vehicleManufactureYears } from "../utils/vehicleYear";
+import { vehicleCatalogYearSuggestions } from "../utils/vehicleCatalogYears";
+import { MAX_VEHICLE_MILEAGE_KM, parseOptionalVehicleVin, parseVehicleMileage } from "../utils/vehicleInput";
 
 const STANDARD_VEHICLE_COLOR = "#dc2626";
 
@@ -389,6 +392,12 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     mode === "add" ? undefined : currentVehicle?.bodyType
   );
   const [year, setYear] = useState<number | "">(mode === "add" ? "" : (currentVehicle?.year ?? ""));
+  const [chooseOutsideCatalog, setChooseOutsideCatalog] = useState(false);
+  const validYear = parseVehicleManufactureYear(year);
+  const allYears = vehicleManufactureYears();
+  const catalogYears = vehicleCatalogYearSuggestions(make, model, generation);
+  const usesCatalog = catalogYears.length > 0;
+  const documentYearMode = usesCatalog && (chooseOutsideCatalog || (validYear !== undefined && !catalogYears.includes(validYear)));
   const [engine, setEngine] = useState(mode === "add" ? "" : (currentVehicle?.engine || ""));
   const [fuelType, setFuelType] = useState(mode === "add" ? "" : (currentVehicle?.fuelType || ""));
   const [transmission, setTransmission] = useState(mode === "add" ? "" : (currentVehicle?.transmission || ""));
@@ -449,7 +458,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
       const { decoded } = response;
       if (decoded.make) setMake(decoded.make);
       if (decoded.model) setModel(decoded.model);
-      if (decoded.year) setYear(decoded.year);
+      // NHTSA returns a model year, not the manufacture year printed on the vehicle document.
       if (decoded.bodyType) setBodyType(decoded.bodyType);
       if (decoded.engine) setEngine(decoded.engine);
       if (decoded.fuelType) setFuelType(decoded.fuelType);
@@ -481,7 +490,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     if (data.make) setMake(data.make.trim());
     if (data.model) setModel(data.model.trim());
     if (data.generation) setGeneration(data.generation.trim());
-    if (data.year && data.year >= 1970 && data.year <= 2030) setYear(data.year);
+    const documentYear = parseVehicleManufactureYear(data.year);
+    if (documentYear !== undefined) setYear(documentYear);
     if (data.licensePlate) setLicensePlate(data.licensePlate.trim().toUpperCase());
     if (data.vin) {
       const normalizedVin = data.vin.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -511,9 +521,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     if (!isGenericModel) {
       setModel(decoded.model.replace(/ \(F30\)$/, ""));
     }
-    if (decoded.year) {
-      setYear(decoded.year);
-    }
+    const savedYear = parseVehicleManufactureYear(decoded.year);
+    if (savedYear !== undefined) setYear(savedYear);
   }, [vin, currentVehicle, allVehicles]);
 
   const applyPreset = (p: typeof PRESETS[0]) => {
@@ -538,6 +547,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     setConfirmedMarket(undefined);
     setBodyType(undefined);
     setYear("");
+    setChooseOutsideCatalog(false);
     setEngine("");
     setFuelType("");
     setTransmission("");
@@ -551,8 +561,11 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!make.trim() || !model.trim() || year === "" || !Number.isInteger(year) || year < 1970 || year > 2030 ||
-        mileage === "" || !Number.isSafeInteger(mileage) || mileage < 0) return;
+    const validMileage = parseVehicleMileage(mileage);
+    const parsedVin = parseOptionalVehicleVin(vin);
+    const unchangedLegacyVin = mode === "edit" && vin === currentVehicle?.vin;
+    if (!make.trim() || !model.trim() || validYear === undefined || validMileage === undefined ||
+        (parsedVin === null && !unchangedLegacyVin)) return;
 
     if (mode === "edit" && currentVehicle) {
       const updated: Vehicle = {
@@ -563,16 +576,16 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         market,
         confirmedMarket: confirmedMarketForProfile,
         bodyType,
-        year,
+        year: validYear,
         engine: engine.trim(),
         fuelType: fuelType.trim(),
         transmission: transmission.trim(),
         driveType: driveType.trim(),
         drivingConditions,
-        currentMileage: mileage,
+        currentMileage: validMileage,
         colorHex: currentVehicle.colorHex || STANDARD_VEHICLE_COLOR,
         licensePlate: currentVehicle?.licensePlate, // Locked upon creation
-        vin: vin.trim().toUpperCase() || undefined,
+        vin: unchangedLegacyVin ? currentVehicle.vin : parsedVin ?? "",
         registrationData,
         photoUrl: undefined,
         lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
@@ -587,16 +600,16 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         market: market || undefined,
         confirmedMarket: confirmedMarketForProfile,
         bodyType,
-        year,
+        year: validYear,
         engine: engine.trim(),
         fuelType: fuelType.trim(),
         transmission: transmission.trim(),
         driveType: driveType.trim(),
         drivingConditions,
-        currentMileage: mileage,
+        currentMileage: validMileage,
         colorHex,
         licensePlate: licensePlate.trim() || undefined,
-        vin: vin.trim().toUpperCase() || undefined,
+        vin: parsedVin ?? undefined,
         registrationData,
         photoUrl: undefined,
         lastMileageUpdate: new Date().toLocaleDateString("ru-RU"),
@@ -780,8 +793,14 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             fuelType={fuelType}
             transmission={transmission}
             driveType={driveType}
-            onChangeMake={(m) => setMake(m)}
-            onChangeModel={(mod) => setModel(mod)}
+            onChangeMake={(value) => {
+              if (value !== make) { setYear(""); setChooseOutsideCatalog(false); }
+              setMake(value);
+            }}
+            onChangeModel={(value) => {
+              if (value !== model) { setYear(""); setChooseOutsideCatalog(false); }
+              setModel(value);
+            }}
             onChangeGeneration={(gen) => setGeneration(gen)}
             onChangeBodyType={(bt) => setBodyType(bt)}
             onChangeYear={(y) => setYear(y)}
@@ -832,7 +851,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
             {/* VIN Number */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="font-semibold text-neutral-700 flex items-center gap-1">
+                <label htmlFor="vehiclemodal-vin" className="font-semibold text-neutral-700 flex items-center gap-1">
                   <Shield className="w-3.5 h-3.5 text-neutral-500" />
                   <span>VIN-номер (17 символов)</span>
                 </label>
@@ -843,13 +862,16 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <div className="flex gap-1.5">
                 <input
                   type="text"
+                  id="vehiclemodal-vin"
                   maxLength={17}
+                  pattern={mode === "edit" && vin === currentVehicle?.vin ? undefined : "[A-HJ-NPR-Z0-9]{17}"}
+                  title="17 латинских букв и цифр, без I, O и Q. Если VIN нет, оставьте поле пустым."
                   value={vin}
                   onChange={(e) => {
                     setVin(e.target.value.toUpperCase());
                     setNhtsaError(null);
                   }}
-                  placeholder="JN1TBNT31U0048123"
+                  placeholder="17 символов, если есть"
                   className="min-w-0 flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold uppercase focus:outline-none focus:border-brand"
                 />
                 <button
@@ -906,18 +928,32 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
           {/* Row 4: Year, Transmission, Drive Type */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5" style={{ order: 3 }}>
             <div>
-              <label className="block font-semibold text-neutral-700 mb-1">
+              <label htmlFor="vehiclemodal-year" className="block font-semibold text-neutral-700 mb-1">
                 Год выпуска <span className="text-brand-strong">*</span>
               </label>
-              <input
-                type="number"
-                min="1970"
-                max="2030"
-                value={year}
-                onChange={(e) => setYear(e.target.value === "" ? "" : Number(e.target.value))}
+              <select
+                id="vehiclemodal-year"
+                value={validYear ?? ""}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "other" || value === "catalog") {
+                    setChooseOutsideCatalog(value === "other");
+                    setYear("");
+                    return;
+                  }
+                  setYear(parseVehicleManufactureYear(value) ?? "");
+                }}
                 className="vehicle-year-field w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold focus:outline-none focus:ring-0 focus:border-brand"
                 required
-              />
+              >
+                <option value="" disabled>{documentYearMode ? "Выберите год из СТС / ПТС" : "Выберите год"}</option>
+                {(usesCatalog && !documentYearMode ? catalogYears : allYears).map((value) => (
+                  <option value={value} key={value}>{value}</option>
+                ))}
+                {usesCatalog && <option value={documentYearMode ? "catalog" : "other"}>
+                  {documentYearMode ? "Вернуться к годам модели" : "Другой год по документу"}
+                </option>}
+              </select>
             </div>
             <div>
               <label htmlFor="vehiclemodal-market" className="block font-semibold text-neutral-700 mb-1">Страна / рынок поставки</label>
@@ -1002,6 +1038,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                 <input
                   type="number"
                   min="0"
+                  max={MAX_VEHICLE_MILEAGE_KM}
+                  step={1}
                   value={mileage}
                   onChange={(e) => setMileage(e.target.value === "" ? "" : Number(e.target.value))}
                   className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 pr-10 py-2 text-xs font-mono font-bold"

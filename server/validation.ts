@@ -8,7 +8,9 @@ export function isValidYear(value: unknown): boolean {
 }
 
 export function isValidDate(value: unknown): boolean {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 export function asTrimmedString(value: unknown, maxLength = 500): string {
@@ -22,7 +24,7 @@ export function asNonNegativeNumber(value: unknown, max = 1_000_000_000): number
 }
 
 export function asStrictNonNegativeNumber(value: unknown, max = 1_000_000_000): number | null {
-  if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return null;
+  if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) return null;
   const num = Number(value);
   if (!Number.isFinite(num) || num < 0 || num > max) return null;
   return num;

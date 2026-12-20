@@ -295,7 +295,7 @@ try {
         assert.equal(Object.hasOwn(result, "rawText"), false, "do not return raw text");
         await freshScanner.getByRole("button", { name: "Заполнить автомобиль", exact: true }).click();
         await freshScanner.waitFor({ state: "hidden" });
-        assert.equal(await scanPage.locator("input.vehicle-year-field").inputValue(), "2001");
+        assert.equal(await scanPage.locator("select.vehicle-year-field").inputValue(), "2001");
         assert.equal(garageWrites, 0, "recognized values remain only in the editable draft");
         console.log("PASS: public GAZ STS, correct make/model/year and no VIN or automatic garage write.");
       }

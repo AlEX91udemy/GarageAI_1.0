@@ -1,3 +1,4 @@
+import { parseDocumentManufactureYear } from "../src/utils/vehicleYear";
 import { normalizeReceiptDate } from "../src/receiptFields";
 import { normalizeExtractedVin, normalizeOcrHomoglyphs, normalizeRussianPlate } from "./documentOcr";
 
@@ -194,7 +195,7 @@ export function parseVehicleDocumentText(rawInputText: string): ParsedVehicleDoc
   // layout as a fallback; a lone year without a label is not evidence.
   const standaloneYearMatch = rawText.match(/^[ \t]*((?:19|20)\d{2})[ \t]+[BВ][ \t]+\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d{2}(?=[ \t\r]|$)/imu);
   const yearRaw = Number(yearLabelMatch?.[1] || standaloneYearMatch?.[1]);
-  const year = Number.isInteger(yearRaw) && yearRaw >= 1970 && yearRaw <= 2030 ? yearRaw : null;
+  const year = Number.isInteger(yearRaw) ? parseDocumentManufactureYear(yearRaw) ?? null : null;
 
   // Engine displacement (P.1 / см3, accounting for Cyrillic Р homoglyph and label words)
   const ccMatch =
@@ -325,14 +326,14 @@ export function normalizeVehicleDocumentResult(
     enginePowerHp = Math.round(enginePowerKw * 1.35962);
   }
 
-  const year = toPositiveNumber(input.year, 1970, 2030) ?? fromFallback?.year ?? null;
+  const year = parseDocumentManufactureYear(input.year) ?? fromFallback?.year ?? null;
 
   return {
     documentType,
     make: sanitizeLineText(input.make, 60) ?? fromFallback?.make ?? null,
     model: sanitizeLineText(input.model, 80) ?? fromFallback?.model ?? null,
     generation: sanitizeLineText(input.generation, 80) ?? fromFallback?.generation ?? null,
-    year: year ? Math.round(year) : null,
+    year,
     licensePlate,
     vin,
     engine: sanitizeLineText(input.engine, 100) ?? fromFallback?.engine ?? null,

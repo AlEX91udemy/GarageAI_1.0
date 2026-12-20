@@ -1,3 +1,4 @@
+import { parseVehicleMileage } from "./utils/vehicleInput";
 import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import {
   Home,
@@ -505,6 +506,7 @@ export default function App() {
 
   // Handlers
   const persistMileage = (newMileage: number) => {
+    if (parseVehicleMileage(newMileage) === undefined) return;
     setVehicles((prev) =>
       prev.map((v) =>
         v.id === currentVehicle.id
@@ -516,6 +518,10 @@ export default function App() {
   };
 
   const handleUpdateMileage = (newMileage: number) => {
+    if (parseVehicleMileage(newMileage) === undefined) {
+      window.alert("Укажите пробег целым числом километров, от 0 до 9 999 999.");
+      return;
+    }
     confirmVehicleCommand(`Подтвердить изменение пробега ${currentVehicle.make} ${currentVehicle.model} на ${newMileage.toLocaleString("ru-RU")} км?`, () => {
       persistMileage(newMileage);
     });

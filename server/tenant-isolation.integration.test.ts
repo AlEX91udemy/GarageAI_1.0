@@ -144,7 +144,7 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
   it("binds exact estimate evidence to the explicitly confirmed vehicle in the session garage", async () => {
     const owner = await register("market-owner-spec");
     const other = await register("market-other-spec");
-    const fixture = { make: "Toyota", model: "Corolla Cross", generation: "XG10", market: "US", year: 2023,
+    const fixture = { make: "Toyota", model: "Corolla Cross", generation: "XG10", market: "US", year: 2023, currentMileage: 20_000,
       engine: "2.0L Dynamic Force Hybrid (196 hp)", transmission: "E-CVT", driveType: "AWD" };
     const json = (method: string, value: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
     const create = await request(owner, "/api/vehicles", json("POST", fixture));
@@ -192,6 +192,27 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     const restoredVehicle = await (await request(other, vehiclePath)).json();
     expect(restoredVehicle).toMatchObject({ market: "US" });
     expect(restoredVehicle).not.toHaveProperty("confirmedMarket");
+  });
+
+  it("rejects invalid vehicle dates, years, mileage and VIN without changing the saved vehicle", async () => {
+    const owner = await register("vehicle-field-bounds");
+    const fixture = { make: "Nissan", model: "X-Trail", year: 2011, currentMileage: 0 };
+    const json = (method: string, value: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+    for (const invalid of [
+      { year: 1800 }, { year: new Date().getUTCFullYear() + 1 },
+      { currentMileage: undefined }, { currentMileage: null }, { currentMileage: 20.5 }, { vin: "INVALID" },
+    ]) expect((await request(owner, "/api/vehicles", json("POST", { ...fixture, ...invalid }))).status).toBe(400);
+    const created = await request(owner, "/api/vehicles", json("POST", fixture));
+    expect(created.status).toBe(201);
+    const saved = await created.json();
+    const path = "/api/vehicles/" + saved.id;
+    for (const patch of [{ year: 1800 }, { currentMileage: null }, { currentMileage: 10_000_000 }, { vin: "INVALID" }]) {
+      expect((await request(owner, path, json("PUT", patch))).status).toBe(400);
+    }
+    for (const mileage of [null, false, 1.5, "Infinity"]) {
+      expect((await request(owner, path + "/mileage", json("PATCH", { mileage }))).status).toBe(400);
+    }
+    expect(await (await request(owner, path)).json()).toMatchObject({ year: 2011, currentMileage: 0 });
   });
 
   it("keeps the public health response free of configuration and tenant details", async () => {

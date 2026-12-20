@@ -29,7 +29,10 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-      if (!env.API_ORIGIN) return Response.json({ error: "API origin is not configured" }, { status: 503 });
+      if (!env.API_ORIGIN) return Response.json({
+        error: "В этой версии сервер не подключён. Вход, регистрация и синхронизация недоступны; можно продолжить в гостевом режиме.",
+        code: "API_ORIGIN_UNAVAILABLE",
+      }, { status: 503, headers: { "cache-control": "no-store" } });
       try { return await fetch(apiRequest(request, env.API_ORIGIN)); }
       catch { return Response.json({ error: "API is unavailable" }, { status: 502 }); }
     }
