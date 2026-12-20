@@ -87,6 +87,7 @@ export const AiMechanicModal: React.FC<AiMechanicModalProps> = ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          vehicleId: vehicle.id,
           make: vehicle.make,
           model: vehicle.model,
           generation: vehicle.generation,

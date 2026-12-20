@@ -132,6 +132,8 @@ export interface VehicleRegistrationData {
   stsIssueDate?: string;
 }
 
+export type ConfirmedVehicleMarket = "RU" | "EU" | "US" | "CA" | "JP" | "TH" | "ZA";
+
 export interface Vehicle {
   id: string;
   make: string;
@@ -139,6 +141,8 @@ export interface Vehicle {
   generation?: string;
   /** Country/market the vehicle was originally specified for, e.g. RU, EU, US. */
   market?: string;
+  /** Owner explicitly selected this exact market; absent on legacy/unknown profiles. */
+  confirmedMarket?: ConfirmedVehicleMarket;
   year: number;
   licensePlate?: string;
   vin?: string;

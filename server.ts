@@ -66,6 +66,7 @@ import { generateEmailCode, hashEmailCode, normalizeEmail } from "./server/email
 import { safeHttpErrorResponse } from "./server/httpErrorResponse";
 import { classifyReceiptText, getReceiptContentRejection, isReceiptRefund, parseBankReceiptText, parseLocalReceiptText, parseReceiptText } from "./server/receiptClassification";
 import { normalizeVehicleDocumentResult, parseVehicleDocumentText } from "./server/vehicleDocumentOcr";
+import { resolveConfirmedGroundingVehicle, resolveVehicleMarketUpdate } from "./server/vehicleMarketConfirmation";
 import { decodeFiscalReceiptQr } from "./server/receiptQr";
 import { decodeNhtsaVin, fetchNhtsaComplaints, fetchNhtsaRecalls, fetchNhtsaSafetySnapshot, isValidVin, normalizeVin } from "./server/nhtsa";
 import {
@@ -1297,7 +1298,10 @@ app.post("/api/vehicles", async (req, res) => {
     return res.status(400).json({ error: "Некорректные условия эксплуатации" });
   }
 
+  const market = resolveVehicleMarketUpdate({}, req.body);
+  if (market.error) return res.status(400).json({ error: market.error });
   const newVehicle: Vehicle = {
+    ...market.fields,
     id: uniqueId(body.id, "car", dbMemory.vehicles),
     make: asTrimmedString(body.make, 100),
     model: asTrimmedString(body.model, 100),
@@ -1362,8 +1366,11 @@ app.put("/api/vehicles/:id", async (req, res) => {
   }
 
   const current = dbMemory.vehicles[index];
+  const market = resolveVehicleMarketUpdate(current, updates);
+  if (market.error) return res.status(400).json({ error: market.error });
   dbMemory.vehicles[index] = {
     ...current,
+    ...market.fields,
     make: updates.make !== undefined ? asTrimmedString(updates.make, 100) : current.make,
     model: updates.model !== undefined ? asTrimmedString(updates.model, 100) : current.model,
     generation: updates.generation !== undefined ? asTrimmedString(updates.generation, 100) : current.generation,
@@ -3365,6 +3372,7 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       req.body.vehicle && typeof req.body.vehicle === "object" && !Array.isArray(req.body.vehicle)
         ? req.body.vehicle
         : {
+            id: req.body.vehicleId,
             make: req.body.make,
             model: req.body.model,
             generation: req.body.generation,
@@ -3406,11 +3414,13 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       .filter(Boolean)
       .join(" ");
 
+    const confirmedVehicle = resolveConfirmedGroundingVehicle(dbMemory.vehicles, vehicle);
+    const confirmedMarket = confirmedVehicle?.market;
     const knowledgeContext = searchKnowledge(enrichedQuery, {
       brand: vehicleMake || undefined,
       model: vehicleModel || undefined,
       generation: vehicleGeneration || undefined,
-      market: vehicleMarket || undefined,
+      market: confirmedMarket,
       yearStart: vehicleYear ? Number(vehicleYear) : undefined,
       yearEnd: vehicleYear ? Number(vehicleYear) : undefined,
       engine: vehicleEngine || undefined,
@@ -3418,7 +3428,7 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
       driveType: vehicleDriveType || undefined,
     }, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
     const recommendationContext = getVehicleRecommendations({
-      make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: vehicleMarket,
+      make: vehicleMake, model: vehicleModel, generation: vehicleGeneration, market: confirmedMarket,
       year: vehicleYear ? Number(vehicleYear) : undefined, engine: vehicleEngine, transmission: vehicleTransmission,
       fuelType: asTrimmedString(vehicle.fuelType, 80), driveType: vehicleDriveType, currentMileage: currentMileage ?? 0,
     }, enrichedQuery, undefined, { matchPolicy: "exact_configuration" }).slice(0, 5);
@@ -3498,7 +3508,7 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
 
 ДАННЫЕ АВТОМОБИЛЯ:
 - Марка и модель: ${vehicleMake || "Не указана"} ${vehicleModel} (${vehicleGeneration})
-- Рынок спецификации: ${vehicleMarket || "Не указан"}
+- Рынок спецификации: ${vehicleMarket || "Не указан"}${vehicleMarket && !confirmedMarket ? " (не подтверждён для заводских данных)" : ""}
 - Год выпуска: ${vehicleYear || "Не указан"}
 - Текущий пробег: ${currentMileage !== null ? currentMileage.toLocaleString("ru-RU") + " км" : "Не указан"}
 - Двигатель / КПП: ${vehicleEngine || "Стандарт"} / ${vehicleTransmission || "Стандарт"}
@@ -4364,7 +4374,8 @@ app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
       ...estimate.parts.map((p) => p.name),
     ].filter(Boolean).join(" ").slice(0, 300);
 
-    const evidence = searchQuery ? getVehicleRecommendations(vehicle, searchQuery, undefined, { matchPolicy: "exact_configuration" })
+    const confirmedVehicle = resolveConfirmedGroundingVehicle(dbMemory.vehicles, rawVehicle);
+    const evidence = searchQuery && confirmedVehicle ? getVehicleRecommendations(confirmedVehicle, searchQuery, undefined, { matchPolicy: "exact_configuration" })
       .filter((item) => item.evidenceType === "vehicle_document_excerpt" && item.knowledgeLevel === "configuration" && item.citation)
       .slice(0, 5)
       .map((item, index) => ({

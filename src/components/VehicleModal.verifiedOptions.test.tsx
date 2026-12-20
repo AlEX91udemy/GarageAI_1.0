@@ -5,7 +5,7 @@ import type { Vehicle } from "../types";
 import { VehicleModal } from "./VehicleModal";
 
 const murano: Vehicle = {
-  id: "us-murano", make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", year: 2020,
+  id: "us-murano", make: "Nissan", model: "Murano", generation: "Z52 (2014–2023)", market: "US", confirmedMarket: "US", year: 2020,
   engine: "3.5L V6 VQ35DE (249 л.с.)", transmission: "Вариатор Xtronic CVT", driveType: "Полный привод AWD",
   currentMileage: 36_000, lastMileageUpdate: "2026-12-20",
 };
@@ -62,7 +62,7 @@ describe("VehicleModal reviewed powertrain options", () => {
     expect(saveButton).toBeDefined();
     act(() => saveButton!.click());
     expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      market: "US", engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Xtronic CVT", driveType: murano.driveType,
+      market: "US", confirmedMarket: "US", engine: "3.5L V6 VQ35DE (260 hp)", transmission: "Xtronic CVT", driveType: murano.driveType,
     }));
   });
 
@@ -90,9 +90,28 @@ describe("VehicleModal reviewed powertrain options", () => {
       expect(save).not.toHaveBeenCalled();
       const saveButton = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "Сохранить параметры");
       act(() => saveButton?.click());
-      expect(save).toHaveBeenCalledWith(expect.objectContaining({ market, engine: murano.engine, transmission: murano.transmission }));
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ market: market ?? "", confirmedMarket: market === "CA" ? "CA" : undefined, engine: murano.engine, transmission: murano.transmission }));
     },
   );
+
+  it("requires a legacy owner to reselect even the same market, without saving automatically", () => {
+    const save = mount({ ...murano, confirmedMarket: undefined });
+    expect(openOptions(engineId).map((option) => option.textContent)).not.toContain("3.5L V6 VQ35DE (260 hp)");
+    act(() => container.querySelector<HTMLButtonElement>("#" + engineId)?.click());
+    expect(container.textContent).toContain("выберите его заново");
+    const button = container.querySelector<HTMLButtonElement>("#vehiclemodal-market")!;
+    expect(button.textContent).toBe("США");
+    act(() => button.click());
+    const sameMarket = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="listbox"] [role="option"]'))
+      .find((option) => option.textContent === "США");
+    expect(sameMarket?.getAttribute("aria-selected")).toBe("true");
+    act(() => sameMarket!.click());
+    expect(openOptions(engineId).map((option) => option.textContent)).toContain("3.5L V6 VQ35DE (260 hp)");
+    expect(save).not.toHaveBeenCalled();
+    const saveButton = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === "Сохранить параметры");
+    act(() => saveButton?.click());
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ market: "US", confirmedMarket: "US", engine: murano.engine }));
+  });
 
   it("adds the Toyota US hybrid label without duplicating E-CVT or choosing it automatically", () => {
     mount({ ...murano, make: "Toyota", model: "Corolla Cross", generation: "XG10 (2020–н.в.)", year: 2024,

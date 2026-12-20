@@ -20,7 +20,7 @@ import {
   Upload,
   Loader2,
 } from "lucide-react";
-import { Vehicle, VehicleRegistrationData } from "../types";
+import { Vehicle, VehicleRegistrationData, type ConfirmedVehicleMarket } from "../types";
 import { nhtsaCountLabel } from "../utils/diagnosticTasks";
 import { decodeVinViaNhtsa, requestVehicleDocumentOcr, VehicleDocumentOcrResult, type NhtsaVinResponse } from "../api";
 import { LicensePlateBadge } from "./LicensePlateBadge";
@@ -334,6 +334,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
   const [model, setModel] = useState(mode === "add" ? "" : (currentVehicle?.model || ""));
   const [generation, setGeneration] = useState(mode === "add" ? "" : (currentVehicle?.generation || ""));
   const [market, setMarket] = useState(mode === "add" ? "" : (currentVehicle?.market || ""));
+  const [confirmedMarket, setConfirmedMarket] = useState<ConfirmedVehicleMarket | undefined>(mode === "add" ? undefined : currentVehicle?.confirmedMarket);
+  const confirmedMarketForProfile = market === confirmedMarket ? confirmedMarket : undefined;
   const [bodyType, setBodyType] = useState<CarBodyType>(
     mode === "add" ? "suv" : (currentVehicle?.bodyType || "suv")
   );
@@ -346,7 +348,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     mode === "add" ? "normal" : (currentVehicle?.drivingConditions === "severe" ? "severe" : "normal")
   );
   const matchedGeneration = findGeneration(make, model, generation);
-  const verifiedPowertrain = getVerifiedPowertrainOptions({ make, model, generation, market, year: Number(year) });
+  const verifiedPowertrain = getVerifiedPowertrainOptions({ make, model, generation, market: confirmedMarketForProfile, year: Number(year) });
   const transmissionOptions = uniqueOptions(transmission, [...verifiedPowertrain.transmissions, ...(matchedGeneration?.transmissionSuggestions ?? [])], [
     "АКПП",
     "МКПП",
@@ -521,6 +523,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     setMake("");
     setModel("");
     setGeneration("");
+    setMarket("");
+    setConfirmedMarket(undefined);
     setBodyType("suv");
     setYear(2024);
     setEngine("");
@@ -544,7 +548,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         make: make.trim(),
         model: model.trim(),
         generation: generation.trim() || undefined,
-        market: market || undefined,
+        market,
+        confirmedMarket: confirmedMarketForProfile,
         bodyType,
         year: Number(year),
         engine: engine.trim(),
@@ -568,6 +573,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         model: model.trim(),
         generation: generation.trim() || undefined,
         market: market || undefined,
+        confirmedMarket: confirmedMarketForProfile,
         bodyType,
         year: Number(year),
         engine: engine.trim() || "2.0L",
@@ -634,6 +640,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   setMake(currentVehicle.make || "");
                   setModel(currentVehicle.model || "");
                   setGeneration(currentVehicle.generation || "");
+                  setMarket(currentVehicle.market || "");
+                  setConfirmedMarket(currentVehicle.confirmedMarket);
                   setBodyType(currentVehicle.bodyType || "suv");
                   setYear(currentVehicle.year || 2023);
                   setEngine(currentVehicle.engine || "");
@@ -904,7 +912,10 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
               <RoundedSelect
                 id="vehiclemodal-market"
                 value={market}
-                onChange={setMarket}
+                onChange={(value) => {
+                  setMarket(value);
+                  setConfirmedMarket(value && value !== "OTHER" ? value as ConfirmedVehicleMarket : undefined);
+                }}
                 placeholder="Не указан"
                 options={[
                   { value: "", label: "Не указан" },
@@ -917,7 +928,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   { value: "OTHER", label: "Другой рынок (в том числе ЕАЭС вне России)" },
                 ]}
               />
-              <p className="mt-1 text-[10px] text-neutral-500">Сверьте страну первоначальной поставки с документами</p>
+              <p className="mt-1 text-[10px] text-neutral-500">{confirmedMarketForProfile ? "Страна первоначальной поставки" : "Для точных данных сверьте рынок с документами и выберите его заново"}</p>
             </div>
             <div>
               <label htmlFor="vehiclemodal-field-1" className="block font-semibold text-neutral-700 mb-1">

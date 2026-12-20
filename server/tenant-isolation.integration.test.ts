@@ -140,6 +140,60 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
+
+  it("binds exact estimate evidence to the explicitly confirmed vehicle in the session garage", async () => {
+    const owner = await register("market-owner-spec");
+    const other = await register("market-other-spec");
+    const fixture = { make: "Toyota", model: "Corolla Cross", generation: "XG10", market: "US", year: 2023,
+      engine: "2.0L Dynamic Force Hybrid (196 hp)", transmission: "E-CVT", driveType: "AWD" };
+    const json = (method: string, value: unknown) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+    const create = await request(owner, "/api/vehicles", json("POST", fixture));
+    expect(create.status).toBe(201);
+    const saved = await create.json() as { id: string; market?: string; confirmedMarket?: string };
+    expect(saved).toMatchObject({ market: "US" });
+    expect(saved).not.toHaveProperty("confirmedMarket");
+    const audit = async (viewer: Auth, vehicle: object) => {
+      const response = await request(viewer, "/api/ai/audit-estimate", json("POST", {
+        vehicle, estimate: { title: "Топливный бак" },
+      }));
+      expect(response.status).toBe(200);
+      return await response.json() as { verdict: string; mode: string };
+    };
+    const payload = { ...fixture, id: saved.id, confirmedMarket: "US" };
+    expect(await audit(owner, payload)).toMatchObject({ mode: "catalog_only", verdict: expect.stringContaining("Нет проверенных фрагментов") });
+    const vehiclePath = "/api/vehicles/" + saved.id;
+    expect((await request(owner, vehiclePath, json("PUT", { market: "US", confirmedMarket: "RU" }))).status).toBe(400);
+    const fix = await request(owner, vehiclePath, json("PUT", { market: "US", confirmedMarket: "US" }));
+    expect(fix.status).toBe(200);
+    expect(await fix.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    const directCreate = await request(owner, "/api/vehicles", json("POST", { ...fixture, confirmedMarket: "US" }));
+    expect(directCreate.status).toBe(201);
+    expect(await directCreate.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    const ownAudit = await audit(owner, { ...fixture, id: saved.id });
+    expect(ownAudit).toMatchObject({ mode: "catalog_only", verdict: expect.stringContaining("временно недоступна") });
+    for (const wrong of [
+      { ...payload, id: undefined }, { ...payload, engine: "20L Dynamic Force Hybrid (196 hp)" },
+      { ...payload, year: 2024 }, { ...payload, market: "CA" },
+    ]) expect((await audit(owner, wrong)).verdict).toContain("Нет проверенных фрагментов");
+    expect((await audit(other, payload)).verdict).toContain("Нет проверенных фрагментов");
+    const mileage = await request(owner, vehiclePath, json("PUT", { currentMileage: 20_000 }));
+    expect(await mileage.json()).toMatchObject({ market: "US", confirmedMarket: "US" });
+    for (const declared of ["CA", "US", ""]) {
+      const changed = await request(owner, vehiclePath, json("PUT", { market: declared }));
+      expect(changed.status).toBe(200);
+      const profile = await changed.json();
+      expect(profile).not.toHaveProperty("confirmedMarket");
+      if (declared) expect(profile).toMatchObject({ market: declared });
+      else expect(profile).not.toHaveProperty("market");
+    }
+    expect((await audit(owner, payload)).verdict).toContain("Нет проверенных фрагментов");
+    const imported = await request(other, "/api/backup/import", json("POST", { vehicles: [payload] }));
+    expect(imported.status).toBe(200);
+    const restoredVehicle = await (await request(other, vehiclePath)).json();
+    expect(restoredVehicle).toMatchObject({ market: "US" });
+    expect(restoredVehicle).not.toHaveProperty("confirmedMarket");
+  });
+
   it("keeps the public health response free of configuration and tenant details", async () => {
     const response = await fetch(`${baseUrl}/api/health`);
     expect(response.status).toBe(200);
