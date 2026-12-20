@@ -81,10 +81,7 @@ import {
   ManualLibraryStore,
   normalizeExtractedManualSpecs,
 } from "./server/manualLibrary";
-import {
-  buildEstimateAuditPrompt,
-  normalizeEstimateAuditAiResponse,
-} from "./server/estimateAuditAi";
+import { auditEstimateWithEvidence } from "./server/estimateAuditAi";
 import {
   applyDiagnosticSafetyFloor,
   buildDiagnosticFallbackResponse,
@@ -4299,109 +4296,75 @@ app.post("/api/ai/audit-estimate", enforceAiRateLimit, async (req, res) => {
       return res.status(400).json({ error: "Данные сметы СТО не переданы." });
     }
 
-    const safeMake = normalizePartLookupText(rawVehicle.make, 80);
-    const safeModel = normalizePartLookupText(rawVehicle.model, 120);
-    const numericYear = Number(rawVehicle.year);
-    const validYear = Number.isInteger(numericYear) && numericYear >= 1900 && numericYear <= 2100 ? numericYear : undefined;
-    const works = Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20) : [];
-    const parts = Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20) : [];
+    const vehicle = {
+      make: normalizePartLookupText(rawVehicle.make, 80),
+      model: normalizePartLookupText(rawVehicle.model, 120),
+      year: isValidYear(rawVehicle.year) ? Number(rawVehicle.year) : undefined,
+      generation: normalizePartLookupText(rawVehicle.generation, 80) || undefined,
+      market: normalizePartLookupText(rawVehicle.market, 40) || undefined,
+      engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
+      transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+      driveType: normalizePartLookupText(rawVehicle.driveType, 80) || undefined,
+      fuelType: normalizePartLookupText(rawVehicle.fuelType, 40) || undefined,
+      currentMileage: asStrictNonNegativeNumber(rawVehicle.currentMileage) ?? undefined,
+    };
+    const numberField = (value: unknown) =>
+      typeof value === "number" || (typeof value === "string" && value.trim())
+        ? asStrictNonNegativeNumber(value) ?? undefined
+        : undefined;
+    const estimate = {
+      title: normalizePartLookupText(rawEstimate.title, 160),
+      totalCost: numberField(rawEstimate.totalCost),
+      works: Array.isArray(rawEstimate.works) ? rawEstimate.works.slice(0, 20).map((w) => ({
+        description: normalizePartLookupText(w?.description, 160),
+        cost: numberField(w?.cost),
+      })) : [],
+      parts: Array.isArray(rawEstimate.parts) ? rawEstimate.parts.slice(0, 20).map((p) => ({
+        name: normalizePartLookupText(p?.name, 140),
+        brand: normalizePartLookupText(p?.brand, 60),
+        partNumber: normalizePartLookupText(p?.partNumber, 40),
+        quantity: numberField(p?.quantity),
+        unitPrice: numberField(p?.unitPrice ?? p?.price),
+      })) : [],
+    };
     const searchQuery = [
-      normalizePartLookupText(rawEstimate.title, 120),
-      ...works.map((w: any) => normalizePartLookupText(w?.description, 80)),
-      ...parts.map((p: any) => normalizePartLookupText(p?.name, 80)),
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .slice(0, 300) || "масло свечи тормоза ТО интервал";
+      estimate.title,
+      ...estimate.works.map((w) => w.description),
+      ...estimate.parts.map((p) => p.name),
+    ].filter(Boolean).join(" ").slice(0, 300);
 
-    const currentUserId = requestContext.getStore()?.userId ?? null;
-    const manualChunks = safeMake && safeModel
-      ? await searchScopedManualChunks({
-          userId: currentUserId,
-          make: safeMake,
-          model: safeModel,
-          year: validYear ?? null,
-          engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
-          transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
+    const evidence = searchQuery ? getVehicleRecommendations(vehicle, searchQuery, undefined, { matchPolicy: "exact_configuration" })
+      .filter((item) => item.evidenceType === "vehicle_document_excerpt" && item.knowledgeLevel === "configuration" && item.citation)
+      .slice(0, 5)
+      .map((item, index) => ({
+        id: `source-${index + 1}`,
+        reference: `${item.citation?.documentName || item.title} · ${item.citation?.locator}`,
+        content: item.text,
+      })) : [];
+    // An owner's uploaded file is a reference lead, not verified evidence for an
+    // external model. Expose its page in this owner's response but never send it.
+    const manualReferenceLeads = vehicle.make && vehicle.model && searchQuery
+      ? (await searchScopedManualChunks({
+          userId: requestContext.getStore()?.userId ?? null,
+          make: vehicle.make,
+          model: vehicle.model,
+          year: vehicle.year ?? null,
+          engine: vehicle.engine,
+          transmission: vehicle.transmission,
           query: searchQuery,
           limit: 5,
-        })
-      : [];
-    const manualReferences = Array.from(
-      new Set(manualChunks.map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)),
-    );
-
-    const serviceHistory = Array.isArray(body.serviceHistory)
-      ? body.serviceHistory
-          .filter((item: unknown) => item && typeof item === "object" && !Array.isArray(item))
-          .slice(0, 8)
-          .map((item: any) => ({
-            date: normalizePartLookupText(item.date, 20),
-            mileage: Number(item.mileage) || 0,
-            title: normalizePartLookupText(item.title, 120),
-          }))
+        }).catch(() => [])).map((c) => `${c.manualTitle} · Стр. ${c.pageNumber}`)
       : [];
 
-    if (!hasTextAiConfiguration(process.env)) {
-      return res.json({
-        verdict: manualChunks.length > 0
-          ? `Найдены фрагменты из вашего мануала (${manualChunks.length}), но для AI-сверки требуется Gemini или OpenRouter API.`
-          : "Для углублённого AI-аудита сметы требуется настройка Gemini или OpenRouter API.",
-        riskLevel: "medium",
-        potentialSavingsRub: 0,
-        findings: manualChunks.slice(0, 3).map((c) => ({
-          title: c.sectionTitle || `${c.manualTitle} (стр. ${c.pageNumber})`,
-          severity: "info",
-          reason: c.content.slice(0, 280),
-          potentialSavingRub: null,
-          sourceBasis: "manual_excerpt",
-        })),
-        questionsForAdvisor: [
-          "Подтвердите соответствие вязкости и допусков жидкостей руководству автомобиля.",
-        ],
-        manualReferences,
-        mode: "catalog_only",
-      });
-    }
-
-    const prompt = buildEstimateAuditPrompt({
-      vehicle: {
-        make: safeMake,
-        model: safeModel,
-        year: validYear,
-        engine: normalizePartLookupText(rawVehicle.engine, 120) || undefined,
-        transmission: normalizePartLookupText(rawVehicle.transmission, 80) || undefined,
-        currentMileage: Number.isFinite(Number(rawVehicle.currentMileage)) ? Number(rawVehicle.currentMileage) : undefined,
-      },
-      estimate: {
-        title: normalizePartLookupText(rawEstimate.title, 160),
-        serviceCenter: normalizePartLookupText(rawEstimate.serviceCenter, 100),
-        totalCost: Number(rawEstimate.totalCost) || 0,
-        works: works.map((w: any) => ({ description: w?.description, cost: Number(w?.cost) || 0 })),
-        parts: parts.map((p: any) => ({
-          name: p?.name,
-          brand: p?.brand,
-          partNumber: p?.partNumber,
-          quantity: Number(p?.quantity) || 1,
-          unitPrice: Number(p?.unitPrice ?? p?.price) || 0,
-        })),
-      },
-      serviceHistory,
-      manualChunks,
+    const result = await auditEstimateWithEvidence({ vehicle, estimate, evidence }, {
+      manualReferenceLeads,
+      ...(hasTextAiConfiguration(process.env) ? {
+        generate: async (prompt) => parseJsonSafely(await generateAiJsonText(prompt, "GarageAI Estimate Audit"), null),
+      } : {}),
     });
-
-    const responseText = await generateAiJsonText(prompt, "GarageAI Estimate Audit");
-    const parsed = parseJsonSafely(responseText, null);
-    const normalized = normalizeEstimateAuditAiResponse(parsed, {
-      manualReferences,
-      mode: "ai_grounded",
-    });
-    if (!normalized) {
-      return res.status(502).json({ error: "Сервис AI-аудита сметы вернул некорректный ответ." });
-    }
-    return res.json(normalized);
+    return res.json(result);
   } catch (error) {
-    console.error("Estimate audit AI error:", error instanceof Error ? error.message : "unknown");
+    console.error("Estimate audit failed");
     return res.status(500).json({ error: "Не удалось выполнить AI-аудит сметы." });
   }
 });
