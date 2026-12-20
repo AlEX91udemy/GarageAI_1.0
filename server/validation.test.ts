@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sanitizeDiagnosticResult, validateDiagnosticResult } from "./validation";
 
 const validResult = {
+  summary: "Требуется очная проверка.",
   primaryDiagnosis: "Возможна неисправность подшипника",
   urgency: "medium",
   safetyAssessment: "Остановитесь при ухудшении управляемости; требуется очная проверка.",
@@ -24,6 +25,13 @@ describe("AI diagnostic response validation", () => {
     expect(validateDiagnosticResult({ ...validResult, likelyCauses: [{ cause: " " }] })).toBe(false);
     expect(validateDiagnosticResult({ ...validResult, likelyCauses: "not an array" })).toBe(false);
     expect(validateDiagnosticResult({ ...validResult, possibleCauses: [{ cause: "X", explanation: " ", checkMethod: "Осмотр" }] })).toBe(false);
+  });
+
+  it("falls back when the provider supplies no meaningful summary, causes, or steps", () => {
+    expect(validateDiagnosticResult({ ...validResult, summary: " " })).toBe(false);
+    expect(validateDiagnosticResult({ ...validResult, likelyCauses: [] })).toBe(false);
+    expect(validateDiagnosticResult({ ...validResult, diagnosticSteps: [] })).toBe(false);
+    expect(validateDiagnosticResult({ ...validResult, diagnosticSteps: [" "] })).toBe(false);
   });
 
   it("removes unsupported AI-generated prices and part fitment", () => {

@@ -750,6 +750,25 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
     expect(ownerDiag.detectedObdCodes).toEqual(["P0420"]);
     expect(ownerDiag.knowledgeSources?.some((s) => s.documentName === "Forester 2020 Owner Manual")).toBe(true);
 
+    const mixedRiskRes = await request(owner, "/api/ai/diagnose", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        vehicle: { make: "Subaru", model: "Forester", year: 2020, market: "RU" },
+        problemDescription: "P0420 P0300",
+      }),
+    });
+    expect(mixedRiskRes.status).toBe(200);
+    const mixedRisk = await mixedRiskRes.json() as {
+      analysisMode: string; urgency: string; safetyAssessment: string;
+      diagnosticSteps: string[]; nhtsaSafetyContext?: unknown;
+    };
+    expect(mixedRisk.analysisMode).toBe("knowledge_fallback");
+    expect(mixedRisk.urgency).toBe("high");
+    expect(mixedRisk.safetyAssessment).toContain("остановитесь в безопасном месте");
+    expect(mixedRisk.diagnosticSteps).toEqual([mixedRisk.safetyAssessment]);
+    expect(mixedRisk.nhtsaSafetyContext).toBeUndefined();
+
     // Other tenant CANNOT see owner's manual or delete it
     const otherList = await (await request(other, "/api/manuals")).json() as { manuals: Array<{ id: string }> };
     expect(otherList.manuals).toEqual([]);

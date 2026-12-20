@@ -23,6 +23,9 @@ export interface DiagnosticFallbackInput {
     applicability: string;
   }>;
   nhtsaSafetyContext?: {
+    recallScope?: "make_model_year";
+    recallsStatus?: "available" | "unavailable";
+    complaintsStatus?: "available" | "unavailable";
     recallsCount: number;
     recalls: Array<{ campaignNumber: string; component: string; summary: string; parkIt: boolean }>;
     complaintsCount: number;
@@ -31,19 +34,71 @@ export interface DiagnosticFallbackInput {
   fallbackReason: "missing_config" | "provider_error";
 }
 
-export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) {
+type Urgency = "high" | "medium" | "low";
+type DiagnosticSafetyInput = Pick<DiagnosticFallbackInput, "problemDescription" | "obdCodes" | "conditionTags" | "nhtsaSafetyContext">;
+const urgencyRank: Record<Urgency, number> = { low: 0, medium: 1, high: 2 };
+
+function assessDiagnosticSafety(input: DiagnosticSafetyInput) {
   const obdEntries = lookupObdCodes(input.obdCodes);
   const lowerProblem = `${input.problemDescription} ${input.conditionTags.join(" ")}`.toLowerCase();
-  const isCriticalSymptom = /(тормоз|abs|esp|перегрев|кипит|давлени.*масл|airbag|подушк|рулев|течет топлив|бензин)/i.test(lowerProblem);
+  const isCriticalSymptom = /(тормоз|abs|esp|перегрев|дым|давлени[ея].*масл|airbag|подушк|рулев|утечк[аи] топлива|пожар)/i.test(lowerProblem);
   const hasHighObd = obdEntries.some((item) => item.urgency === "high");
-  const safetyContext = input.nhtsaSafetyContext ?? null;
-  const hasRecalls = Boolean(safetyContext && safetyContext.recallsCount > 0);
-  const hasParkItRecall = Boolean(hasRecalls && safetyContext?.recalls.some((recall) => recall.parkIt));
-  const urgency: "high" | "medium" | "low" = isCriticalSymptom || hasHighObd || hasParkItRecall
+  const recalls = input.nhtsaSafetyContext?.recallsStatus === "unavailable"
+    ? []
+    : input.nhtsaSafetyContext?.recalls ?? [];
+  const stopRecall = recalls.find((recall) => recall.parkIt);
+  const urgency: Urgency = isCriticalSymptom || hasHighObd || stopRecall
     ? "high"
-    : obdEntries.length > 0 || /(стук|гул|вибрац|троит|рывки|пинки|чек|check)/i.test(lowerProblem)
+    : obdEntries.length > 0 || /(шум|стук|теч|провал|рывк|вибра|чек|check)/i.test(lowerProblem)
       ? "medium"
       : "low";
+  const recallDetail = stopRecall ?? recalls[0];
+  const recallNote = recallDetail
+    ? `${stopRecall ? "[STOP / Park It] " : ""}NHTSA: кампания ${recallDetail.campaignNumber} (${recallDetail.component}) найдена по марке, модели и году. Это не подтверждает применимость к вашему автомобилю; уточните её по VIN у производителя или дилера.`
+    : "";
+  const stopGuidance = [
+    isCriticalSymptom || hasHighObd
+      ? "Если опасный симптом проявляется сейчас, остановитесь в безопасном месте. Продолжение движения не подтверждено безопасным; до поездки нужна очная проверка."
+      : "",
+    recallNote,
+    stopRecall
+      ? "До проверки применимости кампании по VIN не продолжайте поездку; при подтверждении следуйте указаниям производителя."
+      : "",
+  ].filter(Boolean).join(" ");
+  return { urgency, recallNote, stopGuidance };
+}
+
+/** Known safety signals take precedence over a provider's or a low-risk DTC's assessment. */
+export function applyDiagnosticSafetyFloor<T extends Record<string, unknown>>(input: DiagnosticSafetyInput, result: T) {
+  const safety = assessDiagnosticSafety(input);
+  const modelUrgency = result.urgency as Urgency;
+  if (safety.urgency === "high") {
+    return {
+      ...result,
+      urgency: "high",
+      safetyAssessment: safety.stopGuidance,
+      // Do not surface potentially contradictory model/DIY actions when safety is unresolved.
+      diagnosticSteps: [safety.stopGuidance],
+      possibleCauses: [],
+      mechanicTip: "Передайте специалисту симптомы и считанные коды OBD-II.",
+      proTip: "",
+    };
+  }
+  if (urgencyRank[safety.urgency] > urgencyRank[modelUrgency]) {
+    return {
+      ...result,
+      urgency: safety.urgency,
+      safetyAssessment: "Без очной проверки безопасность движения не подтверждена.",
+    };
+  }
+  return result;
+}
+
+export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) {
+  const obdEntries = lookupObdCodes(input.obdCodes);
+  const { urgency, recallNote } = assessDiagnosticSafety(input);
+  const safetyContext = input.nhtsaSafetyContext ?? null;
+
 
   const likelyCauses: Array<{ cause: string }> = obdEntries.flatMap((entry) =>
     entry.causes.map((cause) => ({ cause: `[${entry.code}] ${cause}` })),
@@ -54,20 +109,10 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     });
   }
 
-  let recallNote = "";
-  if (hasRecalls && safetyContext) {
-    const firstRecall = safetyContext.recalls[0];
-    const parkItPrefix = hasParkItRecall ? "[STOP / Park It] " : "";
-    const campaignDetail = firstRecall
-      ? ` (${firstRecall.campaignNumber}: ${firstRecall.component})`
-      : "";
-    recallNote = `${parkItPrefix}NHTSA: зафиксировано отзывных кампаний (${safetyContext.recallsCount})${campaignDetail}. Проверьте VIN на открытые отзывы у дилера.`;
-  }
-
   const diagnosticSteps: string[] = [
     ...obdEntries.flatMap((entry) => entry.checks.map((step) => `[${entry.code}] ${step}`)),
     ...input.uploadedManualChunks.slice(0, 2).map(
-      (chunk) => `Сверить требования из инструкции «${chunk.manualTitle}» (Стр. ${chunk.pageNumber}): ${chunk.content.slice(0, 140)}…`,
+      (chunk) => `Сверьте с подходящим руководством. Загруженный источник «${chunk.manualTitle}», стр. ${chunk.pageNumber}; применимость не подтверждена.`,
     ),
   ];
   if (diagnosticSteps.length === 0) {
@@ -94,13 +139,11 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     ? ` Найдено фрагментов в загруженной инструкции: ${input.uploadedManualChunks.length}.`
     : " Загрузите PDF-инструкцию авто в карточке рекомендаций для точных заводских допусков.";
 
-  const baseSafetyAssessment = obdEntries[0]?.safetyNote || (
-    urgency === "high"
-      ? "Признаки указывают на критичный узел (тормоза, охлаждение, рулевое управление или пропуски). Перед поездкой проведите осмотр."
-      : "Критических аварийных кодов в явном виде не обнаружено, но при ухудшении симптомов обратитесь на СТО."
-  );
+  const baseSafetyAssessment = obdEntries[0]?.safetyNote ||
+    "По введённым данным безопасность движения не подтверждена.";
 
-  return {
+
+  return applyDiagnosticSafetyFloor(input, {
     primaryDiagnosis,
     summary: `${summaryPrefix}${manualHint}`,
     urgency,
@@ -118,5 +161,5 @@ export function buildDiagnosticFallbackResponse(input: DiagnosticFallbackInput) 
     ...(safetyContext ? { nhtsaSafetyContext: safetyContext } : {}),
     detectedObdCodes: input.obdCodes,
     analysisMode: "knowledge_fallback" as const,
-  };
+  });
 }

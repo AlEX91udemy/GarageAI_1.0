@@ -227,7 +227,38 @@ describe("NHTSA VIN decoder and recalls client", () => {
     });
   });
 
-  it("builds NHTSA safety snapshot and fails open when one or both endpoints fail or return empty", async () => {
+  it("retains a STOP campaign beyond the display limit even when complaints time out", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      if (!String(url).includes("recallsByVehicle")) return new Promise<Response>(() => {});
+      return Response.json({
+        Count: 18,
+        results: Array.from({ length: 18 }, (_, i) => ({
+          NHTSACampaignNumber: `fixture-${i}`,
+          ParkIt: i === 17 ? "Yes" : "No",
+        })),
+      });
+    });
+    const result = await fetchNhtsaSafetySnapshot({ make: "Toyota", model: "Camry", year: 2021 }, fetchMock, 20);
+    expect(result).toMatchObject({
+      recallScope: "make_model_year",
+      recallsStatus: "available",
+      complaintsStatus: "unavailable",
+      recallsCount: 18,
+    });
+    expect(result?.recalls.map(({ campaignNumber, parkIt }) => [campaignNumber, parkIt])).toEqual([
+      ["fixture-17", true], ["fixture-0", false], ["fixture-1", false],
+    ]);
+  });
+
+  it("reports invalid recall payload as unavailable rather than a verified empty response", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (url) => String(url).includes("recallsByVehicle")
+      ? Response.json({ Count: 0 })
+      : Response.json({ count: 0, results: [] }));
+    const result = await fetchNhtsaSafetySnapshot({ make: "Toyota", model: "Camry", year: 2021 }, fetchMock);
+    expect(result).toMatchObject({ recallsStatus: "unavailable", complaintsStatus: "available" });
+  });
+
+  it("builds an NHTSA safety snapshot with independent source availability", async () => {
     const partialFailFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("recallsByVehicle")) {
@@ -250,6 +281,9 @@ describe("NHTSA VIN decoder and recalls client", () => {
       partialFailFetch as typeof fetch,
     );
     expect(partialSnapshot).toEqual({
+      recallScope: "make_model_year",
+      recallsStatus: "unavailable",
+      complaintsStatus: "available",
       recallsCount: 0,
       recalls: [],
       complaintsCount: 2,
@@ -263,13 +297,13 @@ describe("NHTSA VIN decoder and recalls client", () => {
     const bothFailFetch = vi.fn().mockRejectedValue(new Error("Network down"));
     expect(
       await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, bothFailFetch as typeof fetch),
-    ).toBeNull();
+    ).toMatchObject({ recallsStatus: "unavailable", complaintsStatus: "unavailable" });
 
     clearNhtsaCaches();
     const emptyFetch = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ Count: 0, count: 0, results: [] }), { status: 200 }));
     expect(
       await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, emptyFetch as typeof fetch),
-    ).toBeNull();
+    ).toMatchObject({ recallsStatus: "available", complaintsStatus: "available", recallsCount: 0, complaintsCount: 0 });
 
     clearNhtsaCaches();
     const slowFetch = vi.fn(
@@ -277,7 +311,7 @@ describe("NHTSA VIN decoder and recalls client", () => {
     );
     expect(
       await fetchNhtsaSafetySnapshot({ make: "Subaru", model: "Forester", year: 2020 }, slowFetch as typeof fetch, 20),
-    ).toBeNull();
+    ).toMatchObject({ recallsStatus: "unavailable", complaintsStatus: "unavailable" });
 
     expect(
       await fetchNhtsaSafetySnapshot({ make: "", model: "Forester", year: 2020 }, bothFailFetch as typeof fetch),

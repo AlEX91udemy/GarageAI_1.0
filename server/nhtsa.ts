@@ -60,7 +60,12 @@ export interface NhtsaComplaintsResult {
   source: "nhtsa_complaints";
 }
 
+export type NhtsaLookupStatus = "available" | "unavailable";
+
 export interface NhtsaSafetySnapshot {
+  recallScope: "make_model_year";
+  recallsStatus: NhtsaLookupStatus;
+  complaintsStatus: NhtsaLookupStatus;
   recallsCount: number;
   recalls: NhtsaRecallItem[];
   complaintsCount: number;
@@ -256,6 +261,11 @@ function parseVehicleParams(params: { make: string; model: string; year: number 
   };
 }
 
+function isParkItFlag(value: unknown): boolean {
+  return value === true || value === 1 ||
+    (typeof value === "string" && /^(yes|true|y|1)$/i.test(value.trim()));
+}
+
 export async function fetchNhtsaRecalls(
   params: { make: string; model: string; year: number },
   fetchImpl: typeof fetch = fetch,
@@ -282,22 +292,32 @@ export async function fetchNhtsaRecalls(
     Count?: number;
     results?: Array<Record<string, unknown>>;
   };
-  const rawList = Array.isArray(payload?.results) ? payload.results : [];
-  const recalls: NhtsaRecallItem[] = rawList.slice(0, 15).map((item) => ({
+  if (!Array.isArray(payload?.results) || !payload.results.every((row) => row && typeof row === "object")) {
+    throw new Error("NHTSA Recalls invalid response");
+  }
+  const rawList = payload.results;
+  // Surface stop-driving campaigns before applying any display limit.
+  const recalls: NhtsaRecallItem[] = rawList
+    .slice()
+    .sort((a, b) => Number(isParkItFlag(b.ParkIt)) - Number(isParkItFlag(a.ParkIt)))
+    .slice(0, 15)
+    .map((item) => ({
     campaignNumber: cleanField(item.NHTSACampaignNumber, 40) || "—",
     reportDate: cleanField(item.ReportReceivedDate, 32) || "",
     component: cleanField(item.Component, 160) || "Компонент не указан",
     summary: cleanField(item.Summary, 600) || "",
     consequence: cleanField(item.Consequence, 400) || "",
     remedy: cleanField(item.Remedy, 500) || "",
-    parkIt: Boolean(item.ParkIt),
-  }));
+      parkIt: isParkItFlag(item.ParkIt),
+    }));
 
   const result: NhtsaRecallsResult = {
     make,
     model,
     year,
-    count: Number.isFinite(Number(payload?.Count)) ? Number(payload.Count) : recalls.length,
+    count: typeof payload.Count === "number" && Number.isSafeInteger(payload.Count) && payload.Count >= rawList.length
+      ? payload.Count
+      : rawList.length,
     recalls,
     source: "nhtsa_recalls",
   };
@@ -406,8 +426,8 @@ export async function fetchNhtsaComplaints(
 }
 
 /**
- * Fetches a fail-open NHTSA safety snapshot (recalls + complaints) within `timeoutMs`.
- * Returns `null` when params are invalid, both requests fail or time out, or both counts are 0.
+ * Check recalls and complaints independently within the same request budget.
+ * A slow or failed check must not hide an available result for the other.
  */
 export async function fetchNhtsaSafetySnapshot(
   params: { make: string; model: string; year: number },
@@ -423,46 +443,26 @@ export async function fetchNhtsaSafetySnapshot(
 
   const effectiveTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 2500;
   let timer: ReturnType<typeof setTimeout> | undefined;
-
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), effectiveTimeoutMs);
+  });
+  const settleBeforeDeadline = <T>(request: Promise<T>) =>
+    Promise.race([request.catch(() => null), deadline]);
   try {
-    const allSettledPromise = Promise.allSettled([
-      fetchNhtsaRecalls(validParams, fetchImpl),
-      fetchNhtsaComplaints(validParams, fetchImpl),
+    const [recalls, complaints] = await Promise.all([
+      settleBeforeDeadline(fetchNhtsaRecalls(validParams, fetchImpl)),
+      settleBeforeDeadline(fetchNhtsaComplaints(validParams, fetchImpl)),
     ]);
-
-    const timeoutPromise = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), effectiveTimeoutMs);
-    });
-
-    const outcome = await Promise.race([allSettledPromise, timeoutPromise]);
-    if (!outcome) {
-      return null;
-    }
-
-    const [recallsOutcome, complaintsOutcome] = outcome;
-    if (recallsOutcome.status === "rejected" && complaintsOutcome.status === "rejected") {
-      return null;
-    }
-
-    const recallsCount = recallsOutcome.status === "fulfilled" ? recallsOutcome.value.count : 0;
-    const recalls = recallsOutcome.status === "fulfilled" ? recallsOutcome.value.recalls.slice(0, 3) : [];
-    const complaintsCount = complaintsOutcome.status === "fulfilled" ? complaintsOutcome.value.count : 0;
-    const topComplaintComponents =
-      complaintsOutcome.status === "fulfilled" ? complaintsOutcome.value.topComponents.slice(0, 4) : [];
-
-    if (recallsCount === 0 && complaintsCount === 0) {
-      return null;
-    }
-
     return {
-      recallsCount,
-      recalls,
-      complaintsCount,
-      topComplaintComponents,
+      recallScope: "make_model_year",
+      recallsStatus: recalls ? "available" : "unavailable",
+      complaintsStatus: complaints ? "available" : "unavailable",
+      recallsCount: recalls?.count ?? 0,
+      recalls: recalls?.recalls.slice(0, 3) ?? [],
+      complaintsCount: complaints?.count ?? 0,
+      topComplaintComponents: complaints?.topComponents.slice(0, 4) ?? [],
     };
   } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
+    clearTimeout(timer);
   }
 }

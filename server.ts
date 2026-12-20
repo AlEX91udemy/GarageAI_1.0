@@ -86,6 +86,7 @@ import {
   normalizeEstimateAuditAiResponse,
 } from "./server/estimateAuditAi";
 import {
+  applyDiagnosticSafetyFloor,
   buildDiagnosticFallbackResponse,
   extractObdCodes,
   lookupObdCodes,
@@ -783,12 +784,12 @@ function mapManualChunksToKnowledgeSources(
   applicability: string,
 ) {
   return chunks.map((chunk) => ({
-    evidenceType: "vehicle_document_excerpt" as const,
+    evidenceType: "general_guidance" as const,
     title: chunk.sectionTitle || chunk.manualTitle,
     documentName: chunk.manualTitle,
     locator: `Стр. ${chunk.pageNumber}`,
     sourceUrl: undefined as string | undefined,
-    applicability,
+    applicability: `${applicability}; загруженный документ, полная применимость к комплектации не подтверждена.`,
   }));
 }
 
@@ -1207,6 +1208,7 @@ app.get("/api/nhtsa/decode/:vin", async (req, res) => {
     const decoded = await decodeNhtsaVin(vin);
     let recalls = [] as Awaited<ReturnType<typeof fetchNhtsaRecalls>>["recalls"];
     let recallsCount = 0;
+    let recallsStatus: "available" | "unavailable" = "unavailable";
     if (decoded.make && decoded.model && decoded.year) {
       try {
         const recallData = await fetchNhtsaRecalls({
@@ -1216,11 +1218,12 @@ app.get("/api/nhtsa/decode/:vin", async (req, res) => {
         });
         recalls = recallData.recalls;
         recallsCount = recallData.count;
+        recallsStatus = "available";
       } catch {
         // Recalls lookup is supplementary; VIN decode still succeeds if recalls fail.
       }
     }
-    return res.json({ decoded, recallsCount, recalls, source: "NHTSA" });
+    return res.json({ decoded, recallsCount, recalls, recallsStatus, recallScope: "make_model_year", source: "NHTSA" });
   } catch {
     return res.status(502).json({ error: "Сервис NHTSA временно недоступен. Попробуйте позже." });
   }
@@ -3408,9 +3411,12 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
             transmission: vehicleTransmission || undefined,
             query: enrichedQuery,
             limit: 4,
+          }).catch(() => {
+            console.warn("Diagnostic manual lookup unavailable");
+            return [];
           })
         : Promise.resolve([]),
-      vehicleMake && vehicleModel && numericDiagnosticYear
+      vehicleMake && vehicleModel && numericDiagnosticYear && (!vehicleMarket || vehicleMarket.toUpperCase() === "US")
         ? fetchNhtsaSafetySnapshot({
             make: vehicleMake,
             model: vehicleModel,
@@ -3420,14 +3426,19 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
     ]);
     const nhtsaSafetyBlock = nhtsaSafetyContext
       ? [
-          nhtsaSafetyContext.recallsCount > 0
-            ? `Отзывные кампании (${nhtsaSafetyContext.recallsCount}): ${nhtsaSafetyContext.recalls.map((r) => `${r.campaignNumber} [${r.component}]${r.parkIt ? " [STOP/Park It]" : ""}`).join("; ")}`
-            : "Отзывные кампании: не найдено.",
-          nhtsaSafetyContext.complaintsCount > 0
-            ? `Жалобы владельцев (${nhtsaSafetyContext.complaintsCount}): ${nhtsaSafetyContext.topComplaintComponents.map((c) => `${c.component} (${c.count})`).join("; ")}`
-            : "Жалобы владельцев: не найдено.",
+          nhtsaSafetyContext.recallsStatus === "unavailable"
+            ? "Отзывные кампании: проверить не удалось; отсутствие кампаний не подтверждено."
+            : nhtsaSafetyContext.recallsCount > 0
+              ? `Отзывные кампании (${nhtsaSafetyContext.recallsCount}): ${nhtsaSafetyContext.recalls.map((r) => `${r.campaignNumber} [${r.component}]${r.parkIt ? " [STOP/Park It]" : ""}`).join("; ")}`
+              : "Отзывных кампаний NHTSA по этой марке, модели и году не найдено.",
+          nhtsaSafetyContext.complaintsStatus === "unavailable"
+            ? "Жалобы владельцев: проверить не удалось."
+            : nhtsaSafetyContext.complaintsCount > 0
+              ? `Жалобы владельцев (${nhtsaSafetyContext.complaintsCount}): ${nhtsaSafetyContext.topComplaintComponents.map((c) => `${c.component} (${c.count})`).join("; ")}`
+              : "Жалоб владельцев NHTSA по этой марке, модели и году не найдено.",
+          "NHTSA: поиск по марке, модели и году; не утверждай применимость к конкретному VIN.",
         ].join("\n")
-      : "Данных NHTSA по конкретной марке/модели/году нет или запрос не выполнялся.";
+      : "Данные NHTSA не проверялись: нет пригодных параметров автомобиля.";
     const exactManualRecommendations = recommendationContext.filter((item) => item.evidenceType === "vehicle_document_excerpt");
     const knowledgeSources = [
       ...mapManualChunksToKnowledgeSources(uploadedManualChunks, `${vehicleMake} ${vehicleModel}`),
@@ -3443,8 +3454,10 @@ app.post("/api/ai/diagnose", enforceAiRateLimit, async (req, res) => {
     const retrievedRecommendations = recommendationContext.length
       ? recommendationContext.map((item) => "[" + item.risk + "; " + item.evidenceType + "] " + item.title + ": " + item.text + " (Источники: " + item.sources.map((source) => source.title + " — " + source.url).join("; ") + (item.citation ? "; " + item.citation.locator + "; SHA-256 " + item.citation.documentHash : "") + ")").join("\n")
       : "Подходящих правил для запроса нет.";
+    const uploadedManualContext = uploadedManualChunks.map((chunk) =>
+      `Загруженное руководство (${chunk.manualTitle}, стр. ${chunk.pageNumber}; полная применимость не подтверждена): ${chunk.content}`
+    ).join("\n");
     const exactLines = [
-      ...uploadedManualChunks.map((chunk) => `${chunk.content} (Документ: ${chunk.manualTitle}; Стр. ${chunk.pageNumber}.)`),
       ...exactManualRecommendations.map((item) => item.text + " (Документ: " + (item.citation?.documentName || item.sources[0]?.title || item.title) + "; " + (item.citation?.locator || "раздел не указан") + ".)"),
     ];
     const exactManualContext = exactLines.length
@@ -3484,6 +3497,10 @@ ${retrievedRecommendations}
 
 ТОЧНЫЕ ВЫДЕРЖКИ РУКОВОДСТВА ДЛЯ ЭТОЙ КОНФИГУРАЦИИ:
 ${exactManualContext}
+
+Загруженные материалы для справки, не точное руководство для комплектации:
+${uploadedManualContext || "Нет доступных фрагментов."}
+Не используй загруженный материал как подтверждение норм, интервалов и совместимости.
 
 ОФИЦИАЛЬНЫЕ ОТЗЫВНЫЕ КАМПАНИИ И ЖАЛОБЫ (NHTSA):
 ${nhtsaSafetyBlock}
@@ -3541,7 +3558,7 @@ ${nhtsaSafetyBlock}
         }));
       }
       return res.json({
-        ...sanitizeDiagnosticResult(parsed),
+        ...applyDiagnosticSafetyFloor(fallbackInput, sanitizeDiagnosticResult(parsed)),
         knowledgeSources,
         ...(nhtsaSafetyContext ? { nhtsaSafetyContext } : {}),
         detectedObdCodes,
@@ -3926,7 +3943,7 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
       limit: 5,
     });
     const manualExcerptsText = manualChunks.length > 0
-      ? `\nФрагменты из загруженной инструкции владельца (приоритетный источник):\n${manualChunks.map((c) => `[${c.manualTitle}, Стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
+      ? `\nСправочные фрагменты загруженных документов (полная применимость не подтверждена):\n${manualChunks.map((c) => `[${c.manualTitle}, стр. ${c.pageNumber}] ${c.content}`).join("\n")}\n`
       : "";
 
     const prompt = `Сформируй регламент заводского технического обслуживания (OEM Service Schedule) для автомобиля:
@@ -3936,7 +3953,7 @@ app.post("/api/ai/oem-schedule", requireTextAiAccess, async (req, res) => {
 - Двигатель / модификация: ${safeEngine || "Стандартный двигатель"}
 - Тип топлива: ${safeFuelType || "Бензин"}${safeTransmission ? `\n- КПП: ${safeTransmission}` : ""}
 ${manualExcerptsText}
-Опирайся на загруженную инструкцию владельца (если приведена выше) и официальные заводские сервисные книжки (Toyota, Nissan, VAG, BMW, Hyundai/Kia и др.) с адаптацией для умеренных условий эксплуатации.
+Не представляй сгенерированный результат как официальный регламент. Загруженные документы не подтверждают рынок и комплектацию: не выводи из них неподтверждённые интервалы, нормы и спецификации. Сверка с официальным руководством для автомобиля обязательна.
 Сформируй JSON со следующими полями:
 {
   "recommendationSummary": "общее описание регламента, например 'Интервал ТО: 10 000 км или 12 месяцев'",
@@ -3966,7 +3983,7 @@ ${manualExcerptsText}
     }
     res.json({
       ...normalized,
-      confidence: manualChunks.length > 0 ? "manual_grounded" : "ai_fallback",
+      confidence: "ai_fallback",
       knowledgeSources: mapManualChunksToKnowledgeSources(manualChunks, `${safeMake} ${safeModel}`),
     });
   } catch (error: any) {

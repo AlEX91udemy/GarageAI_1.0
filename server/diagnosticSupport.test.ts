@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDiagnosticSafetyFloor,
   buildDiagnosticFallbackResponse,
   extractObdCodes,
   lookupObdCodes,
@@ -70,7 +71,7 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(result.urgency).toBe("high");
     expect(result.detectedObdCodes).toEqual(["P0300"]);
     expect(result.primaryDiagnosis).toContain("P0300");
-    expect(result.diagnosticSteps.some((step) => step.includes("Стр. 390"))).toBe(true);
+    expect(result.diagnosticSteps).toEqual([result.safetyAssessment]);
     expect(result.knowledgeSources).toHaveLength(1);
   });
 
@@ -117,6 +118,45 @@ describe("diagnosticSupport OBD-II and fallback", () => {
     expect(result.safetyAssessment).toContain("[STOP / Park It]");
     expect(result.safetyAssessment).toContain("24V999000");
     expect(result.nhtsaSafetyContext).toEqual(safetyContext);
+  });
+
+  it("uses the highest known safety risk even when the first code has a low-risk note", () => {
+    const input = {
+      vehicleMake: "Test", vehicleModel: "Fixture", vehicleYear: "2020",
+      problemDescription: "P0420 P0300", obdCodes: ["P0420", "P0300"], conditionTags: [],
+      uploadedManualChunks: [], knowledgeSources: [], fallbackReason: "missing_config" as const,
+    };
+    const fallback = buildDiagnosticFallbackResponse(input);
+    const ai = applyDiagnosticSafetyFloor(input, {
+      urgency: "low", safetyAssessment: "Можно ехать", diagnosticSteps: ["road test"],
+    });
+    expect(fallback.urgency).toBe("high");
+    expect(ai.urgency).toBe("high");
+    expect(ai.safetyAssessment).toBe(fallback.safetyAssessment);
+    expect(fallback.safetyAssessment).toContain("остановитесь в безопасном месте");
+    expect(fallback.safetyAssessment).not.toContain("Срочной угрозы");
+    expect(ai.diagnosticSteps).toEqual(fallback.diagnosticSteps);
+    expect(ai.diagnosticSteps).not.toContain("road test");
+  });
+
+  it("overrides a reassuring AI response for a model-year STOP campaign without claiming VIN applicability", () => {
+    const input = {
+      problemDescription: "шум", obdCodes: [], conditionTags: [],
+      nhtsaSafetyContext: {
+        recallScope: "make_model_year" as const,
+        recallsStatus: "available" as const,
+        complaintsStatus: "unavailable" as const,
+        recallsCount: 1,
+        recalls: [{ campaignNumber: "fixture-stop", component: "AIR BAGS", summary: "", parkIt: true }],
+        complaintsCount: 0,
+        topComplaintComponents: [],
+      },
+    };
+    const ai = applyDiagnosticSafetyFloor(input, { urgency: "low", safetyAssessment: "Можно ехать" });
+    expect(ai.urgency).toBe("high");
+    expect(ai.safetyAssessment).toContain("fixture-stop");
+    expect(ai.safetyAssessment).toContain("Это не подтверждает применимость");
+    expect(ai.safetyAssessment).toContain("VIN");
   });
 
   it("attaches nhtsaSafetyContext without escalating urgency when no parkIt recall is present", () => {
