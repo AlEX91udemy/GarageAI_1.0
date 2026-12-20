@@ -120,8 +120,8 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
   );
   const [fuelInputError, setFuelInputError] = useState("");
   const [fuelMileage, setFuelMileage] = useState(vehicle.currentMileage);
-  const [liters, setLiters] = useState(() => toDisplayVolume(50));
-  const [pricePerLiter, setPricePerLiter] = useState(() => toDisplayVolumePrice(59.5));
+  const [liters, setLiters] = useState<number | "">(() => toDisplayVolume(50));
+  const [pricePerLiter, setPricePerLiter] = useState<number | "">(() => toDisplayVolumePrice(59.5));
   const [volumeUnit, setVolumeUnit] = useState(getVolumeUnit);
   const [fuelType, setFuelType] = useState("АИ-95");
   const [isFullTank, setIsFullTank] = useState(true);
@@ -133,8 +133,8 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
       const nextUnit = getVolumeUnit();
       if (nextUnit === previousUnit) return;
       const conversion = nextUnit === "gal" ? 0.264172 : 1 / 0.264172;
-      setLiters((value) => value * conversion);
-      setPricePerLiter((value) => value / conversion);
+      setLiters((value) => value === "" ? "" : value * conversion);
+      setPricePerLiter((value) => value === "" ? "" : value / conversion);
       previousUnit = nextUnit;
       setVolumeUnit(nextUnit);
     };
@@ -254,7 +254,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
 
     const litersValue = toLiters(Number(liters));
     const pricePerLiterValue = toPricePerLiter(Number(pricePerLiter));
-    if (!Number.isFinite(litersValue) || litersValue <= 0 || litersValue > 5_000 || !Number.isFinite(pricePerLiterValue) || pricePerLiterValue < 0 || pricePerLiterValue > 100_000) {
+    if (liters === "" || pricePerLiter === "" || !Number.isFinite(litersValue) || litersValue <= 0 || litersValue > 5_000 || !Number.isFinite(pricePerLiterValue) || pricePerLiterValue < 0 || pricePerLiterValue > 100_000) {
       setFuelInputError("Проверьте объём (больше 0, до 5000 л) и цену (от 0 до 100 000 за литр).");
       return;
     }
@@ -1003,7 +1003,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
                     step="any"
                     min="0"
                     value={liters}
-                    onChange={(e) => setLiters(Number(e.target.value))}
+                    onChange={(e) => setLiters(e.target.value === "" ? "" : Number(e.target.value))}
                     className="w-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-2 text-xs font-mono font-bold"
                     required
                   />
@@ -1018,7 +1018,7 @@ export const ExpensesFuelView: React.FC<ExpensesFuelViewProps> = ({
                     step="any"
                     min="0"
                     value={pricePerLiter}
-                    onChange={(e) => setPricePerLiter(Number(e.target.value))}
+                    onChange={(e) => setPricePerLiter(e.target.value === "" ? "" : Number(e.target.value))}
                     className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
                     required
                   />

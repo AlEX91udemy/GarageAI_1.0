@@ -145,6 +145,15 @@ describe("AddEventScreen", () => {
     }));
   });
 
+  it("preserves fractional inventory quantity instead of replacing it by one", () => {
+    const { onSavePart } = renderScreen("part");
+    setInput(container.querySelector<HTMLInputElement>("input[aria-label='Наименование детали']")!, "Расходный материал");
+    setInput(container.querySelector<HTMLInputElement>("input[aria-label='Количество детали']")!, "0.5");
+    setInput(inputByLabel("Цена покупки"), "10");
+    act(() => Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(button => button.textContent?.trim() === "Сохранить")?.click());
+    expect(onSavePart).toHaveBeenCalledWith(expect.objectContaining({ quantity: 0.5 }));
+  });
+
   it("suggests catalog parts and fills related part fields", () => {
     const { onSavePart } = renderScreen("part");
     expect(container.textContent).not.toContain("Место хранения в гараже");

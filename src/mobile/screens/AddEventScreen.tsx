@@ -684,10 +684,11 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
 
               <div>
                 <label className="text-[11px] font-bold text-neutral-500 uppercase tracking-wide mb-1 block">
-                  Количество (шт)
+                  Количество (ед.)
                 </label>
                 <input
                   type="number"
+                  aria-label="Количество детали"
                   min="0" max="1000000" step="any"
                   value={partQuantity}
                   onChange={(e) => setPartQuantity(e.target.value)}

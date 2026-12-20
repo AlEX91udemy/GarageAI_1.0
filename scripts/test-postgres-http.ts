@@ -175,7 +175,7 @@ async function main() {
     const created = await requestJson(baseUrl, "/api/vehicles", {
       method: "POST",
       headers: { cookie: authA.cookie, "x-csrf-token": authA.csrfToken },
-      body: JSON.stringify({ make: "CI", model: "Persistence", year: 2026 }),
+      body: JSON.stringify({ make: "CI", model: "Persistence", year: 2026, currentMileage: 0 }),
     });
     assert(created.response.status === 201, "vehicle creation failed with HTTP " + created.response.status);
     const vehicleId = created.body.id;

@@ -213,6 +213,21 @@ describe("HTTP tenant isolation", { timeout: 60_000 }, () => {
       expect((await request(owner, path + "/mileage", json("PATCH", { mileage }))).status).toBe(400);
     }
     expect(await (await request(owner, path)).json()).toMatchObject({ year: 2011, currentMileage: 0 });
+
+    const record = { vehicleId: saved.id, title: "Техническое обслуживание", date: "2026-02-28", mileage: 0 };
+    const expensiveParts = [{ name: "Проверка лимита", quantity: 2, unitPrice: 1_000_000_000 }];
+    expect((await request(owner, "/api/services", json("POST", { ...record, date: "2026-02-29" }))).status).toBe(400);
+    expect((await request(owner, "/api/services", json("POST", { ...record, parts: expensiveParts }))).status).toBe(400);
+    const service = await request(owner, "/api/services", json("POST", { ...record, laborCost: 300 }));
+    expect(service.status).toBe(201);
+    const servicePath = "/api/services/" + (await service.json()).id;
+    expect((await request(owner, servicePath, json("PUT", { parts: expensiveParts }))).status).toBe(400);
+    const updated = await request(owner, servicePath, json("PUT", { parts: [{ name: "Материал", quantity: 0.5, unitPrice: 200 }] }));
+    expect(await updated.json()).toMatchObject({ totalCost: 400 });
+
+    const fuel = await request(owner, "/api/fuel", json("POST", { vehicleId: saved.id, date: "2026-02-28", mileage: 0, liters: 0.5, pricePerLiter: 0 }));
+    expect(fuel.status).toBe(201);
+    expect(await fuel.json()).toMatchObject({ liters: 0.5, pricePerLiter: 0, totalCost: 0 });
   });
 
   it("keeps the public health response free of configuration and tenant details", async () => {

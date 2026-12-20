@@ -70,22 +70,23 @@ try {
     password: randomBytes(24).toString("base64url"),
   } });
   assert.equal(auth.status, 201, "isolated local registration");
+  console.log("PASS: registration on the isolated local API.");
   const sequenceAuth = {
     cookie: auth.headers.getSetCookie().map(value => value.split(";", 1)[0]).join("; "),
     "x-csrf-token": (await auth.json()).session.csrfToken,
   };
   assert.ok(sequenceAuth.cookie, "local session cookie");
   const create = await request("/api/vehicles", { sequenceAuth,
-    data: { make: "LADA", model: "Granta", year: 2024, market: "RU", confirmedMarket: "RU", bodyType: "sedan" } });
+    data: { make: "LADA", model: "Granta", year: 2024, currentMileage: 0, market: "RU", confirmedMarket: "RU", bodyType: "sedan" } });
   assert.equal(create.status, 201, "stored series profile");
   const record = await create.json();
   assert.equal(record.engine, "", "no invented engine");
   assert.equal(record.transmission, "", "no invented transmission");
   assert.equal(record.driveType, undefined, "no invented drivetrain");
   assert.equal(record.fuelType, undefined, "no invented fuel");
-  assert.equal((await request("/api/vehicles", { sequenceAuth, data: { make: "LADA", model: "Granta" } })).status, 400, "no invented year");
+  assert.equal((await request("/api/vehicles", { sequenceAuth, data: { make: "LADA", model: "Granta", currentMileage: 0 } })).status, 400, "no invented year");
   const document = { registrationDate: "2020-03-15", stsIssueDate: "2020-03-23", enginePowerHp: 106, ownerName: "caller-data", rawText: "caller-data" };
-  const docCreate = await request("/api/vehicles", { sequenceAuth, data: { make: "LADA", model: "Vesta", year: 2020, registrationData: document } });
+  const docCreate = await request("/api/vehicles", { sequenceAuth, data: { make: "LADA", model: "Vesta", year: 2020, currentMileage: 0, registrationData: document } });
   assert.equal(docCreate.status, 201);
   const docVehicle = await docCreate.json();
   const docPath = "/api/vehicles/" + encodeURIComponent(docVehicle.id);
@@ -133,7 +134,7 @@ try {
   }
 
   const havalResponse = await request("/api/vehicles", { sequenceAuth,
-    data: { make: "HAVAL", model: "Jolion", year: 2025, market: "RU", confirmedMarket: "RU" } });
+    data: { make: "HAVAL", model: "Jolion", year: 2025, currentMileage: 0, market: "RU", confirmedMarket: "RU" } });
   assert.equal(havalResponse.status, 201);
   const hv = await havalResponse.json();
   const haval = { id: hv.id, make: hv.make, model: hv.model, market: hv.market, year: hv.year };
@@ -144,7 +145,7 @@ try {
   console.log("PASS matrix: HAVAL Jolion RU source, no cross-market reuse.");
 
   const nissanResponse = await request("/api/vehicles", { sequenceAuth,
-    data: { make: "Nissan", model: "Murano", year: 2023, market: "US", confirmedMarket: "US" } });
+    data: { make: "Nissan", model: "Murano", year: 2023, currentMileage: 0, market: "US", confirmedMarket: "US" } });
   assert.equal(nissanResponse.status, 201);
   const nv = await nissanResponse.json();
   const nissan = { id: nv.id, make: nv.make, model: nv.model, market: nv.market, year: nv.year };

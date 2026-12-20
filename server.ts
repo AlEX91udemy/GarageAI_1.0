@@ -1541,7 +1541,7 @@ app.post("/api/services", async (req, res) => {
   const laborCost = body.laborCost === undefined ? 0 : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
   const totalCost = body.totalCost === undefined ? (laborCost === null ? null : laborCost + partsCost) : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
   if (laborCost === null || totalCost === null || totalCost > 1_000_000_000) {
-    return res.status(400).json({ error: "Стоимость должна быть неотрицательным числом" });
+    return res.status(400).json({ error: "Итоговая стоимость должна быть от 0 до 1 000 000 000" });
   }
 
   const newRecord: ServiceRecord = {
@@ -1632,8 +1632,8 @@ app.put("/api/services/:id", async (req, res) => {
   }
   const mileage = body.mileage === undefined ? current.mileage : parseVehicleMileage(body.mileage) ?? null;
   const laborCost = body.laborCost === undefined ? current.laborCost : asStrictNonNegativeNumber(body.laborCost, 1_000_000_000);
-  const totalCost = body.totalCost === undefined ? current.totalCost : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
-  if (mileage === null || laborCost === null || totalCost === null) {
+  const explicitTotal = body.totalCost === undefined ? undefined : asStrictNonNegativeNumber(body.totalCost, 1_000_000_000);
+  if (mileage === null || laborCost === null || explicitTotal === null) {
     return res.status(400).json({ error: "Пробег и стоимость должны быть неотрицательными числами" });
   }
 
@@ -1656,6 +1656,13 @@ app.put("/api/services/:id", async (req, res) => {
       return res.status(400).json({ error: "Количество и цена запчастей должны быть корректными" });
     }
     parts = normalizedParts as NonNullable<typeof normalizedParts[number]>[];
+  }
+
+  const totalCost = explicitTotal ?? (body.laborCost !== undefined || Array.isArray(body.parts)
+    ? laborCost + (parts ?? []).reduce((sum, part) => sum + part.quantity * part.unitPrice, 0)
+    : current.totalCost);
+  if (!Number.isFinite(totalCost) || totalCost < 0 || totalCost > 1_000_000_000) {
+    return res.status(400).json({ error: "Итоговая стоимость должна быть от 0 до 1 000 000 000" });
   }
 
   dbMemory.serviceRecords[index] = {
