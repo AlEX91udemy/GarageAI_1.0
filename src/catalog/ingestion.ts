@@ -1,4 +1,4 @@
-import type { CatalogSource, IngestedKnowledgeChunk, KnowledgeChunk, PublicKnowledgeSource } from "./types";
+import { DOCUMENT_DRIVE_TYPES, type CatalogSource, type IngestedKnowledgeChunk, type KnowledgeChunk, type PublicKnowledgeSource } from "./types";
 
 export interface KnowledgeChunkValidation {
   valid: boolean;
@@ -22,11 +22,35 @@ export function validateKnowledgeChunkImport(value: unknown, sources: Array<Cata
   if (metadata && sourceRecord && metadata.sourceType !== sourceRecord.sourceType) errors.push("Тип фрагмента не совпадает с типом источника");
   if (sourceRecord && "url" in sourceRecord && sourceRecord.sourceType === "official_manual" && sourceRecord.documentStatus !== "document_verified") errors.push("Для рекомендаций разрешены только проверенные документы, не ссылки на страницу каталога");
   if (metadata && metadata.sourceType !== "legacy_catalog" && (!isNonEmpty(metadata.heading) || !isNonEmpty(metadata.brand) || !isNonEmpty(metadata.model) || !isNonEmpty(metadata.generation) || !isNonEmpty(metadata.market) || !Number.isInteger(metadata.yearStart) || !Number.isInteger(metadata.yearEnd) || metadata.yearStart! > metadata.yearEnd! || !isNonEmpty(metadata.engine) || !isNonEmpty(metadata.transmission))) errors.push("Для выдержки укажите заголовок, марку, модель, поколение, рынок, годы, двигатель и КПП");
+  if (metadata?.exactApplicability !== undefined) {
+    const exact = metadata.exactApplicability;
+    const validAliases = (value: unknown) => value === undefined
+      || Array.isArray(value) && value.length <= 8 && value.every((alias) => isNonEmpty(alias) && alias.length <= 160);
+    if (!exact || typeof exact !== "object"
+      || !Array.isArray(exact.driveTypes) || exact.driveTypes.length < 1
+      || new Set(exact.driveTypes).size !== exact.driveTypes.length
+      || !exact.driveTypes.every((drive) => DOCUMENT_DRIVE_TYPES.includes(drive))
+      || !validAliases(exact.engineAliases) || !validAliases(exact.transmissionAliases)) {
+      errors.push("Точная применимость должна перечислять подтверждённые типы привода и явные варианты двигателя и КПП");
+    }
+    if (!sourceRecord || !("url" in sourceRecord) || sourceRecord.documentStatus !== "document_verified"
+      || (sourceRecord.sourceType !== "official_manual" && sourceRecord.sourceType !== "official_spec")
+      || sourceRecord.verificationStatus !== "verified" || sourceRecord.marketCode !== metadata.market
+      || !/^\d{4}-\d{2}-\d{2}$/.test(metadata.reviewedAt ?? "")) {
+      errors.push("Точная применимость требует проверенного документа производителя для того же рынка");
+    }
+  }
   const citation = candidate.citation as Partial<IngestedKnowledgeChunk["citation"]> | undefined;
   if (!citation || !isNonEmpty(citation.locator)) errors.push("Не указан раздел или страница источника");
   if (!citation || !/^[a-f0-9]{64}$/i.test(citation.documentHash || "")) errors.push("documentHash должен быть SHA-256");
   if (metadata && metadata.sourceType === "official_manual" && !isNonEmpty(metadata.reviewedAt)) errors.push("Не указана дата проверки выдержки");
   if (citation && citation.sourceUrl !== undefined && (!isNonEmpty(citation.sourceUrl) || !/^https:\/\//i.test(citation.sourceUrl))) errors.push("sourceUrl цитаты должен использовать HTTPS");
+  if (metadata?.exactApplicability && (!citation || !isNonEmpty(citation.documentName)
+    || !isNonEmpty(citation.sourceUrl) || !sourceRecord || !("url" in sourceRecord)
+    || citation.sourceUrl !== sourceRecord.url || !isNonEmpty(citation.documentHash)
+    || sourceRecord.documentHash?.toLowerCase() !== citation.documentHash.toLowerCase())) {
+    errors.push("Точная применимость требует совпадающих адреса и контрольной суммы документа");
+  }
   if (citation && metadata && isNonEmpty(metadata.sourceId) && isNonEmpty(citation.sourceUrl)) {
     const source = sources.find((item) => item.id === metadata.sourceId);
     try {

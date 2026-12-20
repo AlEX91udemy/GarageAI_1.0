@@ -1,4 +1,4 @@
-import type { ApplicableKnowledgeContext, IngestedKnowledgeChunk, KnowledgeChunk } from "./types";
+import type { ApplicableKnowledgeContext, DocumentDriveType, IngestedKnowledgeChunk, KnowledgeChunk, KnowledgeMatchOptions } from "./types";
 import { catalogSources } from "./database";
 import { publicKnowledgeSources } from "./publicSources";
 import { ingestedKnowledgeChunks } from "./ingestedKnowledge";
@@ -47,6 +47,20 @@ function containsCode(value: string, code: string): boolean {
   return false;
 }
 
+const driveAliases: Record<DocumentDriveType, string[]> = {
+  AWD: ["awd", "awdi", "полныйпривод", "полныйприводawd", "полныйприводawdi", "allwheeldrive", "intelligentallwheeldrive"],
+  FWD: ["fwd", "переднийпривод", "переднийприводfwd", "frontwheeldrive"],
+  RWD: ["rwd", "заднийпривод", "заднийприводrwd", "rearwheeldrive"],
+  "4WD": ["4wd", "4x4", "полныйпривод4wd", "fourwheeldrive"],
+};
+
+function matchesExactLabel(value: string, canonical: string, aliases: string[] = []): boolean {
+  // Preserve decimal points and units (2.0L must not match 20L).
+  const normalizeLabel = (label: string) => label.trim().toLowerCase().replace(/[–‑—]/g, "-").replace(/\s+/g, " ");
+  const actual = normalizeLabel(value);
+  return Boolean(actual) && [canonical, ...aliases].some((candidate) => normalizeLabel(candidate) === actual);
+}
+
 function matchesEngine(chunk: IngestedKnowledgeChunk, vehicleEngine: string): boolean {
   const code = chunk.metadata.engineCode?.trim();
   return code ? containsCode(vehicleEngine, code) : normalize(chunk.metadata.engine) === normalize(vehicleEngine);
@@ -71,22 +85,30 @@ function matchesTransmission(documentTransmission: string, vehicleTransmission: 
 }
 
 /** Require exact known vehicle dimensions; never broaden a document's scope. */
-export function matchesKnowledgeChunk(chunk: IngestedKnowledgeChunk, vehicle: ApplicableKnowledgeContext): boolean {
+export function matchesKnowledgeChunk(chunk: IngestedKnowledgeChunk, vehicle: ApplicableKnowledgeContext, options: KnowledgeMatchOptions = {}): boolean {
   const metadata = chunk.metadata;
+  const exact = metadata.exactApplicability;
+  if (options.matchPolicy === "exact_configuration" && !exact) return false;
   if (!vehicle.make || !vehicle.model || !vehicle.generation || !vehicle.market || !vehicle.year || !vehicle.engine || !vehicle.transmission) return false;
   if (normalize(metadata.brand) !== normalize(vehicle.make) || normalize(metadata.model) !== normalize(vehicle.model)) return false;
-  if (!metadata.generation || !matchesGeneration(metadata.generation, vehicle.generation)) return false;
+  if (!metadata.generation || !(exact ? normalizeGeneration(metadata.generation) === normalizeGeneration(vehicle.generation)
+    : matchesGeneration(metadata.generation, vehicle.generation))) return false;
   if (!metadata.market || normalize(metadata.market) !== normalize(vehicle.market)) return false;
+  if (!Number.isInteger(vehicle.year)) return false;
   if (metadata.yearStart == null || metadata.yearEnd == null || vehicle.year < metadata.yearStart || vehicle.year > metadata.yearEnd) return false;
-  if (!metadata.engine || !matchesEngine(chunk, vehicle.engine)) return false;
-  if (!metadata.transmission || !matchesTransmission(metadata.transmission, vehicle.transmission)) return false;
-  return true;
+  if (!metadata.engine || !metadata.transmission) return false;
+  if (exact) {
+    return exact.driveTypes.some((drive) => driveAliases[drive]?.includes(normalize(vehicle.driveType)))
+      && matchesExactLabel(vehicle.engine, metadata.engine, exact.engineAliases)
+      && matchesExactLabel(vehicle.transmission, metadata.transmission, exact.transmissionAliases);
+  }
+  return matchesEngine(chunk, vehicle.engine) && matchesTransmission(metadata.transmission, vehicle.transmission);
 }
 
-export function searchApplicableKnowledge(vehicle: ApplicableKnowledgeContext, query = "", chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks) {
+export function searchApplicableKnowledge(vehicle: ApplicableKnowledgeContext, query = "", chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks, options: KnowledgeMatchOptions = {}) {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
   return chunks
-    .filter((chunk) => matchesKnowledgeChunk(chunk, vehicle))
+    .filter((chunk) => matchesKnowledgeChunk(chunk, vehicle, options))
     .map((chunk) => ({ chunk, score: tokens.reduce((score, token) => score + (chunk.text.toLowerCase().includes(token) ? 1 : 0), 0) }))
     .filter(({ score }) => !tokens.length || score > 0)
     .sort((a, b) => b.score - a.score)
@@ -95,14 +117,17 @@ export function searchApplicableKnowledge(vehicle: ApplicableKnowledgeContext, q
       return {
         id: chunk.id, title: chunk.metadata.heading || chunk.metadata.category, text: chunk.text, category: chunk.metadata.category, risk: "routine" as const,
         confidence: "high" as const, sourceIds: [chunk.metadata.sourceId], sources: sourceInfo ? [sourceInfo] : [],
-        applicability: chunk.metadata.generation + ", " + chunk.metadata.yearStart + "–" + chunk.metadata.yearEnd + "; совпали рынок, двигатель и КПП.",
+        applicability: chunk.metadata.generation + ", " + chunk.metadata.yearStart + "–" + chunk.metadata.yearEnd
+          + "; рынок " + chunk.metadata.market + (chunk.metadata.exactApplicability ? "; привод " + chunk.metadata.exactApplicability.driveTypes.join("/") : "")
+          + "; совпали двигатель и КПП.",
         citation: { ...chunk.citation, documentName: chunk.citation.documentName || chunk.metadata.source, sourceUrl: chunk.citation.sourceUrl || sourceInfo?.url },
-        evidenceType: "vehicle_document_excerpt" as const, score,
+        evidenceType: "vehicle_document_excerpt" as const,
+        ...(chunk.metadata.exactApplicability && { knowledgeLevel: "configuration" as const }), score,
       };
     });
 }
 
-export function searchKnowledge(query: string, filters: Partial<KnowledgeChunk["metadata"]> = {}, chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks) {
+export function searchKnowledge(query: string, filters: Partial<KnowledgeChunk["metadata"]> & { driveType?: string } = {}, chunks: IngestedKnowledgeChunk[] = ingestedKnowledgeChunks, options: KnowledgeMatchOptions = {}) {
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
   const importedChunks = chunks.filter((chunk) => matchesKnowledgeChunk(chunk, {
     make: filters.brand || undefined,
@@ -112,14 +137,15 @@ export function searchKnowledge(query: string, filters: Partial<KnowledgeChunk["
     year: typeof filters.yearStart === "number" ? filters.yearStart : typeof filters.yearEnd === "number" ? filters.yearEnd : undefined,
     engine: filters.engine || undefined,
     transmission: filters.transmission || undefined,
-  }));
+    driveType: filters.driveType || undefined,
+  }, options));
   const importedIds = new Set(importedChunks.map((chunk) => chunk.id));
   return [...knowledgeChunks, ...importedChunks]
     .filter((chunk) => Object.entries(filters).every(([key, value]) => {
       // Imported excerpts have already passed the exact configuration matcher
       // above; do not reject them because the UI stores decorated engine or
       // transmission labels such as "2.0L MR20DD (144 л.с.)" or "Вариатор CVT".
-      if (importedIds.has(chunk.id) && ["engine", "engineCode", "transmission", "generation"].includes(key)) return true;
+      if (importedIds.has(chunk.id) && ["brand", "model", "generation", "market", "engine", "transmission", "driveType"].includes(key)) return true;
       if (value == null) return true;
       const actual = chunk.metadata[key as keyof KnowledgeChunk["metadata"]];
       // Global safety/provenance guidance applies to every vehicle context.
