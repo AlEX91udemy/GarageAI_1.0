@@ -113,6 +113,13 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
     oemSchedules,
     toFixTasks,
   });
+  const hasMaintenanceData = vehicle.id !== "empty-garage" && (
+    carServices.length > 0 ||
+    oemSchedules.some((item) => item.vehicleId === vehicle.id) ||
+    intelligence.openTasks > 0
+  );
+  const maintenanceLabel = !hasMaintenanceData ? "Недостаточно данных"
+    : intelligence.riskLevel === "low" ? "Нет срочных отметок" : "Проверьте журнал";
 
   return (
     <div className="flex flex-col w-full pb-10 bg-[#F4F5F8] dark:bg-[#0d131d] text-neutral-900 dark:text-white select-none">
@@ -143,7 +150,8 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  intelligence.riskLevel === "high"
+                  !hasMaintenanceData ? "bg-neutral-400"
+                    : intelligence.riskLevel === "high"
                     ? "bg-brand-strong"
                     : intelligence.riskLevel === "medium"
                     ? "bg-amber-500 dark:bg-amber-400"
@@ -151,28 +159,30 @@ export const AiDiagnosticsScreen: React.FC<AiDiagnosticsScreenProps> = ({
                 }`}
               />
               <span className="text-xs font-bold text-neutral-600 dark:text-slate-300 uppercase tracking-wider truncate">
-                Анализ состояния бортового журнала
+                По журналу обслуживания
               </span>
             </div>
             <span
               className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
-                intelligence.riskLevel === "high"
+                !hasMaintenanceData ? "bg-neutral-100 dark:bg-[#0d131d] text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-[#243044]"
+                  : intelligence.riskLevel === "high"
                   ? "bg-brand-soft dark:bg-brand/15 text-brand-strong dark:text-brand-on-dark border-brand-border dark:border-brand/30"
                   : intelligence.riskLevel === "medium"
                   ? "bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30"
                   : "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
               }`}
             >
-              Риск: {intelligence.riskLevel === "high" ? "ВЫСОКИЙ" : intelligence.riskLevel === "medium" ? "СРЕДНИЙ" : "НИЗКИЙ"}
+              {maintenanceLabel}
             </span>
           </div>
 
           <h2 className="text-base font-bold text-neutral-900 dark:text-white mb-2 leading-snug">
-            Диагностический вердикт для {vehicle.make} {vehicle.model} ({vehicle.year})
+            Сводка обслуживания: {vehicle.make} {vehicle.model} ({vehicle.year})
           </h2>
 
           <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-            {intelligence.explanation}
+            {hasMaintenanceData ? intelligence.explanation : "Нет записей об обслуживании, регламента или открытых задач по этому автомобилю."}{" "}
+            Эта сводка не показывает, безопасно ли продолжать поездку.
           </p>
         </div>
 

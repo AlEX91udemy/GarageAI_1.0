@@ -37,6 +37,37 @@ afterEach(() => {
 });
 
 describe("AiDiagnosticsScreen", () => {
+  it("shows a neutral maintenance summary when this vehicle has no journal data", async () => {
+    const onAddTask = vi.fn();
+    const props = {
+      vehicle: mockVehicle,
+      serviceRecords: [],
+      fuelRecords: [],
+      oemSchedules: [],
+      onBack: vi.fn(),
+      onAddTask,
+    };
+    const task = {
+      id: "fixture-task", vehicleId: "another-vehicle", title: "Test service task",
+      description: "", priority: "low" as const, status: "pending" as const,
+      category: "Другое" as const, createdAt: "2026-12-01",
+    };
+    await act(async () => {
+      root.render(<AiDiagnosticsScreen {...props} toFixTasks={[task]} />);
+    });
+
+    expect(container.textContent).toContain("Недостаточно данных");
+    expect(container.textContent).toContain("Эта сводка не показывает, безопасно ли продолжать поездку.");
+    expect(container.textContent).not.toContain("Риск: НИЗКИЙ");
+    const noData = [...container.querySelectorAll("span")].find((item) => item.textContent === "Недостаточно данных");
+    expect(noData?.classList.contains("text-emerald-700")).toBe(false);
+
+    await act(async () => {
+      root.render(<AiDiagnosticsScreen {...props} toFixTasks={[{ ...task, vehicleId: mockVehicle.id }]} />);
+    });
+    expect(container.textContent).toContain("Нет срочных отметок");
+    expect(container.textContent).toContain("Эта сводка не показывает, безопасно ли продолжать поездку.");
+  });
   it("runs symptom diagnosis on AI & Manual tab and allows adding the finding to repair tasks", async () => {
     const diagSpy = vi.spyOn(api, "requestAiDiagnosis").mockResolvedValue({
       primaryDiagnosis: "Износ переднего ступичного подшипника",
