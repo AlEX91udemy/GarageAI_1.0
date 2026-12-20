@@ -813,7 +813,7 @@ export const MobileApp: React.FC<MobileAppProps> = ({
                 purchasePrice: typeof part.purchasePrice === "number" ? part.purchasePrice : 0,
                 purchaseDate: new Date().toISOString().slice(0, 10),
                 status: "in_stock",
-                location: part.location || "Полка A1",
+                location: part.location?.trim() || undefined,
               });
             }}
           />

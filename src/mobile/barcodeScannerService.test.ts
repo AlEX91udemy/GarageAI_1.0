@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import {
   decodeVin,
+  checkPartAvailabilityAPI,
+  createBarcodePrefill,
   isPartCompatibleWithVehicle,
   parseBarcodeOrQr,
   AUTOMOTIVE_BARCODE_CATALOG,
@@ -181,5 +183,27 @@ describe("Automatic Parts Database & Garage Availability API Check", () => {
     expect(result.marketPriceRange.min).toBeLessThanOrEqual(result.marketPrice);
     expect(result.marketPriceRange.max).toBeGreaterThanOrEqual(result.marketPrice);
     expect(result.fastestDeliveryDays).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("barcode-prefilled transaction fields", () => {
+  it("transfers the part identity but never simulated or quoted amounts, quantity or location", async () => {
+    const code = Object.keys(AUTOMOTIVE_BARCODE_CATALOG)[0];
+    const result = parseBarcodeOrQr(code, mockVehicle);
+    expect(result.partInfo).toBeDefined();
+    const availability = await checkPartAvailabilityAPI(code, result.partInfo?.partNumber, result.partInfo?.brand, [], { demoOnly: true });
+    expect(availability.isLive).toBe(false);
+    expect(availability.marketPrice).toBeGreaterThan(0);
+    expect(fetch).not.toHaveBeenCalled();
+    for (const offer of [availability, { ...availability, isLive: true, inGarage: true, garageItem: {
+      id: "stored", quantity: 42, location: "Старая полка", status: "in_stock" as const,
+      purchasePrice: 710, purchaseDate: "2026-01-02",
+    } }]) {
+      for (const target of ["part", "service"] as const) {
+        const form = createBarcodePrefill(result, target, offer);
+        expect(form).toMatchObject({ barcode: code, source: "barcode", targetType: target });
+        for (const field of ["price", "laborCost", "totalCost", "location", "quantity"]) expect(form).not.toHaveProperty(field);
+      }
+    }
   });
 });

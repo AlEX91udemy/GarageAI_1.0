@@ -34,6 +34,7 @@ import {
   parseBarcodeOrQr,
   playScannerSuccessTone,
   ScannedResult,
+  createBarcodePrefill,
   checkPartAvailabilityAPI,
   PartAvailabilityInfo,
   isPartCompatibleWithVehicle,
@@ -74,6 +75,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
 
   const [scannedResult, setScannedResult] = useState<ScannedResult | null>(null);
+  const [isDemoScan, setIsDemoScan] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Automatic API & Garage Inventory Check states
@@ -128,20 +130,21 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
 
   // Handle scanned code (from camera, file or demo preset)
   const handleDetectedCode = useCallback(
-    (codeText: string) => {
+    (codeText: string, fromDemo = false) => {
       if (!codeText || isProcessing || scannedResult) return;
       setIsProcessing(true);
       playScannerSuccessTone();
 
-      const parsed = parseBarcodeOrQr(codeText, vehicle, allVehicles);
+      const parsed = parseBarcodeOrQr(codeText, fromDemo ? { ...vehicle, vin: undefined } : vehicle, fromDemo ? [] : allVehicles);
       if (vinOnly && parsed.scanType !== "vin") {
         setIsProcessing(false);
         return;
       }
+      setIsDemoScan(fromDemo);
       setScannedResult(parsed);
       setIsProcessing(false);
       setInstructionRecommendations([]);
-      void fetchVehicleRecommendations(vehicle)
+      if (!fromDemo) void fetchVehicleRecommendations(vehicle)
         .then((data) => setInstructionRecommendations(data.recommendations.slice(0, 3)))
         .catch(() => { /* Scanner remains usable when recommendations are unavailable. */ });
 
@@ -157,7 +160,8 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
         codeText,
         parsed.partInfo?.partNumber,
         parsed.partInfo?.brand,
-        garageParts
+        fromDemo ? [] : garageParts,
+        { demoOnly: fromDemo },
       )
         .then((res) => {
           setAvailabilityInfo(res);
@@ -388,7 +392,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
     },
     {
       label: "VIN: Nissan X-Trail T31",
-      code: vehicle.vin || "JN1TBNT31U0048123",
+      code: "JN1TBNT31U0048123",
       type: "VIN Code 39",
       badge: "Кузов / Авто",
     },
@@ -406,91 +410,9 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
     },
   ];
 
-  // Apply to Form: Add Part
-  const handleApplyAsPart = () => {
-    if (!scannedResult) return;
-    const part = scannedResult.partInfo;
-    const vin = scannedResult.vinInfo;
-    const avail = availabilityInfo;
-
-    const chosenPrice =
-      avail?.garageItem?.purchasePrice ||
-      avail?.marketPrice ||
-      part?.estimatedPrice ||
-      1500;
-
-    const chosenLocation =
-      avail?.garageItem?.location ||
-      part?.location ||
-      "Склад гаража: Стеллаж A • Полка 1";
-
-    const prefilled: PrefilledScanData = {
-      targetType: "part",
-      name:
-        avail?.name ||
-        part?.name ||
-        (vin ? `Запчасть для ${vin.make} ${vin.model}` : `Код детали ${scannedResult.rawCode}`),
-      brand: avail?.brand || part?.brand || (vin ? vin.make : "OEM"),
-      partNumber:
-        avail?.sku ||
-        part?.partNumber ||
-        (vin ? `VIN-${vin.vin.slice(-6)}` : scannedResult.rawCode),
-      category: part?.category || "Другое",
-      price: avail || part ? chosenPrice : undefined,
-      quantity: avail?.garageItem?.quantity || 1,
-      location: chosenLocation,
-      description:
-        part?.description ||
-        `Штрихкод/QR: ${scannedResult.rawCode}. Цена, наличие и совместимость требуют ручной проверки.`,
-      barcode: scannedResult.rawCode,
-      vin: vin?.vin,
-    };
-
-    onApplyResult(prefilled);
-  };
-
-  // Apply to Form: Add Service
-  const handleApplyAsService = () => {
-    if (!scannedResult) return;
-    const part = scannedResult.partInfo;
-    const vin = scannedResult.vinInfo;
-    const srv = scannedResult.serviceInfo;
-    const avail = availabilityInfo;
-
-    const partPrice =
-      avail?.garageItem?.purchasePrice ||
-      avail?.marketPrice ||
-      part?.estimatedPrice ||
-      1500;
-    const labor = srv?.laborCost || part?.suggestedLaborCost || 1500;
-
-    const prefilled: PrefilledScanData = {
-      targetType: "service",
-      title:
-        srv?.title ||
-        (part
-          ? `Замена / Установка: ${part.brand} ${part.name}`
-          : `Запись по коду: ${scannedResult.rawCode}`),
-      category: srv?.category || part?.category || "Другое",
-      laborCost: srv || part ? labor : undefined,
-      totalCost: srv || part ? partPrice + labor : undefined,
-      serviceCenter: "Автосервис / Гараж",
-      description:
-        srv?.description ||
-        (avail?.inGarage
-          ? `Установка запчасти со склада гаража (${avail.name}, арт. ${avail.sku}, место: ${avail.garageItem?.location}).`
-          : part
-          ? `Установка запчасти ${part.brand} (${part.partNumber}). Перед записью подтвердите совместимость.`
-          : `Код ${scannedResult.rawCode} распознан, но деталь не найдена в каталоге. Добавьте описание и стоимость вручную.`),
-      name: avail?.name || part?.name,
-      brand: avail?.brand || part?.brand,
-      partNumber: avail?.sku || part?.partNumber,
-      price: partPrice,
-      barcode: scannedResult.rawCode,
-      vin: vin?.vin,
-    };
-
-    onApplyResult(prefilled);
+  const applyScanToForm = (target: PrefilledScanData["targetType"]) => {
+    if (!scannedResult || isDemoScan) return;
+    onApplyResult(createBarcodePrefill(scannedResult, target, availabilityInfo));
   };
 
   return (
@@ -718,6 +640,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
             <button
               onClick={() => {
                 setScannedResult(null);
+                setIsDemoScan(false);
                 setAvailabilityInfo(null);
                 setInstructionRecommendations([]);
               }}
@@ -744,14 +667,14 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
                   <div className="text-right shrink-0 font-mono">
                     <div className="text-sm font-black text-emerald-600 dark:text-emerald-400">
                       {(
-                        availabilityInfo?.garageItem?.purchasePrice ||
-                        availabilityInfo?.marketPrice ||
+                        availabilityInfo?.garageItem?.purchasePrice ??
+                        availabilityInfo?.marketPrice ??
                         scannedResult.partInfo.estimatedPrice
                       ).toLocaleString("ru-RU")}{" "}
                       ₽
                     </div>
                     <div className="text-[9px] text-neutral-500 dark:text-neutral-400">
-                      {availabilityInfo?.inGarage ? "цена закупки" : "рыночная цена"}
+                      {availabilityInfo?.garageItem ? "цена прежней закупки" : availabilityInfo?.isLive ? "предложение поставщика" : "демо-оценка, не цена покупки"}
                     </div>
                   </div>
                 </div>
@@ -980,13 +903,15 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
           </div>
 
           {/* PRIMARY ACTION */}
+          {isDemoScan && <p role="status" className="text-center text-xs text-neutral-700 dark:text-neutral-300">Демонстрация: код не переносится в гараж.</p>}
           {scannedResult.scanType === "vin" ? (
             <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-[#243044] bg-[#F8FAFC] dark:bg-[#0d131d] p-3 text-center text-xs text-neutral-700 dark:text-neutral-300">
               <p>VIN проверен по формату. Подтвердите модель, год, двигатель и коробку по документам автомобиля.</p>
               {onApplyVin && scannedResult.vinInfo?.vin && (
                 <button
                   type="button"
-                  onClick={() => onApplyVin(scannedResult.vinInfo!.vin, scannedResult.vinInfo!.matchingVehicleId)}
+                  disabled={isDemoScan}
+                  onClick={() => { if (!isDemoScan) onApplyVin(scannedResult.vinInfo!.vin, scannedResult.vinInfo!.matchingVehicleId); }}
                   className="w-full rounded-xl bg-brand-strong px-3 py-2 text-xs font-bold text-white transition hover:bg-brand active:scale-95"
                 >
                   Заполнить VIN в форме автомобиля
@@ -995,12 +920,12 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
             </div>
           ) : scannedResult.scanType === "unknown" ? (
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button onClick={handleApplyAsPart} className="py-3 px-3 rounded-2xl text-xs font-bold bg-brand-strong text-white"><Package className="inline w-4 h-4 mr-1" />Внести код вручную</button>
-              <button onClick={handleApplyAsService} className="py-3 px-3 rounded-2xl text-xs font-bold bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-[#243044]"><Wrench className="inline w-4 h-4 mr-1" />Создать запись</button>
+              <button disabled={isDemoScan} onClick={() => applyScanToForm("part")} className="py-3 px-3 rounded-2xl text-xs font-bold bg-brand-strong text-white"><Package className="inline w-4 h-4 mr-1" />Внести код вручную</button>
+              <button disabled={isDemoScan} onClick={() => applyScanToForm("service")} className="py-3 px-3 rounded-2xl text-xs font-bold bg-neutral-100 hover:bg-neutral-200 dark:bg-[#243044] text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-[#243044]"><Wrench className="inline w-4 h-4 mr-1" />Создать запись</button>
             </div>
           ) : <div className="grid grid-cols-2 gap-2 pt-1">
             <button
-              onClick={handleApplyAsPart}
+              disabled={isDemoScan} onClick={() => applyScanToForm("part")}
               className={`py-3 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md ${
                 targetForm === "part"
                   ? "bg-brand-strong hover:bg-brand text-white shadow-brand-strong/30"
@@ -1014,7 +939,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
             </button>
 
             <button
-              onClick={handleApplyAsService}
+              disabled={isDemoScan} onClick={() => applyScanToForm("service")}
               className={`py-3 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-md ${
                 targetForm === "service"
                   ? "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/30"
@@ -1046,7 +971,7 @@ export const BarcodeScannerScreen: React.FC<BarcodeScannerScreenProps> = ({
             {DEMO_PRESETS.map((demo, idx) => (
               <button
                 key={idx}
-                onClick={() => handleDetectedCode(demo.code)}
+                onClick={() => handleDetectedCode(demo.code, true)}
                 className="px-2.5 py-1.5 rounded-xl bg-[#F8FAFC] hover:bg-neutral-100 dark:bg-[#0d131d] dark:hover:bg-[#243044] border border-neutral-200 dark:border-[#243044] text-left shrink-0 text-xs transition cursor-pointer active:scale-95 flex items-center gap-2 group"
               >
                 <div className="w-6 h-6 rounded-lg bg-brand-soft dark:bg-[#17202e] text-brand-strong dark:text-brand-on-dark flex items-center justify-center font-mono text-[10px] group-hover:scale-110 transition-transform">

@@ -65,6 +65,7 @@ export type QuickActionType =
 
 export interface PrefilledScanData {
   targetType: "service" | "part";
+  source?: "barcode";
   title?: string;
   category?: MaintenanceCategory;
   name?: string;

@@ -206,4 +206,20 @@ describe("AddEventScreen", () => {
     }));
     expect(onSaveService.mock.calls[0][0]).not.toHaveProperty("parts");
   });
+
+  it("requires an actual barcode service amount and does not infer labor from the scanned estimate", () => {
+    const { onSaveService } = renderScreen("service", { initialPrefilledData: {
+      targetType: "service", title: "Работа по штрихкоду", source: "barcode", barcode: "110011", totalCost: 1500, laborCost: 600,
+    } });
+    const amount = inputByLabel("Итоговая стоимость");
+    const save = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((button) => button.textContent?.trim() === "Сохранить")!;
+    expect(amount.value).toBe("");
+    act(() => save.click());
+    expect(onSaveService).not.toHaveBeenCalled();
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("Укажите фактическую стоимость работы");
+    setInput(amount, "83,50");
+    act(() => save.click());
+    expect(onSaveService).toHaveBeenCalledWith(expect.objectContaining({ totalCost: 83.5, laborCost: 0 }));
+  });
+
 });

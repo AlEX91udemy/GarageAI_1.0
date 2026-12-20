@@ -1,4 +1,5 @@
 import { MaintenanceCategory, Vehicle, GaragePart } from "../types";
+import type { PrefilledScanData } from "./types";
 import { authenticatedFetch } from "../api";
 
 export interface SupplierOffer {
@@ -71,6 +72,23 @@ export interface ScannedResult {
     laborCost: number;
     totalCost: number;
     description: string;
+  };
+}
+
+/** A barcode identifies a candidate part or work entry, not a financial transaction. */
+export function createBarcodePrefill(result: ScannedResult, target: PrefilledScanData["targetType"], availability?: PartAvailabilityInfo | null): PrefilledScanData {
+  const part = result.partInfo;
+  const service = result.serviceInfo;
+  return {
+    targetType: target,
+    source: "barcode",
+    barcode: result.rawCode,
+    name: availability?.name || part?.name || (target === "part" ? "Код детали " + result.rawCode : undefined),
+    brand: availability?.brand || part?.brand,
+    partNumber: availability?.sku || part?.partNumber || (target === "part" ? result.rawCode : undefined),
+    category: (target === "service" ? service?.category : undefined) || part?.category || "Другое",
+    ...(target === "service" ? { title: service?.title || (part ? "Замена / установка: " + part.name : "Запись по коду: " + result.rawCode) } : {}),
+    description: "Код: " + result.rawCode + ". Стоимость и совместимость укажите после проверки.",
   };
 }
 
@@ -614,7 +632,8 @@ export async function checkPartAvailabilityAPI(
   code: string,
   partNumber?: string,
   brand?: string,
-  garageParts: GaragePart[] = []
+  garageParts: GaragePart[] = [],
+  options: { demoOnly?: boolean } = {},
 ): Promise<PartAvailabilityInfo> {
   const cleanKey = String(partNumber || code || "").trim();
   const searchNormalized = cleanKey.toUpperCase().replace(/[\s-_]/g, "");
@@ -628,31 +647,33 @@ export async function checkPartAvailabilityAPI(
     );
   });
 
-  // 2. Try server API
-  try {
-    const res = await authenticatedFetch("/api/parts/check-availability", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, partNumber, brand }),
-    });
+  if (!options.demoOnly) {
+    // 2. Try server API
+    try {
+      const res = await authenticatedFetch("/api/parts/check-availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, partNumber, brand }),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      if (localMatch && !data.inGarage) {
-        data.inGarage = true;
-        data.garageItem = {
-          id: localMatch.id,
-          quantity: localMatch.quantity,
-          location: localMatch.location,
-          status: localMatch.status,
-          purchasePrice: localMatch.purchasePrice,
-          purchaseDate: localMatch.purchaseDate,
-        };
+      if (res.ok) {
+        const data = await res.json();
+        if (localMatch && !data.inGarage) {
+          data.inGarage = true;
+          data.garageItem = {
+            id: localMatch.id,
+            quantity: localMatch.quantity,
+            location: localMatch.location,
+            status: localMatch.status,
+            purchasePrice: localMatch.purchasePrice,
+            purchaseDate: localMatch.purchaseDate,
+          };
+        }
+        return data;
       }
-      return data;
+    } catch {
+      // Offline mode is expected when the API is unavailable; use the local catalog fallback.
     }
-  } catch {
-    // Offline mode is expected when the API is unavailable; use the local catalog fallback.
   }
 
   // 3. Fallback simulation using local data + catalog
