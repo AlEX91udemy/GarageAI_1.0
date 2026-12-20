@@ -53,7 +53,7 @@ describe("AiMechanicModal", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       ),
     );
-    const onAddTaskToFix = vi.fn();
+    const onAddTaskToFix = vi.fn().mockResolvedValue("saved");
 
     act(() => {
       root.render(
@@ -97,7 +97,7 @@ describe("AiMechanicModal", () => {
     expect(body.conditionTags).toEqual(["На холодную"]);
 
     const text = container.textContent ?? "";
-    expect(text).toContain("Справочник OBD-II + Мануал");
+    expect(text).toContain("Справочный разбор");
     expect(text).toContain("P0420: Низкая эффективность катализатора");
 
     const followUpInput = container.querySelector<HTMLInputElement>("#ai-followup-input");
@@ -122,7 +122,7 @@ describe("AiMechanicModal", () => {
       b.textContent?.includes("Добавить в задачи To-Fix"),
     );
     expect(addTaskBtn).toBeDefined();
-    act(() => {
+    await act(async () => {
       addTaskBtn!.click();
     });
     expect(onAddTaskToFix).toHaveBeenCalledWith(
@@ -145,6 +145,9 @@ describe("AiMechanicModal", () => {
           diagnosticSteps: ["Проверить давление в рампе"],
           knowledgeSources: [],
           nhtsaSafetyContext: {
+            recallsStatus: "available",
+            complaintsStatus: "available",
+            recallScope: "make_model_year",
             recallsCount: 3,
             recalls: [
               {
@@ -208,7 +211,7 @@ describe("AiMechanicModal", () => {
     });
 
     const text = container.textContent ?? "";
-    expect(text).toContain("Безопасность и отзывы (NHTSA)");
+    expect(text).toContain("NHTSA: данные по марке, модели и году, не подтверждение применимости по VIN");
     expect(text).toContain("Отзывные кампании: 3");
     expect(text).toContain("[STOP / Park It]");
     expect(text).toContain("24V001");

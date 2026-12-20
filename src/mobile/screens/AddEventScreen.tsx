@@ -1,3 +1,4 @@
+import type { RepairTaskSaveOutcome } from "../../utils/diagnosticTasks";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   ArrowLeft,
@@ -81,7 +82,7 @@ interface AddEventScreenProps {
   onBack: () => void;
   onSaveService: (record: Partial<ServiceRecord>) => void;
   onSaveFuel: (fuel: Partial<FuelRecord>) => void;
-  onSaveProblem: (task: Partial<ToFixTask>) => void;
+  onSaveProblem: (task: Partial<ToFixTask>) => Promise<RepairTaskSaveOutcome>;
   onSavePart: (part: Partial<GaragePart>) => void;
 }
 
@@ -315,7 +316,10 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
     setIsScannerModalOpen(true);
   };
 
-  const handleSave = () => {
+  const [problemSaving, setProblemSaving] = useState(false);
+
+  const handleSave = async () => {
+    if (problemSaving) return;
     setSaveError(null);
     const enteredMileage = parseFloat(mileage);
     const numMileage = Number.isFinite(enteredMileage) && enteredMileage >= 0
@@ -353,15 +357,27 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         station: location || "Газпромнефть",
       });
     } else if (eventType === "problem") {
-      onSaveProblem?.({
-        vehicleId: vehicle.id,
-        title: title || "Новая неисправность",
-        category,
-        priority,
-        estimatedCost: numCost,
-        description: notes,
-        status: "pending",
-      });
+      setProblemSaving(true);
+      try {
+        const outcome = await onSaveProblem({
+          vehicleId: vehicle.id,
+          title: title || "Новая неисправность",
+          category,
+          priority,
+          estimatedCost: numCost,
+          description: notes,
+          status: "pending",
+        });
+        if (outcome !== "saved") {
+          if (outcome === "failed") setSaveError("Задача не сохранена. Повторите попытку.");
+          return;
+        }
+      } catch {
+        setSaveError("Задача не сохранена. Повторите попытку.");
+        return;
+      } finally {
+        setProblemSaving(false);
+      }
     } else if (eventType === "part") {
       const enteredPartPrice = parseFloat(partPrice);
       if (!Number.isFinite(enteredPartPrice) || enteredPartPrice < 0) {
@@ -444,10 +460,11 @@ export const AddEventScreen: React.FC<AddEventScreenProps> = ({
         </span>
 
         <button
-          onClick={handleSave}
+          onClick={() => void handleSave()}
+          disabled={problemSaving}
           className="min-h-11 px-3.5 py-2.5 rounded-xl bg-brand-strong hover:bg-brand-hover text-white text-xs font-bold transition cursor-pointer active:scale-95"
         >
-          Сохранить
+          {problemSaving ? "Сохраняется…" : "Сохранить"}
         </button>
       </div>
 

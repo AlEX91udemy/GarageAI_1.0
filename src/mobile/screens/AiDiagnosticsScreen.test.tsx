@@ -42,6 +42,7 @@ describe("AiDiagnosticsScreen", () => {
       primaryDiagnosis: "Износ переднего ступичного подшипника",
       summary: "Гул на 80 км/ч характерен для подшипника ступицы.",
       urgency: "high",
+      safetyAssessment: "Без осмотра нельзя подтвердить безопасность дальнейшей поездки.",
       possibleCauses: [],
       diagnosticSteps: ["Проверить люфт колеса на подъёмнике"],
       proTip: "Проверить оба передних колеса.",
@@ -55,7 +56,7 @@ describe("AiDiagnosticsScreen", () => {
         },
       ],
     });
-    const onAddTask = vi.fn();
+    const onAddTask = vi.fn().mockResolvedValueOnce("failed").mockResolvedValueOnce("saved");
 
     await act(async () => {
       root.render(
@@ -95,6 +96,10 @@ describe("AiDiagnosticsScreen", () => {
     expect(container.textContent).toContain("Износ переднего ступичного подшипника");
     expect(container.textContent).toContain("Forester 2020 Manual (Стр. 388)");
 
+    expect(container.textContent).toContain("Вероятный диагноз:");
+    expect(container.textContent).toContain("Есть выдержка для указанной конфигурации");
+    expect(container.querySelector("[role=alert]")?.textContent).toContain("Без осмотра нельзя подтвердить безопасность");
+
     const addTaskBtn = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) =>
       b.textContent?.includes("Добавить в список ремонта"),
     );
@@ -106,9 +111,16 @@ describe("AiDiagnosticsScreen", () => {
       expect.objectContaining({
         vehicleId: "v-forester",
         title: "Износ переднего ступичного подшипника",
-        severity: "urgent",
+        id: expect.any(String),
+        priority: "high",
+        category: "Другое",
+        status: "pending",
       }),
     );
+    expect(container.textContent).toContain("Задача не сохранена.");
+    expect(container.textContent).not.toContain("Добавлено в список ремонта");
+    await act(async () => { addTaskBtn!.click(); });
+    expect(container.textContent).toContain("Добавлено в список ремонта");
   });
 
   it("supports OBD-II input and condition chips on mobile diagnostics", async () => {
@@ -121,6 +133,7 @@ describe("AiDiagnosticsScreen", () => {
       detectedObdCodes: ["P0300"],
       analysisMode: "knowledge_fallback",
       knowledgeSources: [],
+      nhtsaSafetyContext: { recallsStatus: "unavailable", recallScope: "make_model_year", recallsCount: 0, complaintsCount: 0, recalls: [], topComplaintComponents: [] },
     });
 
     await act(async () => {
@@ -164,7 +177,11 @@ describe("AiDiagnosticsScreen", () => {
         conditionTags: ["На холодную"],
       }),
     );
-    expect(container.textContent).toContain("Справочник OBD-II + Мануал");
+    expect(container.textContent).toContain("Справочный разбор");
+    expect(container.textContent).toContain("Точная выдержка для этой конфигурации не подтверждена");
+    expect(container.textContent).toContain("P0300 (указан вами)");
+    expect(container.textContent).toContain("Кампании: источник недоступен");
+    expect(container.textContent).toContain("Жалобы: статус неизвестен");
     expect(container.textContent).toContain("P0300: Пропуски воспламенения");
 
     const followUpInput = container.querySelector<HTMLInputElement>("#mobile-followup-input");

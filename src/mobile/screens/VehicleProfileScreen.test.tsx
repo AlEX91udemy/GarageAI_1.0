@@ -81,4 +81,28 @@ describe("VehicleProfileScreen", () => {
 
     expect(onUpdateDrivingConditions).toHaveBeenCalledWith("severe");
   });
+
+  it("separates unavailable and unknown recall data from a successful model-year check with zero results", async () => {
+    const vehicle = { ...sampleVehicle, vin: "1ABCDE0H2J3405678" };
+    const base = { decoded: { vin: vehicle.vin, source: "nhtsa_vpic" as const }, recalls: [], recallsCount: 0, source: "NHTSA" as const };
+    vi.spyOn(api, "decodeVinViaNhtsa")
+      .mockResolvedValueOnce({ ...base, recallsStatus: "unavailable", recallScope: "make_model_year" })
+      .mockResolvedValueOnce(base)
+      .mockResolvedValueOnce({ ...base, recallsStatus: "available", recallScope: "make_model_year" });
+    await act(async () => {
+      root.render(<VehicleProfileScreen vehicle={vehicle} onBack={vi.fn()} serviceRecords={[]} fuelRecords={[]} oemSchedules={[]}
+        toFixTasks={[]} garageParts={[]} onNavigate={vi.fn()} onOpenAddEvent={vi.fn()} onEditVehicle={vi.fn()}
+        allowServerManuals={false} initialTab="overview" />);
+    });
+    const button = container.querySelector<HTMLButtonElement>("#vehicle-btn-check-recalls")!;
+    await act(async () => { button.click(); });
+    expect(container.textContent).toContain("Кампании NHTSA: источник недоступен");
+    expect(container.textContent).not.toContain("NHTSA не вернула кампаний");
+    await act(async () => { button.click(); });
+    expect(container.textContent).toContain("Кампании NHTSA: статус неизвестен");
+    expect(container.textContent).not.toContain("NHTSA не вернула кампаний");
+    await act(async () => { button.click(); });
+    expect(container.textContent).toContain("NHTSA не вернула кампаний по указанной марке, модели и году.");
+    expect(container.textContent).toContain("Статус по VIN не проверен.");
+  });
 });

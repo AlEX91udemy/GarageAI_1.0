@@ -1095,6 +1095,8 @@ export interface NhtsaRecallItem {
 
 export interface NhtsaVinResponse {
   decoded: NhtsaVinDecodeResult;
+  recallsStatus?: import("./types").SafetyDataStatus;
+  recallScope?: "make_model_year";
   recallsCount: number;
   recalls: NhtsaRecallItem[];
   source: "NHTSA";

@@ -63,6 +63,7 @@ import {
 } from "./api";
 import { CarHeader } from "./components/CarHeader";
 import { EmptyGarageState } from "./components/EmptyGarageState";
+import { persistRepairTask, type RepairTaskSaveOutcome } from "./utils/diagnosticTasks";
 import { confirmVehicleCommand } from "./utils/vehicleCommandConfirmation";
 import { Dashboard } from "./components/Dashboard";
 import { ServiceLogView } from "./components/ServiceLogView";
@@ -889,11 +890,25 @@ export default function App() {
     });
   };
 
-  const handleCreateToFixTask = (task: ToFixTask): boolean => {
-    return confirmVehicleCommand("Подтвердить добавление задачи «" + task.title + "» для автомобиля " + currentVehicle.make + " " + currentVehicle.model + "?", () => {
-      setToFixTasks((prev) => [task, ...prev]);
-      apiCreateToFixTask(task).catch(handleMutationError);
-    });
+  const handleCreateToFixTask = async (task: ToFixTask): Promise<RepairTaskSaveOutcome> => {
+    if (!confirmVehicleCommand("Подтвердить добавление задачи «" + task.title + "» для автомобиля " + currentVehicle.make + " " + currentVehicle.model + "?", () => undefined)) {
+      return "cancelled";
+    }
+    const owner = cacheOwnerRef.current;
+    const generation = authLoadGenerationRef.current;
+    const isCurrent = () => cacheOwnerRef.current === owner && authLoadGenerationRef.current === generation;
+    const applySaved = (saved: ToFixTask) => setToFixTasks((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+    if (owner === "guest") {
+      applySaved(task);
+      return "saved";
+    }
+    try {
+      return await persistRepairTask(task, apiCreateToFixTask, applySaved, isCurrent);
+    } catch (error) {
+      if (!isCurrent()) return "cancelled";
+      handleMutationError(error);
+      return "failed";
+    }
   };
 
   const handleToggleToFixStatus = (id: string, currentStatus: string) => {
@@ -1009,15 +1024,18 @@ export default function App() {
 
       {showAiMechanicModal && (
         <AiMechanicModal
+          key={currentVehicle.id}
           vehicle={currentVehicle}
           serviceRecords={serviceRecords}
           selectedServiceRecord={aiMechanicServiceRecord}
           onClose={() => setShowAiMechanicModal(false)}
-          onAddTaskToFix={(task) => {
-            // Сохраняем задачу на сервере, иначе она теряется после перезагрузки.
-            if (!handleCreateToFixTask(task)) return;
-            setActiveView("garage_inventory");
-            setShowAiMechanicModal(false);
+          onAddTaskToFix={async (task) => {
+            const outcome = await handleCreateToFixTask(task);
+            if (outcome === "saved") {
+              setActiveView("garage_inventory");
+              setShowAiMechanicModal(false);
+            }
+            return outcome;
           }}
         />
       )}

@@ -1,3 +1,4 @@
+import { getRepairTaskDetails } from "../../utils/diagnosticTasks";
 import React from "react";
 import {
   ArrowLeft,
@@ -29,6 +30,7 @@ export const ProblemDetailScreen: React.FC<ProblemDetailScreenProps> = ({
   onScheduleRepair,
 }) => {
   const isHigh = task.priority === "high";
+  const { description, reportedCodes } = getRepairTaskDetails(task.description);
 
   return (
     <div className="flex flex-col w-full pb-10 bg-neutral-100 text-neutral-900 select-none">
@@ -53,7 +55,7 @@ export const ProblemDetailScreen: React.FC<ProblemDetailScreenProps> = ({
               : "bg-amber-50 text-amber-700 border border-amber-200"
           }`}
         >
-          {task.priority.toUpperCase()}
+          {task.priority?.toUpperCase() || "НЕ УКАЗАН"}
         </span>
       </div>
 
@@ -89,20 +91,20 @@ export const ProblemDetailScreen: React.FC<ProblemDetailScreenProps> = ({
             Симптомы и описание
           </h3>
           <p className="text-xs text-neutral-700 leading-relaxed">
-            {task.description || "Симптомы зафиксированы при визуальном осмотре и диагностике автомобиля."}
+            {description || "Описание симптомов не сохранено."}
           </p>
 
-          {/* Diagnostic Code snippet simulation */}
+          {/* Reported codes are not verified ECU readings. */}
           <div className="mt-3 p-3 rounded-2xl bg-neutral-50 border border-neutral-200">
             <div className="text-[10px] font-mono text-neutral-500 mb-1">
-              БОРТОВАЯ ДИАГНОСТИКА:
+              КОДЫ OBD-II:
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-brand-strong">
-                P0171 / O2 Sensor Fuel Trim System Too Lean
+                {reportedCodes.length > 0 ? reportedCodes.join(", ") : "Нет сохранённых кодов"}
               </span>
               <span className="text-[10px] text-neutral-500 font-mono bg-white px-2 py-0.5 rounded border border-neutral-200">
-                OBD-II Verified
+                {reportedCodes.length > 0 ? "Со слов пользователя" : "Не подтверждено"}
               </span>
             </div>
           </div>

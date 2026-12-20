@@ -174,6 +174,8 @@ export interface TuningStage {
   parts: PartItem[];
 }
 
+export type SafetyDataStatus = "available" | "unavailable";
+
 /**
  * Схема ответа POST /api/ai/diagnose (см. промпт в server.ts).
  * Клиент допускает отсутствующие поля для совместимости с сохранёнными ответами.
@@ -213,6 +215,9 @@ export interface DiagnosticResult {
   detectedObdCodes?: string[];
   analysisMode?: "ai_llm" | "knowledge_fallback";
   nhtsaSafetyContext?: {
+    recallsStatus?: SafetyDataStatus;
+    complaintsStatus?: SafetyDataStatus;
+    recallScope?: "make_model_year";
     recallsCount: number;
     recalls: Array<{
       campaignNumber: string;

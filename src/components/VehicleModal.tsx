@@ -21,6 +21,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Vehicle, VehicleRegistrationData } from "../types";
+import { nhtsaCountLabel } from "../utils/diagnosticTasks";
 import { decodeVinViaNhtsa, requestVehicleDocumentOcr, VehicleDocumentOcrResult, type NhtsaVinResponse } from "../api";
 import { LicensePlateBadge } from "./LicensePlateBadge";
 import { CarCascadeSelector } from "./CarCascadeSelector";
@@ -835,7 +836,7 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                   disabled={nhtsaBusy || vin.trim().length !== 17}
                   onClick={() => void handleNhtsaVinLookup()}
                   className="shrink-0 px-3 py-2 rounded-xl bg-neutral-900 dark:bg-brand-strong hover:bg-neutral-800 dark:hover:bg-brand text-white text-[11px] font-bold disabled:opacity-40 flex items-center gap-1 transition cursor-pointer"
-                  title="Расшифровать VIN и проверить отзывные кампании через бесплатную базу NHTSA"
+                  title="Расшифровать VIN и искать кампании NHTSA по марке, модели и году"
                 >
                   {nhtsaBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                   <span>NHTSA</span>
@@ -859,13 +860,14 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                       NHTSA: {nhtsaResult.decoded.make || "—"} {nhtsaResult.decoded.model || ""} {nhtsaResult.decoded.year || ""}
                       {nhtsaResult.decoded.plantCountry ? ` (${nhtsaResult.decoded.plantCountry})` : ""}
                     </span>
-                    <span className={nhtsaResult.recallsCount > 0 ? "text-amber-700 dark:text-amber-300 font-extrabold" : "text-emerald-700 dark:text-emerald-300"}>
-                      Отзывных: {nhtsaResult.recallsCount}
+                    <span className={nhtsaResult.recallsStatus !== "available" || nhtsaResult.recallsCount > 0 ? "text-amber-700 dark:text-amber-300 font-extrabold" : "text-emerald-700 dark:text-emerald-300"}>
+                      Кампании: {nhtsaCountLabel(nhtsaResult.recallsStatus, nhtsaResult.recallsCount)}
                     </span>
                   </div>
-                  {nhtsaResult.recalls.slice(0, 2).map((recall) => (
+                  <div>По марке, модели и году, не подтверждение применимости по VIN.</div>
+                  {nhtsaResult.recallsStatus === "available" && nhtsaResult.recalls.slice(0, 2).map((recall) => (
                     <div key={recall.campaignNumber} className="text-[10px] text-amber-900 dark:text-amber-200 bg-amber-100/70 dark:bg-amber-500/15 rounded-lg px-2 py-1">
-                      <strong>{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
+                      <strong>{recall.parkIt ? "[STOP / Park It] " : ""}{recall.campaignNumber}</strong> • {recall.component}: {recall.summary}
                     </div>
                   ))}
                 </div>

@@ -1,3 +1,4 @@
+import type { RepairTaskSaveOutcome } from "../utils/diagnosticTasks";
 import React, { lazy, Suspense, useLayoutEffect, useState } from "react";
 import {
   Vehicle,
@@ -77,7 +78,7 @@ interface MobileAppProps {
   onCreateTuningStage: (stage: TuningStage) => void;
   onUpdateTuningStage: (stage: TuningStage) => void;
   onDeleteTuningStage: (stageId: string) => void;
-  onAddToFixTask: (task: ToFixTask) => void;
+  onAddToFixTask: (task: ToFixTask) => Promise<RepairTaskSaveOutcome>;
   onToggleToFixStatus: (id: string, currentStatus: string) => void;
   onUpdateMileage: (mileage: number) => void;
   onOpenAddVehicleModal: () => void;
@@ -615,13 +616,14 @@ export const MobileApp: React.FC<MobileAppProps> = ({
       case "ai_diagnostics":
         return (
           <AiDiagnosticsScreen
+            key={currentVehicle.id}
             vehicle={currentVehicle}
             serviceRecords={serviceRecords}
             fuelRecords={fuelRecords}
             oemSchedules={oemSchedules}
             toFixTasks={toFixTasks}
             onBack={() => setCurrentScreen("home")}
-            onAddTask={(t) => onAddToFixTask(t)}
+            onAddTask={onAddToFixTask}
             onUpdateDrivingConditions={(conditions) => {
               onUpdateDrivingConditions?.(currentVehicle.id, conditions);
             }}
@@ -784,18 +786,19 @@ export const MobileApp: React.FC<MobileAppProps> = ({
                 isFullTank: true,
               });
             }}
-            onSaveProblem={(p) => {
-              setPrefilledScanData(null);
-              onAddToFixTask?.({
+            onSaveProblem={async (p) => {
+              const outcome = await onAddToFixTask({
                 id: `tf-${Date.now()}`,
                 vehicleId: currentVehicle.id,
                 title: p.title || "Неисправность",
-                category: (p.category as any) || "Подвеска и рулевое",
+                category: p.category || "Подвеска и рулевое",
                 priority: p.priority || "medium",
                 estimatedCost: p.estimatedCost,
                 description: p.description,
                 status: "pending",
               });
+              if (outcome === "saved") setPrefilledScanData(null);
+              return outcome;
             }}
             onSavePart={(part) => {
               setPrefilledScanData(null);
